@@ -1,0 +1,70 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+/**
+ * Dynamic Expo config. The API base URL is injected from `EXPO_PUBLIC_API_URL` (see `.env.example`);
+ * no production URL is hard-coded. EAS profiles set it per environment in `eas.json`.
+ */
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'NutriQ',
+  slug: 'nutriq',
+  version: '1.0.0',
+  orientation: 'portrait',
+  icon: './assets/images/icon.png',
+  scheme: 'nutriq',
+  userInterfaceStyle: 'automatic',
+  ios: {
+    bundleIdentifier: 'com.nutriq.app',
+    supportsTablet: false,
+    infoPlist: {
+      UIBackgroundModes: ['remote-notification'],
+    },
+  },
+  android: {
+    package: 'com.nutriq.app',
+    adaptiveIcon: {
+      backgroundColor: '#DFF3E9',
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+    permissions: ['POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM'],
+  },
+  web: {
+    output: 'static',
+    favicon: './assets/images/favicon.png',
+  },
+  plugins: [
+    'expo-router',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: '#F8FAF7',
+        image: './assets/images/splash-icon.png',
+        imageWidth: 96,
+        dark: { backgroundColor: '#101A16', image: './assets/images/splash-icon.png' },
+      },
+    ],
+    'expo-secure-store',
+    'expo-localization',
+    'expo-sharing',
+    'expo-font',
+    [
+      'expo-notifications',
+      {
+        color: '#176B53',
+      },
+    ],
+  ],
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+  },
+  extra: {
+    apiUrl: process.env.EXPO_PUBLIC_API_URL ?? null,
+    eas: {
+      projectId: process.env.EAS_PROJECT_ID,
+    },
+  },
+});
