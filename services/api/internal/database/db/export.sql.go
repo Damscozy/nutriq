@@ -33,7 +33,17 @@ SELECT json_build_object(
     'conversations', COALESCE((SELECT json_agg(json_build_object('id', c.id, 'title', c.title, 'created_at', c.created_at,
         'messages', COALESCE((SELECT json_agg(json_build_object('role', cm.role, 'content', cm.content, 'created_at', cm.created_at) ORDER BY cm.created_at)
             FROM chat_messages cm WHERE cm.conversation_id = c.id), '[]'::json)) ORDER BY c.created_at)
-        FROM conversations c WHERE c.user_id = $1), '[]'::json)
+        FROM conversations c WHERE c.user_id = $1), '[]'::json),
+    'feedback', COALESCE((SELECT json_agg(json_build_object('id', f.id, 'kind', f.kind, 'rating', f.rating, 'area', f.area,
+        'message', f.message, 'food_id', f.food_id, 'correction', f.correction, 'status', f.status,
+        'resolution_note', f.resolution_note, 'created_at', f.created_at) ORDER BY f.created_at)
+        FROM feedback f WHERE f.user_id = $1), '[]'::json),
+    'recommendation_feedback', COALESCE((SELECT json_agg(json_build_object('food_id', r.food_id, 'signal', r.signal,
+        'alternative_food_id', r.alternative_food_id, 'slot', r.slot, 'created_at', r.created_at) ORDER BY r.created_at)
+        FROM recommendation_feedback r WHERE r.user_id = $1), '[]'::json),
+    'inferred_preferences', COALESCE((SELECT json_agg(json_build_object('dimension', ip.dimension, 'key', ip.key,
+        'score', ip.score, 'evidence_count', ip.evidence_count, 'status', ip.status, 'updated_at', ip.updated_at) ORDER BY ip.dimension, ip.key)
+        FROM inferred_preferences ip WHERE ip.user_id = $1), '[]'::json)
 )::jsonb AS data
 `
 

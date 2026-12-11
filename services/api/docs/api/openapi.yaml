@@ -22,6 +22,7 @@ tags:
   - { name: experiments }
   - { name: analytics }
   - { name: feedback }
+  - { name: recommendations }
 paths:
   /:
     get:
@@ -2136,6 +2137,85 @@ paths:
           content:
             image/png: { schema: { type: string, format: binary } }
             image/jpeg: { schema: { type: string, format: binary } }
+  /recommendations/foods:
+    get:
+      summary: Ranked, explained food suggestions that pass allergy and diet eligibility
+      tags: [recommendations]
+      parameters:
+        - { name: slot, in: query, schema: { type: string, enum: [breakfast, lunch, dinner, snack] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+      responses:
+        "200":
+          description: Suggestions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FoodSuggestions" }
+        "422": { $ref: "#/components/responses/Error" }
+  /recommendations/feedback:
+    get:
+      summary: The caller's reactions to suggestions (latest first)
+      tags: [recommendations]
+      responses:
+        "200": { description: "{ items: RecommendationFeedbackItem[] }" }
+    post:
+      summary: React to a suggestion (adjusts learned preferences; never edits the profile)
+      tags: [recommendations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecommendationFeedbackInput" }
+      responses:
+        "201": { description: RecommendationFeedbackItem }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /recommendations/feedback/{id}:
+    delete:
+      summary: Remove one of the caller's reactions
+      tags: [recommendations]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/Error" }
+  /recommendations/preferences:
+    get:
+      summary: Preferences learned from reactions, with how much evidence backs each
+      tags: [recommendations]
+      responses:
+        "200":
+          description: "{ items: InferredPreference[] }"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/InferredPreference" } }
+    patch:
+      summary: Confirm or reject a learned preference
+      tags: [recommendations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dimension, key, status]
+              additionalProperties: false
+              properties:
+                dimension: { type: string, enum: [category, cuisine] }
+                key: { type: string }
+                status: { type: string, enum: [inferred, confirmed, rejected] }
+      responses:
+        "200": { description: "{ items: InferredPreference[] }" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Forget learned preferences (and, with include_feedback=true, all reactions)
+      tags: [recommendations]
+      parameters:
+        - { name: include_feedback, in: query, schema: { type: boolean } }
+      responses:
+        "204": { description: Cleared }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -2240,6 +2320,59 @@ components:
                   plans_flagged: { type: array, items: { type: string, format: uuid } }
                   changed_sections: { type: array, items: { type: string } }
   schemas:
+    FoodSuggestions:
+      type: object
+      properties:
+        slot: { type: string }
+        suggestions:
+          type: array
+          items:
+            type: object
+            properties:
+              food_id: { type: string, format: uuid }
+              name: { type: string }
+              category: { type: string }
+              cuisine: { type: [string, "null"] }
+              image_url: { type: [string, "null"] }
+              serving_description: { type: string }
+              verification_status: { type: string }
+              score: { type: number }
+              reasons:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    code: { type: string }
+                    text: { type: string }
+                    weight: { type: number }
+        filtered:
+          type: object
+          properties:
+            safety: { type: integer }
+            disliked: { type: integer }
+            feedback: { type: integer }
+    RecommendationFeedbackInput:
+      type: object
+      required: [food_id, signal]
+      additionalProperties: false
+      properties:
+        food_id: { type: string, format: uuid }
+        signal:
+          type: string
+          enum: [like, dislike, not_interested, too_expensive, too_difficult, incorrect_portion, unavailable_locally, eaten_recently, preferred_alternative]
+        alternative_food_id: { type: string, format: uuid, description: Required only for preferred_alternative }
+        slot: { type: string, enum: [breakfast, lunch, dinner, snack] }
+    InferredPreference:
+      type: object
+      properties:
+        dimension: { type: string, enum: [category, cuisine] }
+        key: { type: string }
+        label: { type: string }
+        score: { type: number, minimum: -5, maximum: 5 }
+        direction: { type: string, enum: [likes, dislikes] }
+        evidence_count: { type: integer }
+        status: { type: string, enum: [inferred, confirmed, rejected] }
+        updated_at: { type: string, format: date-time }
     FeedbackInput:
       type: object
       required: [kind]

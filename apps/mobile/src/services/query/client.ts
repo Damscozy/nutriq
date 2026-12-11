@@ -96,4 +96,6 @@ export const queryKeys = {
   flags: ['flags'] as const,
   analyticsConsent: ['analytics', 'consent'] as const,
   feedback: ['feedback'] as const,
+  recommendations: (slot: string) => ['recommendations', 'foods', slot] as const,
+  inferredPreferences: ['recommendations', 'preferences'] as const,
 };

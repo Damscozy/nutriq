@@ -4,6 +4,9 @@
  */
 import { API_LONG_TIMEOUT_MS } from '@/config/env';
 import type {
+  FoodSuggestions,
+  InferredPreference,
+  RecommendationFeedbackInput,
   FeedbackInput,
   FeedbackItem,
   AnalyticsConsent,
@@ -307,4 +310,13 @@ export const analyticsApi = {
 export const feedbackApi = {
   submit: (body: FeedbackInput) => api.post<FeedbackItem>('/feedback', body, { retries: 0 }),
   list: (o?: Opts) => api.get<{ items: FeedbackItem[] }>('/feedback', o),
+};
+
+export const recommendationsApi = {
+  foods: (slot: string, o?: Opts) => api.get<FoodSuggestions>('/recommendations/foods', { ...o, query: { slot, limit: 20 } }),
+  feedback: (body: RecommendationFeedbackInput) => api.post<{ id: string }>('/recommendations/feedback', body, { retries: 0 }),
+  preferences: (o?: Opts) => api.get<{ items: InferredPreference[] }>('/recommendations/preferences', o),
+  setPreference: (body: Pick<InferredPreference, 'dimension' | 'key' | 'status'>) =>
+    api.patch<{ items: InferredPreference[] }>('/recommendations/preferences', body),
+  reset: () => api.delete<void>('/recommendations/preferences', undefined, { query: { include_feedback: 'true' } }),
 };

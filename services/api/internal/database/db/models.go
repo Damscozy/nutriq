@@ -438,6 +438,16 @@ type HydrationEntry struct {
 	CreatedAt time.Time
 }
 
+type InferredPreference struct {
+	UserID        uuid.UUID
+	Dimension     string
+	Key           string
+	Score         float64
+	EvidenceCount int32
+	Status        string
+	UpdatedAt     time.Time
+}
+
 type Meal struct {
 	ID                   uuid.UUID
 	PlanID               uuid.UUID
@@ -578,6 +588,16 @@ type ProfileChangeLog struct {
 	Fields    []string
 	Source    string
 	ChangedAt time.Time
+}
+
+type RecommendationFeedback struct {
+	ID                uuid.UUID
+	UserID            uuid.UUID
+	FoodID            uuid.UUID
+	Signal            string
+	AlternativeFoodID *uuid.UUID
+	Slot              *string
+	CreatedAt         time.Time
 }
 
 type RefreshToken struct {
