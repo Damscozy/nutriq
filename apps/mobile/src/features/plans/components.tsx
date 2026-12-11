@@ -1,10 +1,12 @@
 import { memo } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 
-import { Button, Card, Text } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Text } from '@/components/ui/Text';
 import { Pill } from '@/components/ui/Pill';
-import type { Meal, MealPlanSummary, PlanValidation, FoodVerificationStatus } from '@/types/api';
-import { MIN_TOUCH, useTheme } from '@/theme';
+import type { FoodVerificationStatus, Macros, Meal, MealPlanSummary, MealSlot, PlanValidation } from '@/types/api';
+import { onboardingDecor, useTheme } from '@/theme';
 import { formatKcal, formatMoney } from '@/utils/format';
 import { slotLabel } from './model';
 
@@ -39,6 +41,38 @@ const REVIEW: Record<Meal['review_status'], { label: string; tone: 'neutral' | '
   rejected: { label: 'Rejected', tone: 'error' },
 };
 
+const SLOT_EMOJI: Record<MealSlot, string> = {
+  breakfast: '🍳',
+  morning_snack: '🍎',
+  lunch: '🍛',
+  afternoon_snack: '🥜',
+  dinner: '🍲',
+  custom: '🍽️',
+};
+
+/** Round meal photo, or a plate emoji when the meal has no image (never a stock photo that may not match). */
+export function MealPhoto({ meal, size = 104 }: { meal: Pick<Meal, 'image_url' | 'slot' | 'name'>; size?: number }) {
+  const { colors } = useTheme();
+  if (meal.image_url) {
+    return (
+      <Image
+        source={{ uri: meal.image_url }}
+        accessibilityLabel={meal.name}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surfaceMuted }}
+      />
+    );
+  }
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: size * 0.42, lineHeight: size * 0.52 }}>{SLOT_EMOJI[meal.slot]}</Text>
+    </View>
+  );
+}
+
+/** Meal slot card: slot title, meal name, calories, a round photo and one clear action. */
 export const MealCard = memo(function MealCard({
   meal,
   mode = 'track',
@@ -52,37 +86,57 @@ export const MealCard = memo(function MealCard({
   onComplete?: () => void;
   onSkip?: () => void;
 }) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, radii, elevation } = useTheme();
   const status = mode === 'review' ? REVIEW[meal.review_status] : STATUS[meal.status];
+  const actionable = mode === 'track' && (onComplete || onSkip) && meal.status === 'planned';
   return (
-    <Card
+    <Pressable
       onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${slotLabel(meal)} at ${meal.scheduled_time}: ${meal.name}, ${Math.round(meal.totals.calories)} calories, ${status.label}`}
-      style={{ gap: spacing.sm, opacity: mode === 'track' && meal.status === 'skipped' ? 0.7 : 1 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-        <Text variant="label" tone="primary">
-          {slotLabel(meal)} · {meal.scheduled_time}
-        </Text>
-        <Pill label={status.label} tone={status.tone} />
-      </View>
-      <Text variant="bodyStrong">{meal.name}</Text>
-      <Text variant="caption" tone="secondary">
-        {formatKcal(meal.totals.calories)} · P {Math.round(meal.totals.protein_g)} g · C {Math.round(meal.totals.carbs_g)} g · F{' '}
-        {Math.round(meal.totals.fat_g)} g
-        {meal.estimated_cost !== null ? ` · ≈ ${formatMoney(meal.estimated_cost, meal.currency)}` : ''}
-      </Text>
-      {mode === 'track' && (onComplete || onSkip) && meal.status === 'planned' ? (
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          {onComplete ? <Button title="Mark as eaten" size="sm" fullWidth={false} onPress={onComplete} /> : null}
-          {onSkip ? <Button title="Skip" size="sm" variant="ghost" fullWidth={false} onPress={onSkip} /> : null}
+      style={({ pressed }) => [
+        elevation.card,
+        {
+          backgroundColor: colors.surface,
+          borderRadius: radii.xl + 4,
+          padding: spacing.lg,
+          flexDirection: 'row',
+          gap: spacing.md,
+          alignItems: 'center',
+          borderWidth: 1,
+          borderColor: colors.border,
+          opacity: mode === 'track' && meal.status === 'skipped' ? 0.7 : pressed ? 0.92 : 1,
+        },
+      ]}>
+      <View style={{ flex: 1, gap: spacing.xs }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
+          <Text variant="h2">{slotLabel(meal)}</Text>
+          {meal.status !== 'planned' || mode === 'review' ? <Pill label={status.label} tone={status.tone} /> : null}
         </View>
-      ) : null}
-      {meal.is_favourite ? (
-        <Text variant="caption" style={{ color: colors.fat }}>
-          ★ Favourite
+        <Text variant="bodyStrong" numberOfLines={2}>
+          {meal.name}
         </Text>
-      ) : null}
-    </Card>
+        <Text variant="caption" tone="secondary">
+          {meal.scheduled_time} · {formatKcal(meal.totals.calories)}
+          {meal.estimated_cost !== null ? ` · ≈ ${formatMoney(meal.estimated_cost, meal.currency)}` : ''}
+        </Text>
+        {meal.is_favourite ? (
+          <Text variant="caption" style={{ color: colors.fat }}>
+            ★ Favourite
+          </Text>
+        ) : null}
+        {actionable ? (
+          <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs, flexWrap: 'wrap' }}>
+            {onComplete ? (
+              <Button title="✓ Eaten" size="sm" fullWidth={false} accessibilityLabel="Mark as eaten" style={{ borderRadius: radii.pill }} onPress={onComplete} />
+            ) : null}
+            {onSkip ? <Button title="Skip" size="sm" variant="ghost" fullWidth={false} style={{ borderRadius: radii.pill, borderWidth: 0 }} onPress={onSkip} /> : null}
+          </View>
+        ) : null}
+      </View>
+      <MealPhoto meal={meal} />
+    </Pressable>
   );
 });
 
@@ -114,36 +168,116 @@ export function ValidationPanel({ validation, onValidate, validating }: { valida
   );
 }
 
-export function DayStrip({ days, selected, onSelect }: { days: { date: string; weekday: string; day: string }[]; selected: string; onSelect: (d: string) => void }) {
+/**
+ * Horizontal week strip: tall rounded day pills. The selected day is filled; days before today with every meal
+ * eaten get a success outline (`doneDates`).
+ */
+export function DayStrip({
+  days,
+  selected,
+  onSelect,
+  doneDates = [],
+}: {
+  days: { date: string; weekday: string; day: string }[];
+  selected: string;
+  onSelect: (d: string) => void;
+  doneDates?: string[];
+}) {
   const { colors, radii, spacing } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }} accessibilityRole="tablist">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xs }}>
       {days.map((d) => {
         const active = d.date === selected;
+        const done = doneDates.includes(d.date);
         return (
           <Pressable
             key={d.date}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={`${d.weekday} ${d.day}`}
+            accessibilityLabel={`${d.weekday} ${d.day}${done ? ', all meals eaten' : ''}`}
             onPress={() => onSelect(d.date)}
             style={{
-              minWidth: MIN_TOUCH,
-              minHeight: MIN_TOUCH + 8,
+              width: 56,
+              minHeight: 84,
               alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: radii.lg,
+              justifyContent: 'space-between',
+              paddingVertical: spacing.sm,
+              borderRadius: radii.pill,
               backgroundColor: active ? colors.primary : colors.surface,
-              borderWidth: 1,
-              borderColor: active ? colors.primary : colors.border,
+              borderWidth: 1.5,
+              borderColor: active ? colors.primary : done ? colors.success : colors.border,
             }}>
-            <Text variant="caption" style={{ color: active ? colors.onPrimary : colors.textSecondary }}>
+            <Text variant="caption" style={{ color: active ? colors.onPrimary : colors.textSecondary, textTransform: 'uppercase' }}>
               {d.weekday}
             </Text>
-            <Text variant="label" style={{ color: active ? colors.onPrimary : colors.text }}>
-              {d.day}
-            </Text>
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: active ? colors.surface : 'transparent',
+              }}>
+              <Text variant="bodyStrong" style={{ color: active ? colors.primary : colors.text }}>
+                {d.day}
+              </Text>
+            </View>
           </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** Three coloured tiles (time, foods, calories), as in the meal design. */
+export function StatTiles({ tiles }: { tiles: { icon: string; label: string; color: string }[] }) {
+  const { radii, spacing } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+      {tiles.map((t) => (
+        <View
+          key={t.label}
+          accessibilityLabel={t.label}
+          style={{ flex: 1, minHeight: 96, borderRadius: radii.xl, backgroundColor: t.color, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, padding: spacing.sm }}>
+          <Text style={{ fontSize: 24, lineHeight: 30 }} accessibilityElementsHidden importantForAccessibility="no">
+            {t.icon}
+          </Text>
+          <Text variant="label" align="center" style={{ color: '#FFFFFF' }}>
+            {t.label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Per-serving macro split: share of energy from each macro, with grams and a small vertical gauge. */
+export function MacroSplit({ m }: { m: Macros }) {
+  const { colors, spacing, radii } = useTheme();
+  const kcal = m.protein_g * 4 + m.carbs_g * 4 + m.fat_g * 9;
+  const rows = [
+    { label: 'Carbs', g: m.carbs_g, kcal: m.carbs_g * 4, color: colors.water },
+    { label: 'Protein', g: m.protein_g, kcal: m.protein_g * 4, color: onboardingDecor.progress },
+    { label: 'Fat', g: m.fat_g, kcal: m.fat_g * 9, color: colors.primary },
+  ];
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm }}>
+      {rows.map((r) => {
+        const pct = kcal > 0 ? Math.round((r.kcal / kcal) * 100) : 0;
+        return (
+          <View key={r.label} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center', flex: 1 }} accessibilityLabel={`${r.label} ${pct} percent of energy, ${Math.round(r.g)} grams`}>
+            <View style={{ width: 8, height: 40, borderRadius: radii.pill, backgroundColor: colors.track, justifyContent: 'flex-end', overflow: 'hidden' }}>
+              <View style={{ height: `${Math.max(6, pct)}%`, backgroundColor: r.color }} />
+            </View>
+            <View>
+              <Text variant="label">{r.label}</Text>
+              <Text variant="caption" tone="secondary">
+                <Text variant="caption" style={{ color: r.color, fontWeight: '600' }}>{`${pct}%`}</Text>
+                {` (${Math.round(r.g)} g)`}
+              </Text>
+            </View>
+          </View>
         );
       })}
     </View>
