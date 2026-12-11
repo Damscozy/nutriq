@@ -52,7 +52,7 @@ export const Button = memo(function Button({
         styles.base,
         {
           backgroundColor: bg,
-          borderRadius: radii.lg,
+          borderRadius: radii.pill,
           minHeight: size === 'md' ? sizes.buttonHeight : MIN_TOUCH,
           paddingHorizontal: size === 'md' ? spacing.xl : spacing.lg,
           opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,

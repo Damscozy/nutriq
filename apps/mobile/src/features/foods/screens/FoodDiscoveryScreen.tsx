@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { HeaderGlow } from '@/components/ui/Decor';
 import { Chip } from '@/components/ui/Chip';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
@@ -64,6 +65,7 @@ export function FoodDiscoveryScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <HeaderGlow variant="soft" height={320} />
       <Stack.Screen options={{ headerShown: false }} />
       <OfflineBanner />
       <ScrollView contentContainerStyle={{ padding: spacing.xl, gap: spacing.xl }} keyboardShouldPersistTaps="handled">

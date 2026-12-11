@@ -13,7 +13,7 @@ import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
 import { useAnalyticsSession } from '@/services/analytics/hooks';
 import { routeFor, useSessionStore } from '@/stores/session-store';
-import { AppThemeProvider, useTheme } from '@/theme';
+import { AppThemeProvider, fontFamilies, headerWash, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -42,7 +42,16 @@ function RootNavigator() {
     <ThemeProvider value={navTheme}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       {route === 'app' ? <SubscriptionLifecycle /> : null}
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.colors.background },
+          // Headers blend into the soft teal wash that Screen draws below them.
+          headerStyle: { backgroundColor: headerWash[theme.scheme].top },
+          headerShadowVisible: false,
+          headerTintColor: theme.colors.text,
+          headerTitleStyle: { fontFamily: fontFamilies.semibold },
+        }}>
         {/* Unauthenticated */}
         <Stack.Protected guard={route === 'auth'}>
           <Stack.Screen name="(auth)" />

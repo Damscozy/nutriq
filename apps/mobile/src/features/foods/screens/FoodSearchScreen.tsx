@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { HeaderGlow } from '@/components/ui/Decor';
 import { Chip } from '@/components/ui/Chip';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
@@ -118,6 +119,7 @@ export function FoodSearchScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <HeaderGlow variant="soft" height={320} />
       <Stack.Screen options={{ headerShown: true, title: 'Search foods', headerBackTitle: 'Foods' }} />
       <OfflineBanner />
       <FlatList

@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View, type StyleProp, type 
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
+import { HeaderGlow } from './Decor';
 import { OfflineBanner } from './OfflineBanner';
 
 export function Screen({
@@ -12,6 +13,7 @@ export function Screen({
   edges = ['top', 'bottom'],
   contentStyle,
   keyboard = false,
+  glow = true,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -19,6 +21,8 @@ export function Screen({
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
   keyboard?: boolean;
+  /** Soft teal wash behind the top of the screen (the app's header style). */
+  glow?: boolean;
 }) {
   const { colors, spacing, sizes } = useTheme();
   // On tablets and the web, content is centred and capped so lines stay readable.
@@ -42,6 +46,7 @@ export function Screen({
   );
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.background }}>
+      {glow ? <HeaderGlow variant="soft" height={320} /> : null}
       {keyboard ? (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {inner}

@@ -231,23 +231,38 @@ export function DayStrip({
 }
 
 /** Three coloured tiles (time, foods, calories), as in the meal design. */
-export function StatTiles({ tiles }: { tiles: { icon: string; label: string; color: string }[] }) {
+export function StatTiles({ tiles }: { tiles: { icon: string; label: string; color: string; onPress?: () => void; hint?: string }[] }) {
   const { radii, spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-      {tiles.map((t) => (
-        <View
-          key={t.label}
-          accessibilityLabel={t.label}
-          style={{ flex: 1, minHeight: 96, borderRadius: radii.xl, backgroundColor: t.color, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, padding: spacing.sm }}>
-          <Text style={{ fontSize: 24, lineHeight: 30 }} accessibilityElementsHidden importantForAccessibility="no">
-            {t.icon}
-          </Text>
-          <Text variant="label" align="center" style={{ color: '#FFFFFF' }}>
-            {t.label}
-          </Text>
-        </View>
-      ))}
+      {tiles.map((t) => {
+        const style = { flex: 1, minHeight: 96, borderRadius: radii.xl, backgroundColor: t.color, alignItems: 'center' as const, justifyContent: 'center' as const, gap: spacing.xs, padding: spacing.sm };
+        const body = (
+          <>
+            <Text style={{ fontSize: 24, lineHeight: 30 }} accessibilityElementsHidden importantForAccessibility="no">
+              {t.icon}
+            </Text>
+            <Text variant="label" align="center" style={{ color: '#FFFFFF' }}>
+              {t.label}
+            </Text>
+          </>
+        );
+        return t.onPress ? (
+          <Pressable
+            key={t.label}
+            accessibilityRole="button"
+            accessibilityLabel={t.label}
+            accessibilityHint={t.hint}
+            onPress={t.onPress}
+            style={({ pressed }) => [style, { opacity: pressed ? 0.85 : 1 }]}>
+            {body}
+          </Pressable>
+        ) : (
+          <View key={t.label} accessibilityLabel={t.label} style={style}>
+            {body}
+          </View>
+        );
+      })}
     </View>
   );
 }
