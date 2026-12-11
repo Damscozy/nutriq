@@ -6,8 +6,13 @@ import Constants from 'expo-constants';
  */
 function readApiUrl(): string | null {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL;
-  const fromExtra = (Constants.expoConfig?.extra as { apiUrl?: string | null } | undefined)?.apiUrl;
-  const url = fromEnv || fromExtra || null;
+  const fromExtra = (Constants.expoConfig?.extra as { apiUrl?: unknown } | undefined)?.apiUrl;
+  const url =
+    typeof fromEnv === 'string' && fromEnv.trim().length > 0
+      ? fromEnv.trim()
+      : typeof fromExtra === 'string' && fromExtra.trim().length > 0
+        ? fromExtra.trim()
+        : null;
   return url ? url.replace(/\/+$/, '') : null;
 }
 

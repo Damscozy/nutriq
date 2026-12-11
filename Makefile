@@ -1,133 +1,140 @@
 .DEFAULT_GOAL := help
-SHELL := /bin/zsh
+SHELL := /bin/bash
 
-BACKEND_DIR := backend
-CLOUDFLARE_DIR := backend/cloudflare
-MOBILE_DIR := apps/mobile
-APK_PATH := $(MOBILE_DIR)/android/app/build/outputs/apk/prod/release/app-prod-release.apk
-DEV_APK_PATH := $(MOBILE_DIR)/android/app/build/outputs/apk/dev/release/app-dev-release.apk
+API := services/api
+MOBILE := apps/mobile
+ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
-.PHONY: help api api-dev api-prod api-otp-logs api-db api-stop swagger backend-test secrets-push deploy fund-dev-wallets \
-	mobile ios android prebuild pods apk apk-dev apk-install apk-dev-install ota ota-dev mobile-verify mobile-format verify
+.PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
+	api api-stop worker test-api test-integration fmt contracts smoke \
+	mobile ios android web prebuild pods ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
+	test lint check verify
 
-help: ## Show all available SprayPay commands
-	@awk 'BEGIN {FS = ":.*## "; printf "\nSprayPay Commands:\n\n"} /^[a-zA-Z0-9_-]+:.*?## / { printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) }' $(MAKEFILE_LIST)
+help: ## Show all available NutriQ commands
+	@awk 'BEGIN {FS = ":.*## "; printf "\nNutriQ Commands:\n\n"} /^[a-zA-Z0-9_-]+:.*?## / { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) }' $(MAKEFILE_LIST)
 	@echo ""
 
-##@ Backend (Go + Cloudflare)
+##@ Setup & Infrastructure
 
-api: ## Start local Go API (in-memory store + Paystack/EnSend/FCM from .env)
-	@cd $(BACKEND_DIR) && set -a && source .env && set +a && \
-		DATABASE_URL="" REDIS_URL="" LOG_LEVEL=debug go run ./cmd/api
+setup: ## First-time setup: env templates, Go modules, mobile dependencies
+	@[ -f .env ] || (cp .env.example .env && echo "created .env: set POSTGRES_PASSWORD and COMPOSE_DATABASE_URL")
+	@[ -f $(API)/.env ] || (cp $(API)/.env.example $(API)/.env && echo "created $(API)/.env: set DATABASE_URL and JWT_SECRET")
+	@[ -f $(MOBILE)/.env.local ] || (cp $(MOBILE)/.env.example $(MOBILE)/.env.local && echo "created $(MOBILE)/.env.local")
+	@cd $(API) && go mod download
+	@cd $(MOBILE) && npm ci
 
-api-dev: ## Start local Go API using backend/.env.dev (in-memory store + Paystack/EnSend)
-	@cd $(BACKEND_DIR) && set -a && source .env.dev && set +a && \
-		DATABASE_URL="" REDIS_URL="" LOG_LEVEL=debug go run ./cmd/api
+infra-up: ## Start PostgreSQL and Redis only (for running the API on the host)
+	@docker compose up -d --wait postgres redis
 
-api-prod: ## Start local Go API using backend/.env.prod (Neon DATABASE_URL + prod config)
-	@cd $(BACKEND_DIR) && set -a && source .env.prod && set +a && go run ./cmd/api
+infra-down: ## Stop the containers (database volume is kept)
+	@docker compose down
 
-api-otp-logs: ## Start local Go API with OTPs printed in terminal (email disabled)
-	@cd $(BACKEND_DIR) && set -a && source .env && set +a && \
-		ENSEND_API_KEY="" SMTP_HOST="" DATABASE_URL="" REDIS_URL="" LOG_LEVEL=debug go run ./cmd/api
+up: ## Start PostgreSQL, Redis, API and worker in Docker
+	@docker compose up -d --build --wait
 
-api-db: ## Start local Go API using full backend/.env (including DATABASE_URL & REDIS_URL)
-	@cd $(BACKEND_DIR) && set -a && source .env && set +a && go run ./cmd/api
+down: infra-down ## Alias of infra-down
+
+logs: ## Follow API and worker logs
+	@docker compose logs -f api worker
+
+##@ Backend (Go API & Worker)
+
+migrate: ## Apply pending database migrations
+	@$(ENV) cd $(API) && go run ./cmd/migrate up
+
+migrate-down: ## Roll back the most recent database migration
+	@$(ENV) cd $(API) && go run ./cmd/migrate down
+
+migrate-version: ## Print the current database schema version
+	@$(ENV) cd $(API) && go run ./cmd/migrate version
+
+seed: ## Load the development food catalogue
+	@$(ENV) cd $(API) && go run ./cmd/seed
+
+sqlc: ## Regenerate Go database code with sqlc
+	@cd $(API) && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate
+
+api: ## Run the Go API on the host (needs infra-up)
+	@$(ENV) cd $(API) && go run ./cmd/api
 
 api-stop: ## Kill any process listening on port 8080
 	@lsof -ti :8080 | xargs kill -9 2>/dev/null || true
 
-swagger: ## Sync backend/docs/openapi.yaml from Go routes
-	@cd $(BACKEND_DIR) && go run ./cmd/openapi-sync
+worker: ## Run the background worker on the host
+	@$(ENV) cd $(API) && go run ./cmd/worker
 
-backend-test: ## Format, vet, and run all Go backend tests
-	@cd $(BACKEND_DIR) && gofmt -w . && go vet ./... && go test -count=1 ./...
+test-api: ## Run Go unit tests (integration tests skip without TEST_DATABASE_URL)
+	@cd $(API) && go test ./...
 
-secrets-push: ## Push Neon, Paystack, and EnSend secrets from backend/.env.prod to Cloudflare Worker
-	@node -e 'const fs=require("fs");const keys=new Set(["DATABASE_URL","PAYSTACK_SECRET_KEY","PAYSTACK_CALLBACK_URL","ENSEND_API_KEY","SMTP_HOST","SMTP_PORT","SMTP_USERNAME","SMTP_PASSWORD","EMAIL_FROM","FIREBASE_PROJECT_ID","ADMIN_API_SECRET"]);const out={};for(const l of fs.readFileSync("$(BACKEND_DIR)/.env.prod","utf8").split(/\r?\n/)){const eq=l.indexOf("=");if(eq<=0)continue;const k=l.slice(0,eq).trim();if(!keys.has(k))continue;let v=l.slice(eq+1).trim();if((v.startsWith("\"")&&v.endsWith("\""))||(v.startsWith("\x27")&&v.endsWith("\x27")))v=v.slice(1,-1);if(v)out[k]=v;}fs.writeFileSync("/tmp/cf_secrets.json",JSON.stringify(out));'
-	@cd $(CLOUDFLARE_DIR) && npx wrangler secret bulk /tmp/cf_secrets.json; rc=$$?; rm -f /tmp/cf_secrets.json; exit $$rc
+test-integration: ## Run Go tests incl. integration (requires TEST_DATABASE_URL)
+	@test -n "$(TEST_DATABASE_URL)" || (echo "set TEST_DATABASE_URL (its public schema is dropped)" && exit 1)
+	@cd $(API) && TEST_DATABASE_URL=$(TEST_DATABASE_URL) go test -p 1 -count=1 ./...
 
-deploy: swagger ## Sync OpenAPI spec and deploy backend to Cloudflare
-	@cd $(CLOUDFLARE_DIR) && npx wrangler deploy
+fmt: ## Format Go code
+	@cd $(API) && gofmt -w .
 
-fund-dev-wallets: ## Credit ada@spraypay.ng and adeyeyeadedamola@gmail.com with ₦1,000,000 each (non-live Paystack only)
-	@set -a && source $(BACKEND_DIR)/.env.prod && set +a && \
-	for email in ada@spraypay.ng adeyeyeadedamola@gmail.com; do \
-		echo "Funding $$email..."; \
-		curl -sS -X POST https://spraypay-api.oainbloom27.workers.dev/api/v1/admin/wallets/credit \
-			-H "Content-Type: application/json" \
-			-H "X-Admin-Secret: $$ADMIN_API_SECRET" \
-			-d "{\"identifier\":\"$$email\",\"amountKobo\":100000000,\"currency\":\"NGN\",\"description\":\"Manual wallet funding (₦1,000,000)\"}"; \
-		echo ""; \
-	done
+contracts: ## Copy OpenAPI spec from packages/api-contracts into the API
+	@cp packages/api-contracts/openapi.yaml $(API)/docs/api/openapi.yaml
 
-##@ Mobile (Expo / iOS / Android)
+smoke: ## End-to-end smoke test against a running API (set API_URL and API_LOG)
+	@./infrastructure/scripts/smoke.sh
+
+##@ Mobile (Expo / iOS / Android / Web)
 
 mobile: ## Start Expo dev server (Metro)
-	@cd $(MOBILE_DIR) && npm start
+	@cd $(MOBILE) && npm start
 
 ios: ## Build and run iOS app on simulator/device
-	@cd $(MOBILE_DIR) && npm run ios
+	@cd $(MOBILE) && npm run ios
 
 android: ## Build and run Android app on emulator/device
-	@cd $(MOBILE_DIR) && npm run android
+	@cd $(MOBILE) && npm run android
+
+web: ## Start Expo dev server for web
+	@cd $(MOBILE) && npm run web
 
 prebuild: ## Regenerate native ios/ and android/ projects
-	@cd $(MOBILE_DIR) && npx expo prebuild --clean
+	@cd $(MOBILE) && npx expo prebuild --clean
 
 pods: ## Install iOS CocoaPods dependencies
-	@cd $(MOBILE_DIR) && npx pod-install
-
-apk: ## Build Android prod release APK (points to production API, hides dev views)
-	@cd $(MOBILE_DIR)/android && \
-		APP_FLAVOR=prod \
-		EXPO_PUBLIC_APP_FLAVOR=prod \
-		EXPO_PUBLIC_APP_ENV=production \
-		EXPO_PUBLIC_API_URL=https://spraypay-api.oainbloom27.workers.dev \
-		EXPO_PUBLIC_WS_URL=wss://spraypay-api.oainbloom27.workers.dev \
-		EXPO_PUBLIC_USE_MOCK_AUTH=false \
-		./gradlew assembleProdRelease -x uploadCrashlyticsMappingFileProdRelease
-	@ls -lh "$(APK_PATH)"
-
-apk-dev: ## Build Android dev flavor APK (com.spraypay.app.dev, Remote Config dev_* env)
-	@cd $(MOBILE_DIR)/android && \
-		APP_FLAVOR=dev \
-		EXPO_PUBLIC_APP_FLAVOR=dev \
-		EXPO_PUBLIC_APP_ENV=development \
-		EXPO_PUBLIC_USE_MOCK_AUTH=false \
-		./gradlew assembleDevRelease -x uploadCrashlyticsMappingFileDevRelease
-	@ls -lh "$(DEV_APK_PATH)"
-
-apk-install: ## Install built prod release APK on connected Android device
-	@adb install -r "$(APK_PATH)"
-
-apk-dev-install: ## Install built dev release APK on connected Android device
-	@adb install -r "$(DEV_APK_PATH)"
+	@cd $(MOBILE) && npx pod-install
 
 ota: ## Publish production OTA update via EAS Update
-	@cd $(MOBILE_DIR) && \
-		APP_FLAVOR=prod \
-		EXPO_PUBLIC_APP_FLAVOR=prod \
-		EXPO_PUBLIC_APP_ENV=production \
-		EXPO_PUBLIC_API_URL=https://spraypay-api.oainbloom27.workers.dev \
-		EXPO_PUBLIC_WS_URL=wss://spraypay-api.oainbloom27.workers.dev \
-		EXPO_PUBLIC_USE_MOCK_AUTH=false \
-		npx eas-cli update --channel production --environment production --platform android --message "Production OTA update" --non-interactive
+	@cd $(MOBILE) && npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
 
-ota-dev: ## Publish dev flavor OTA update via EAS Update
-	@cd $(MOBILE_DIR) && \
-		APP_FLAVOR=dev \
-		EXPO_PUBLIC_APP_FLAVOR=dev \
-		EXPO_PUBLIC_APP_ENV=development \
-		EXPO_PUBLIC_USE_MOCK_AUTH=false \
-		npx eas-cli update --channel development --environment development --platform android --message "Development OTA update" --non-interactive
+ota-preview: ## Publish preview OTA update via EAS Update
+	@cd $(MOBILE) && npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
 
-mobile-format: ## Format mobile TypeScript/TSX files with Prettier
-	@cd $(MOBILE_DIR) && npm run format
+ota-dev: ## Publish development OTA update via EAS Update
+	@cd $(MOBILE) && npx eas-cli update --channel development --environment development --message "Development OTA update" --non-interactive
 
-mobile-verify: ## Run mobile typecheck, lint, format:check, and Jest tests
-	@cd $(MOBILE_DIR) && npm run verify
+eas-build-dev: ## Build development client via EAS Build
+	@cd $(MOBILE) && npx eas-cli build --profile development --non-interactive
+
+eas-build-preview: ## Build preview APK/IPA via EAS Build
+	@cd $(MOBILE) && npx eas-cli build --profile preview --non-interactive
+
+eas-build-prod: ## Build production binary via EAS Build
+	@cd $(MOBILE) && npx eas-cli build --profile production --non-interactive
+
+export-check: ## Verify iOS and Android JS bundle export
+	@cd $(MOBILE) && npm run export:check
+
+test-mobile: ## Run mobile Jest tests
+	@cd $(MOBILE) && npm test --silent
+
+mobile-verify: ## Run mobile typecheck, lint, and Jest tests
+	@cd $(MOBILE) && npm run typecheck && npm run lint && npm test --silent
 
 ##@ All
 
-verify: backend-test mobile-verify ## Run all backend and mobile checks
+test: test-api test-mobile ## Run unit tests for API and mobile
+
+lint: ## Run go vet, gofmt check, TypeScript typecheck, and ESLint
+	@cd $(API) && go vet ./...
+	@cd $(API) && unformatted="$$(gofmt -l .)" && if [ -n "$$unformatted" ]; then echo "gofmt needed (make fmt): $$unformatted"; exit 1; fi
+	@cd $(MOBILE) && npm run typecheck && npm run lint
+
+check: contracts lint test ## Run CI checks (contracts, lint, unit tests)
+
+verify: check ## Alias of check
