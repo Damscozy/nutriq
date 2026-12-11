@@ -3,9 +3,12 @@
 #
 #   API_URL=http://localhost:8080/api/v1 API_LOG=/path/to/api.log ./infrastructure/scripts/smoke.sh
 #
-# API_LOG must be the API's log output: the DEV MAILER prints verification codes there. The script creates a
-# throwaway user, walks the main journey (sign-up, verify, onboarding, plan, meals, water, weight, progress,
-# reminders, export) and deletes the account at the end. Needs curl and jq.
+# API_LOG must be the API's log output: the DEV MAILER prints verification codes and reset links there. The
+# script creates a throwaway user, walks the main journey (register, verify, sessions, the nine onboarding steps,
+# profile sections, password reset, plan, meals, water, weight, progress, reminders, export) and deletes the account
+# at the end. Needs curl and jq.
+#
+# Public auth routes allow 10 requests per IP per minute and one run uses 9, so wait a minute between runs.
 set -euo pipefail
 
 API_URL=${API_URL:-http://localhost:8080/api/v1}
@@ -35,42 +38,61 @@ echo "NutriQ smoke test → $API_URL"
 
 STATUS=$(curl -sS -o /tmp/smoke.body -w '%{http_code}' "${API_URL%/api/v1}/healthz"); BODY=$(cat /tmp/smoke.body); expect 200 "health"
 
-call POST /auth/signup "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"first_name\":\"Smoke\"}"
-expect 201 "sign up"
+call GET /auth/config; expect 200 "auth config (min password $(jqb .data.password_policy.min_length), google=$(jqb .data.google_enabled))"
+call POST /auth/register "{\"full_name\":\"Smoke Test\",\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"confirm_password\":\"$PASSWORD\",\"accept_terms\":false}"
+[ "$STATUS" = 422 ] || fail "registration without accepting terms ($STATUS)"; pass "terms acceptance required"
+call POST /auth/register "{\"full_name\":\"Smoke Test\",\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"confirm_password\":\"$PASSWORD\",\"accept_terms\":true}"
+expect 201 "register"
 TOKEN=$(jqb .data.tokens.access_token)
 REFRESH=$(jqb .data.tokens.refresh_token)
 
 call GET /dashboard; [ "$STATUS" = 403 ] || fail "unverified users must not reach the dashboard (got $STATUS)"; pass "unverified user blocked"
 
-CODE=""
-for _ in $(seq 1 20); do # the log may be written a moment later (container log drivers buffer)
-  CODE=$(grep -F "$EMAIL" "$API_LOG" 2>/dev/null | tail -1 | grep -oE '\b[0-9]{6}\b' | tail -1 || true)
-  [ -n "$CODE" ] && break
-  sleep 0.5
-done
+# mail_line PATTERN: newest DEV MAILER log line for this user that matches PATTERN (the log may lag a moment).
+mail_line() {
+  local line=""
+  for _ in $(seq 1 20); do
+    line=$(grep -F "$EMAIL" "$API_LOG" 2>/dev/null | grep -E "$1" | tail -1 || true)
+    [ -n "$line" ] && break
+    sleep 0.5
+  done
+  printf '%s' "$line"
+}
+CODE=$(mail_line '\b[0-9]{6}\b' | grep -oE '\b[0-9]{6}\b' | tail -1 || true)
 [ -n "$CODE" ] || fail "no verification code for $EMAIL in $API_LOG"
 call POST /auth/verify-email "{\"code\":\"$CODE\"}"; expect 200 "verify email"
 
 call POST /auth/refresh "{\"refresh_token\":\"$REFRESH\"}"; expect 200 "refresh rotates tokens"
 TOKEN=$(jqb .data.access_token)
 call POST /auth/refresh "{\"refresh_token\":\"$REFRESH\"}"; [ "$STATUS" = 401 ] || fail "reused refresh token accepted ($STATUS)"; pass "reused refresh token rejected"
+# Reuse detection revokes the whole session family, so sign in again.
+call POST /auth/login "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}"; expect 200 "sign in"
+TOKEN=$(jqb .data.tokens.access_token)
 
 call GET /assistant/status; expect 200 "assistant status (configured=$(jqb .data.configured))"
 call GET "/foods?q=jollof"; expect 200 "food search"
 FOOD=$(jqb '.data.items[0].id')
 TZ_NAME=Africa/Lagos
 TODAY=$(TZ=$TZ_NAME date +%Y-%m-%d)
-ONBOARD=$(jq -n --arg food "$FOOD" --arg tz "$TZ_NAME" '{
-  profile: { first_name: "Smoke", date_of_birth: "1995-05-20", gender: "female", country_code: "NG", height_cm: 165, weight_kg: 68,
-    target_weight_kg: 62, unit_system: "metric", goal: "lose_weight", diet_type: "omnivore", diet_type_other: null,
-    activity_level: "moderate", exercise_days_per_week: 3, wake_time: "06:30", sleep_time: "22:30", work_routine: "office_day",
-    meal_frequency: 3,
-    meal_slots: [ {slot:"breakfast",label:"Breakfast",time:"07:30",enabled:true}, {slot:"lunch",label:"Lunch",time:"13:00",enabled:true},
-                  {slot:"dinner",label:"Dinner",time:"19:30",enabled:true} ],
-    budget_amount: 5000, budget_period: "daily", currency: "NGN", timezone: $tz },
-  preferences: { favourite_food_ids: [$food], disliked_food_ids: [], excluded_ingredients: [], allergies: ["peanut"], intolerances: [],
-    preferred_cuisines: ["nigerian"] } }')
-call POST /onboarding/complete "$ONBOARD"; expect 200 "complete onboarding (target $(jqb .data.targets.calories) kcal)"
+
+call GET /onboarding; expect 200 "onboarding starts at step $(jqb .data.current_step)"
+step() { call PUT "/onboarding/step/$1" "$2"; expect 200 "onboarding step $1 ($3)"; }
+step 1 '{"full_name":"Smoke Test","date_of_birth":"1995-05-20","biological_sex":"female","country_code":"NG","region":"LA","language":"en-NG","weight_unit":"kg","height_unit":"cm"}' "personal"
+step 2 '{"height_cm":165,"weight_kg":68,"target_weight_kg":62}' "measurements"
+step 3 '{"goal":"lose_weight","secondary_goals":["more_protein","hydration"],"goal_description":"More energy"}' "goals"
+step 4 '{"activity_level":"moderate","exercise_days_per_week":3,"work_routine":"office_day"}' "activity"
+step 5 '{"food_categories":["nigerian","grains_cereals"],"food_preference_notes":"Love jollof"}' "food preferences"
+call POST /onboarding/complete; [ "$STATUS" = 422 ] || fail "onboarding completed without an allergy answer ($STATUS)"; pass "allergy answer required before completing"
+step 6 '{"dietary_restrictions":[{"restriction":"halal","details":null}],"allergy_status":"has_allergies","allergies":[{"allergen":"peanut","custom_name":null,"severity":"severe","notes":null}]}' "restrictions and allergies"
+step 7 "$(jq -nc --arg tz "$TZ_NAME" '{meal_frequency:3, meal_slots:[{slot:"breakfast",label:"Breakfast",time:"07:30",enabled:true},{slot:"lunch",label:"Lunch",time:"13:00",enabled:true},{slot:"dinner",label:"Dinner",time:"19:30",enabled:true}], meal_preferences:{breakfast:"light",snacks:"one"}, wake_time:"06:30", sleep_time:"22:30", timezone:$tz}')" "meal routine"
+step 8 '{"budget_period":"daily","budget_min_amount":3000,"budget_amount":5000,"currency":"NGN"}' "budget"
+[ "$(jqb '.data.completed_steps | length')" = 8 ] || fail "expected 8 completed steps"
+call POST /onboarding/complete; expect 200 "complete onboarding (target $(jqb .data.targets.calories) kcal)"
+[ "$(jqb .data.user.onboarding_completed)" = true ] || fail "user not marked onboarded"
+
+call GET /profile; expect 200 "profile ($(jqb '.data.allergies | length') allergy, $(jqb '.data.dietary_restrictions | length') restriction)"
+call PATCH /profile/goals '{"goal_description":"Steady energy at work"}'; expect 200 "edit goals section"
+call PUT /preferences "{\"favourite_food_ids\":[\"$FOOD\"],\"disliked_food_ids\":[],\"excluded_ingredients\":[],\"intolerances\":[]}"; expect 200 "favourite foods"
 
 call POST /meal-plans/generate "{\"period\":\"weekly\",\"start_date\":\"$TODAY\",\"use_ai\":false,\"confirmed\":true}"
 expect 201 "generate weekly plan (engine)"
@@ -97,7 +119,30 @@ call GET "/progress/summary?period=week"; expect 200 "progress summary (adherenc
 call GET /reminders/settings; expect 200 "reminder settings"
 call PUT /reminders/settings "$(jqb '.data | .voice.enabled = true | del(.updated_at)')"; expect 200 "save reminder settings"
 
-call GET /me/export; expect 200 "export my data ($(jqb '.data.hydration_entries | length') water, $(jqb '.data.weight_entries | length') weight entries)"
+call PATCH /profile/allergies '{"allergy_status":"has_allergies","allergies":[{"allergen":"peanut","custom_name":null,"severity":"severe","notes":null},{"allergen":"shellfish","custom_name":null,"severity":"mild","notes":null}]}'
+expect 200 "add an allergy (plans flagged: $(jqb '.data.plans_flagged | length'))"
+[ "$(jqb '.data.plans_flagged | length')" -ge 1 ] || fail "allergy change did not flag the active plan"
+call POST "/meal-plans/$PLAN/revalidate"; expect 200 "revalidate plan against the new allergy (status $(jqb .data.status))"
+
+call GET /me/export; expect 200 "export my data ($(jqb '.data.hydration_entries | length') water, $(jqb '.data.body_measurements | length') measurements, $(jqb '.data.consents | length') consents)"
+
+# Password reset: the emailed link carries a single-use token; using it signs out every session.
+call POST /auth/forgot-password "{\"email\":\"$EMAIL\"}"; expect 202 "request password reset"
+RESET=$(mail_line 'token=' | grep -oE 'token=[A-Za-z0-9_%-]+' | tail -1 | cut -d= -f2 || true)
+[ -n "$RESET" ] || fail "no reset link for $EMAIL in $API_LOG"
+NEW_PASSWORD="smoke-$(openssl rand -hex 8)"
+call POST /auth/reset-password "{\"token\":\"$RESET\",\"new_password\":\"$NEW_PASSWORD\",\"confirm_password\":\"$NEW_PASSWORD\"}"; expect 204 "reset password"
+call POST /auth/reset-password "{\"token\":\"$RESET\",\"new_password\":\"$NEW_PASSWORD\",\"confirm_password\":\"$NEW_PASSWORD\"}"
+[ "$STATUS" = 400 ] || [ "$STATUS" = 422 ] || fail "reset token reused ($STATUS)"; pass "reset token is single-use"
+call POST /auth/login "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}"; [ "$STATUS" = 401 ] || fail "old password still works ($STATUS)"; pass "old password rejected"
+PASSWORD=$NEW_PASSWORD
+call POST /auth/login "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}"; expect 200 "sign in with new password"
+TOKEN=$(jqb .data.tokens.access_token)
+REFRESH=$(jqb .data.tokens.refresh_token)
+call POST /auth/logout-all; expect 204 "sign out of all devices"
+call POST /auth/refresh "{\"refresh_token\":\"$REFRESH\"}"; [ "$STATUS" = 401 ] || fail "refresh after logout-all ($STATUS)"; pass "sessions revoked everywhere"
+call POST /auth/login "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}"; expect 200 "sign in again"
+TOKEN=$(jqb .data.tokens.access_token)
 
 call DELETE /me "{\"password\":\"wrong-password\"}"; [ "$STATUS" = 401 ] || [ "$STATUS" = 403 ] || [ "$STATUS" = 422 ] || fail "delete with wrong password ($STATUS)"; pass "delete refused with wrong password"
 call DELETE /me "{\"password\":\"$PASSWORD\"}"; expect 204 "delete account"

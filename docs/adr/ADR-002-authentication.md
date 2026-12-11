@@ -8,14 +8,26 @@
 - **Refresh token:** 256-bit random opaque token, 30-day lifetime, stored as SHA-256 hash in `refresh_tokens`
   with a `family_id` (session). Each refresh marks the old token `rotated_at` and issues a new one in the same family.
   Presenting an already-rotated token is treated as theft: the whole family is revoked.
-- Email verification and password reset use 6-digit codes (hashed, 15-minute expiry, 5 attempts).
-  Password reset revokes all sessions.
+- Email verification uses 6-digit codes (hashed, 15-minute expiry, 5 attempts).
+- **Password reset (Phase 2)** emails a link `PASSWORD_RESET_URL?token=…` with a 256-bit random token stored as a
+  SHA-256 hash in `password_reset_tokens` (default 30-minute expiry, single use, earlier tokens invalidated). A reset
+  revokes every session. `forgot-password` always answers 202 so it never reveals whether an account exists.
+- **Registration (Phase 2)** requires full name, password confirmation and acceptance of the Terms and Privacy Policy;
+  the accepted versions are recorded in `user_consents`. The password policy is configurable (`PASSWORD_*`) and
+  published at `GET /auth/config` so the app shows the same rules. `register` still answers `409 EMAIL_TAKEN` for a
+  duplicate email: a deliberate usability trade-off, limited by the per-IP rate limit. Login never reveals it.
+- **Account status:** `active`, `suspended` or `deactivated`. Only active accounts can sign in, refresh or use the API.
+- **Logout everywhere:** `POST /auth/logout-all` revokes every refresh-token family for the user.
 - `Mailer` interface with `smtp` (production) and `log` (development, prints codes to the server log, labelled `DEV MAILER`) drivers.
-- Social sign-in: `users.auth_provider` + `user_identities` table and reserved `POST /auth/oauth/{provider}` (501 today)
-  so Google/Apple can be added without schema changes.
+- **Google sign-in (Phase 2):** the app obtains a Google ID token with the native SDK and sends it to
+  `POST /auth/google`. The backend verifies the RS256 signature against Google's JWKS (cached, refreshed on an unknown
+  key at most once a minute), the issuer, the audience (`GOOGLE_CLIENT_IDS`) and expiry. Linking rules: a known Google
+  `sub` signs in to its linked user; otherwise a user with the same email is linked only if Google reports the email
+  verified (an unverified local account loses its password and sessions, so whoever registered it first cannot keep
+  access); otherwise a new user is created, which requires Terms acceptance. Identities live in `user_auth_identities`.
 
 ## Mobile
 Tokens live only in **expo-secure-store** (Keychain / Keystore). The API client performs a single-flight refresh on
 `401 TOKEN_EXPIRED`, retries the original request once, and signs the user out if refresh fails.
-On launch the session store restores tokens from SecureStore, calls `GET /me`, and routes to
-auth → verify-email → onboarding → tabs accordingly.
+On launch the session store restores tokens from SecureStore, calls `GET /me` (showing a loading screen meanwhile),
+and routes to auth → verify-email → onboarding → tabs accordingly. Never AsyncStorage for tokens.

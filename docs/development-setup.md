@@ -67,7 +67,19 @@ npx expo run:ios            # or: npx expo run:android  (needs Xcode / Android S
 # or build in the cloud:   npx eas-cli@latest build --profile development
 ```
 
-Then sign up. With the DEV MAILER, the verification code is printed in the API log.
+Then create an account. With the DEV MAILER, the verification code and password-reset links are printed in the API log. A reset link looks like `nutriq://reset-password?token=…`: open it on the device, or paste it into the app's reset screen.
+
+The web build (`npx expo start --web`) works for most screens and is what the screenshots in pull requests use. Google sign-in, notifications and secure storage need a native build.
+
+### Google sign-in (optional)
+
+Google sign-in uses `@react-native-google-signin/google-signin`, which needs a development or store build (not Expo Go, not web). Without the settings below the app shows the Google button disabled with an explanation, and `POST /auth/google` answers `503 NOT_CONFIGURED`.
+
+1. In Google Cloud Console, create OAuth clients: a **Web application** client (its ID is the token audience), an **iOS** client and an **Android** client (package `com.nutriq.app` plus your signing certificate's SHA-1).
+2. Backend `services/api/.env`: `GOOGLE_CLIENT_IDS=<web client id>` (comma-separate several, e.g. the iOS client ID too).
+3. App `apps/mobile/.env.local`: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web client id>`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<ios client id>` and `GOOGLE_IOS_URL_SCHEME=<reversed ios client id>`, then rebuild the development build.
+
+The app only forwards Google's ID token. The backend verifies its signature against Google's published keys, the issuer, the audience and the expiry before it trusts the email, and links a Google account to an existing email account only when Google says that email is verified.
 
 ## 4. Tests, lint and format
 
@@ -100,7 +112,7 @@ API_URL=http://localhost:8080/api/v1 API_LOG=/tmp/api.log make smoke
 
 ## Environment variables
 
-Backend variables and their production values are listed in [deployment.md](deployment.md#2-configure). The mobile app reads only `EXPO_PUBLIC_API_URL`. Anything prefixed `EXPO_PUBLIC_` is bundled into the app and is public, so never put secrets there.
+Backend variables and their production values are listed in [deployment.md](deployment.md#2-configure). The mobile app reads `EXPO_PUBLIC_API_URL` and, optionally, the Google client IDs above and `EXPO_PUBLIC_TERMS_URL` / `EXPO_PUBLIC_PRIVACY_URL` (links on the sign-up screen). Anything prefixed `EXPO_PUBLIC_` is bundled into the app and is public, so never put secrets there.
 
 ## Troubleshooting
 
