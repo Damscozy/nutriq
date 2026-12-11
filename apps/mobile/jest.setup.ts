@@ -25,3 +25,30 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
 // TanStack Query batches notifications on a timer; run them synchronously in tests so nothing fires after teardown.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require('@tanstack/react-query').notifyManager.setScheduler((cb: () => void) => cb());
+
+// RevenueCat is native code. The app talks to it through a BillingProvider; tests use fakes, never a real store.
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    setLogLevel: jest.fn(async () => undefined),
+    logIn: jest.fn(async () => ({ created: false })),
+    logOut: jest.fn(async () => ({})),
+    isAnonymous: jest.fn(async () => false),
+    getOfferings: jest.fn(async () => ({ current: null, all: {} })),
+    purchasePackage: jest.fn(),
+    restorePurchases: jest.fn(async () => ({})),
+    checkTrialOrIntroductoryPriceEligibility: jest.fn(async () => ({})),
+    showManageSubscriptions: jest.fn(async () => undefined),
+    addCustomerInfoUpdateListener: jest.fn(),
+    removeCustomerInfoUpdateListener: jest.fn(() => true),
+  },
+  LOG_LEVEL: { WARN: 'WARN' },
+  INTRO_ELIGIBILITY_STATUS: {
+    INTRO_ELIGIBILITY_STATUS_UNKNOWN: 0,
+    INTRO_ELIGIBILITY_STATUS_INELIGIBLE: 1,
+    INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2,
+    INTRO_ELIGIBILITY_STATUS_NO_INTRO_OFFER_EXISTS: 3,
+  },
+  PURCHASES_ERROR_CODE: jest.requireActual('@revenuecat/purchases-typescript-internal').PURCHASES_ERROR_CODE,
+}));

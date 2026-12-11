@@ -8,6 +8,7 @@ import { useChat, type PendingTurn } from '@/features/assistant/hooks';
 import { useIsOnline } from '@/stores/network-store';
 import { MIN_TOUCH, useTheme } from '@/theme';
 import type { ChatMessage } from '@/types/api';
+import { openPaywall } from '@/features/subscriptions/components/UpgradePrompt';
 
 type Row =
   | { kind: 'message'; key: string; message: ChatMessage }
@@ -102,7 +103,11 @@ export default function Chat() {
         {t.error ? (
           <>
             <Text tone="error">{t.error}</Text>
-            <Button title="Retry" size="sm" fullWidth={false} disabled={!online} onPress={retry} />
+            {t.errorCode === 'AI_LIMIT_REACHED' ? (
+              <Button title="See plans" size="sm" fullWidth={false} onPress={() => openPaywall('ai_limit')} />
+            ) : (
+              <Button title="Retry" size="sm" fullWidth={false} disabled={!online} onPress={retry} />
+            )}
           </>
         ) : null}
       </Bubble>

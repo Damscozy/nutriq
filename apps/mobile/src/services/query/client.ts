@@ -87,4 +87,9 @@ export const queryKeys = {
   progressSummary: (period: string, end: string) => ['progress', 'summary', period, end] as const,
   weights: (from: string, to: string) => ['progress', 'weights', from, to] as const,
   reminders: ['reminders', 'settings'] as const,
+  subscriptionStatus: ['subscriptions', 'status'] as const,
+  subscriptionOfferings: ['subscriptions', 'offerings'] as const,
+  subscriptionHistory: ['subscriptions', 'history'] as const,
+  storePackages: (platform: string) => ['subscriptions', 'store-packages', platform] as const,
+  trialEligibility: (ids: string) => ['subscriptions', 'trial-eligibility', ids] as const,
 };

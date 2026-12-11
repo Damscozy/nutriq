@@ -17,6 +17,7 @@ import { answersFromProfile } from '@/features/onboarding/services/steps';
 import { summarise } from '@/features/onboarding/services/summary';
 import { errorMessage } from '@/services/api/errors';
 import { usePreferencesStore } from '@/stores/preferences-store';
+import { SubscriptionSummary } from '@/features/subscriptions/components/SubscriptionSummary';
 import { useTheme } from '@/theme';
 import type { Profile, ThemePreference } from '@/types/api';
 import { usePreferencesQuery, useProfile, useUpdateProfile } from '../hooks';
@@ -100,6 +101,7 @@ export function ProfileScreen() {
       ) : profile.data ? (
         <Sections p={profile.data} />
       ) : null}
+      <SubscriptionSummary />
       <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Appearance</Text>
         <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>

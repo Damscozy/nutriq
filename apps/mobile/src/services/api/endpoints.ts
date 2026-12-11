@@ -60,6 +60,11 @@ import type {
   ScheduleResponse,
   ScheduleUpdateResponse,
   Subscription,
+  SubscriptionEntitlements,
+  SubscriptionHistoryItem,
+  SubscriptionOfferings,
+  SubscriptionStatus,
+  SubscriptionSyncResult,
   Substitute,
   User,
   WeightEntry,
@@ -259,5 +264,14 @@ export const assistantApi = {
 };
 
 export const subscriptionApi = {
+  /** @deprecated Legacy summary; use status(). */
   get: (o?: Opts) => api.get<Subscription>('/subscription', o),
+  status: (o?: Opts) => api.get<SubscriptionStatus>('/subscriptions/status', o),
+  offerings: (o?: Opts) => api.get<SubscriptionOfferings>('/subscriptions/offerings', o),
+  entitlements: (o?: Opts) => api.get<SubscriptionEntitlements>('/subscriptions/entitlements', o),
+  history: (params: { before?: string; limit?: number } = {}, o?: Opts) =>
+    api.get<{ items: SubscriptionHistoryItem[]; next_before: string | null }>('/subscriptions/history', { ...o, query: params }),
+  /** The server reads the caller's state from RevenueCat; the app sends nothing about the purchase. */
+  sync: (o?: Opts) => api.post<SubscriptionSyncResult>('/subscriptions/sync', undefined, { ...o, retries: 0 }),
+  restore: (o?: Opts) => api.post<SubscriptionSyncResult>('/subscriptions/restore', undefined, { ...o, retries: 0 }),
 };

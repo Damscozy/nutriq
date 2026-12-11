@@ -83,7 +83,7 @@ One Go binary per role (`api`, `worker`, `migrate`, `seed`) built from one modul
 | `assistant` (AI) | OpenAI tool-calling orchestrator, AI planner, insights (`integrations/openai` holds the HTTP client) |
 | `tracking` (progress) | Hydration, weight, progress summary, reminder settings, devices |
 | `notifications` | Mailer (SMTP or DEV MAILER) |
-| `subscriptions` | Subscription status (free tier for now) |
+| `subscriptions` | Tiers, plans, entitlements, RevenueCat webhooks/sync and entitlement enforcement (ADR-008, [subscriptions.md](subscriptions.md)) |
 | `platform` | Infrastructure adapters (Redis rate limiter) |
 | `jobs` | Worker jobs |
 
@@ -97,3 +97,4 @@ Handlers decode and validate input, call a service and write an envelope. Servic
 - [ADR-005 Offline support & sync](adr/ADR-005-offline-sync.md)
 - [ADR-006 Reminders & notifications](adr/ADR-006-reminders.md)
 - [ADR-007 Food catalogue & nutrition engine](adr/ADR-007-food-catalogue-and-nutrition-engine.md)
+- [ADR-008 Subscriptions through RevenueCat](adr/ADR-008-subscriptions-revenuecat.md)

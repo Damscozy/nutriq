@@ -30,6 +30,7 @@ func testCatalogue() *catalogue {
 func TestVerifySignature(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	body := []byte(`{"event":{"id":"1"}}`)
+	key := fmt.Sprintf("k-%d", now.UnixNano())
 	sign := func(ts int64, secret string, b []byte) string {
 		m := hmac.New(sha256.New, []byte(secret))
 		fmt.Fprintf(m, "%d.", ts)
@@ -41,17 +42,17 @@ func TestVerifySignature(t *testing.T) {
 		header string
 		want   bool
 	}{
-		{"valid", sign(now.Unix(), "s3cret", body), true},
-		{"valid with rotated second signature", sign(now.Unix(), "s3cret", body) + ",v1=00", true},
-		{"wrong secret", sign(now.Unix(), "other", body), false},
-		{"tampered body", sign(now.Unix(), "s3cret", []byte("{}")), false},
-		{"too old", sign(now.Add(-10*time.Minute).Unix(), "s3cret", body), false},
-		{"from the future", sign(now.Add(10*time.Minute).Unix(), "s3cret", body), false},
+		{"valid", sign(now.Unix(), key, body), true},
+		{"valid with rotated second signature", sign(now.Unix(), key, body) + ",v1=00", true},
+		{"wrong secret", sign(now.Unix(), key+"x", body), false},
+		{"tampered body", sign(now.Unix(), key, []byte("{}")), false},
+		{"too old", sign(now.Add(-10*time.Minute).Unix(), key, body), false},
+		{"from the future", sign(now.Add(10*time.Minute).Unix(), key, body), false},
 		{"missing timestamp", "v1=abcd", false},
 		{"empty", "", false},
 	}
 	for _, c := range cases {
-		if got := VerifySignature(c.header, body, "s3cret", now, 5*time.Minute); got != c.want {
+		if got := VerifySignature(c.header, body, key, now, 5*time.Minute); got != c.want {
 			t.Errorf("%s: got %v", c.name, got)
 		}
 	}

@@ -7,6 +7,9 @@ import { Button, Card, Chip, Screen, SelectionCard, Text, TextField } from '@/co
 import { useGeneratePlan } from '@/features/plans/hooks';
 import { addDaysISO, longDate, nextMonday } from '@/features/plans/model';
 import { useAssistantStatus } from '@/features/profile/hooks';
+import { UpgradePrompt } from '@/features/subscriptions/components/UpgradePrompt';
+import { useSubscription } from '@/features/subscriptions/hooks/useSubscription';
+import { upgradeTriggerFor } from '@/features/subscriptions/utils/upgradeErrors';
 import { ApiError, errorMessage } from '@/services/api/errors';
 import { useIsOnline } from '@/stores/network-store';
 import { useTheme } from '@/theme';
@@ -37,6 +40,11 @@ export default function GeneratePlan() {
   const [useAI, setUseAI] = useState(false);
   const [consent, setConsent] = useState(false);
   const fieldErrors = generate.error instanceof ApiError ? generate.error.details : {};
+  const sub = useSubscription();
+  // Display only: the server enforces advanced_meal_plans on every request.
+  const advanced = !sub.status || sub.hasEntitlement('advanced_meal_plans');
+  const needsUpgrade = !advanced && (period === 'monthly' || (aiConfigured && useAI));
+  const upgradeError = upgradeTriggerFor(generate.error);
 
   const submit = () =>
     generate.mutate(
@@ -50,7 +58,7 @@ export default function GeneratePlan() {
       footer={
         <View style={{ gap: spacing.sm }}>
           {!online ? <Text tone="warning">You’re offline. Generating a plan needs an internet connection.</Text> : null}
-          <Button title="Generate plan for review" disabled={!consent || !online} loading={generate.isPending} onPress={submit} />
+          <Button title="Generate plan for review" disabled={!consent || !online || needsUpgrade} loading={generate.isPending} onPress={submit} />
         </View>
       }>
       <Stack.Screen options={{ headerShown: true, title: 'New meal plan' }} />
@@ -64,7 +72,13 @@ export default function GeneratePlan() {
 
       <Text variant="h2">How long?</Text>
       {PERIODS.map((p) => (
-        <SelectionCard key={p.value} title={p.title} description={p.description} selected={period === p.value} onPress={() => setPeriod(p.value)} />
+        <SelectionCard
+          key={p.value}
+          title={!advanced && p.value === 'monthly' ? `${p.title} · Plus` : p.title}
+          description={p.description}
+          selected={period === p.value}
+          onPress={() => setPeriod(p.value)}
+        />
       ))}
 
       <Text variant="h2">Starting</Text>
@@ -81,7 +95,12 @@ export default function GeneratePlan() {
         <Text variant="bodyStrong">Planner</Text>
         {aiConfigured ? (
           <>
-            <SelectionCard title="AI planner" description="Uses your notes; every suggestion is checked against your restrictions." selected={useAI} onPress={() => setUseAI(true)} />
+            <SelectionCard
+              title={advanced ? 'AI planner' : 'AI planner · Plus'}
+              description="Uses your notes; every suggestion is checked against your restrictions."
+              selected={useAI}
+              onPress={() => setUseAI(true)}
+            />
             <SelectionCard title="Rule-based planner" description="Deterministic planner built into NutriQ." selected={!useAI} onPress={() => setUseAI(false)} />
           </>
         ) : (
@@ -103,7 +122,13 @@ export default function GeneratePlan() {
         onPress={() => setConsent((c) => !c)}
       />
 
-      {generate.error ? (
+      {needsUpgrade || upgradeError ? (
+        <UpgradePrompt
+          trigger="advanced_plan"
+          title={period === 'monthly' ? 'Monthly plans are part of Plus' : 'The AI planner is part of Plus'}
+          message="Daily and weekly plans from the rule-based planner stay free. Upgrade for monthly plans and AI-built plans."
+        />
+      ) : generate.error ? (
         <FormError message={fieldErrors.profile ?? fieldErrors.start_date ?? errorMessage(generate.error)} />
       ) : null}
       {fieldErrors.profile ? <Button title="Complete my profile" variant="secondary" onPress={() => router.push('/profile')} /> : null}

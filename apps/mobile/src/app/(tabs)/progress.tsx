@@ -7,6 +7,9 @@ import { FormError } from '@/components/forms/FormError';
 import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text, TextField } from '@/components/ui';
 import { parseISODate, shortDay } from '@/features/plans/model';
 import { useAssistantStatus, useProfile, useTargets } from '@/features/profile/hooks';
+import { UpgradePrompt } from '@/features/subscriptions/components/UpgradePrompt';
+import { useSubscription } from '@/features/subscriptions/hooks/useSubscription';
+import { upgradeTriggerFor } from '@/features/subscriptions/utils/upgradeErrors';
 import { useDeleteWeight, useInsights, useLogWeight, usePendingWeights, useProgressSummary, useWeights, type Period } from '@/features/progress/hooks';
 import { errorMessage } from '@/services/api/errors';
 import { useTheme } from '@/theme';
@@ -123,6 +126,7 @@ function Insights({ period }: { period: Period }) {
   const { spacing } = useTheme();
   const ai = useAssistantStatus();
   const insights = useInsights();
+  const sub = useSubscription();
   if (ai.data && !ai.data.configured) {
     return (
       <Card style={{ gap: spacing.xs }}>
@@ -130,6 +134,19 @@ function Insights({ period }: { period: Period }) {
         <Text tone="secondary">AI insights are not available on this server yet. Your numbers above are still calculated from your logs.</Text>
       </Card>
     );
+  }
+  const locked = (sub.status && !sub.hasEntitlement('nutrition_insights')) || upgradeTriggerFor(insights.error) === 'progress_insights';
+  if (locked) {
+    return (
+      <UpgradePrompt
+        trigger="progress_insights"
+        title="AI insights"
+        message="Get a short personal reading of your meals, water and weight. Included with NutriQ Plus and Premium."
+      />
+    );
+  }
+  if (period === 'month' && upgradeTriggerFor(insights.error) === 'progress_reports') {
+    return <UpgradePrompt trigger="progress_reports" title="Monthly insights" message="Month-long insights are part of NutriQ Premium." />;
   }
   return (
     <Card style={{ gap: spacing.sm }}>
@@ -175,6 +192,12 @@ export default function Progress() {
 
       {summary.isPending ? (
         <CardSkeleton />
+      ) : summary.isError && upgradeTriggerFor(summary.error) ? (
+        <UpgradePrompt
+          trigger="progress_reports"
+          title="Monthly progress reports"
+          message="See 30 days of meals, water and weight together. Monthly reports are part of NutriQ Premium. Your weekly report stays free."
+        />
       ) : summary.isError ? (
         <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />
       ) : s ? (

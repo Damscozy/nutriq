@@ -25,7 +25,8 @@ import (
 	"github.com/nutriq/backend/internal/subscriptions"
 )
 
-const webhookAuth = "test-webhook-authorization-value"
+// Generated per run so no credential-like literal lives in the repository.
+var webhookAuth = "wh-" + strings.ReplaceAll(uuid.NewString(), "-", "")
 
 // grantTier gives a user a paid tier directly in the database (tests only; production changes come from
 // RevenueCat).
@@ -330,7 +331,7 @@ func TestRevenueCatWebhookLifecycle(t *testing.T) {
 }
 
 func TestRevenueCatSandboxAndSignature(t *testing.T) {
-	const secret = "signing-secret-for-tests"
+	secret := uuid.NewString()
 	h := newHarnessWith(t, func(d *app.Deps) {
 		d.Config.RevenueCat.WebhookSigningSecret = secret
 		d.Config.RevenueCat.AcceptSandbox = false

@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthLoading } from '@/features/auth/components/AuthLoading';
+import { SubscriptionLifecycle } from '@/features/subscriptions/hooks/useSubscriptionLifecycle';
 import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
 import { routeFor, useSessionStore } from '@/stores/session-store';
@@ -38,6 +39,7 @@ function RootNavigator() {
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      {route === 'app' ? <SubscriptionLifecycle /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
         {/* Unauthenticated */}
         <Stack.Protected guard={route === 'auth'}>
@@ -65,6 +67,9 @@ function RootNavigator() {
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="profile/[section]" />
           <Stack.Screen name="settings/delete-account" />
+          <Stack.Screen name="subscriptions/paywall" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="subscriptions/success" options={{ presentation: 'modal', gestureEnabled: false }} />
+          <Stack.Screen name="subscriptions/manage" />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>

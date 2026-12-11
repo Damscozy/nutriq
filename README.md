@@ -26,6 +26,7 @@ packages/api-contracts/ API contract      infrastructure/      scripts (smoke te
 | 3. AI assistant | OpenAI tool-calling orchestrator (10 tools), SSE chat with retry, AI planner producing validated draft plans; chat screens | ✅ (needs `OPENAI_API_KEY` to run) |
 | 4. Daily life | Water and weight logging (offline outbox), progress summary + charts, AI insights, local meal/water reminders with snooze, quiet hours and missed-meal check-ins, opt-in voice read-out, profile editing, data export and account deletion | ✅ |
 | Roadmap Phase 3. Food catalogue | 102 foods (USDA FDC SR Legacy values plus labelled Nigerian dish estimates), 22 nutrients with provenance, category tree, per-food servings, Nigerian-spelling search with filters, allergy-aware eligibility, favourites, background CSV/JSON imports, deterministic nutrition and recipe engine, admin API with audit log; discovery, search, category, detail and favourites screens (ADR-007) | ✅ |
+| Roadmap Phase 12. Subscriptions | Plus and Premium in-app subscriptions through RevenueCat: paywall, plan selector, restore, management and success screens; backend-verified entitlements, authenticated idempotent webhooks, sync/restore, AI message allowance and feature gates ([docs](docs/subscriptions.md), ADR-008) | ✅ code (store sandbox not yet tested) |
 
 ## What needs credentials
 
@@ -35,6 +36,7 @@ packages/api-contracts/ API contract      infrastructure/      scripts (smoke te
 | Email delivery | `MAIL_DRIVER=smtp` + `SMTP_*` | **DEV MAILER**: verification and reset codes are printed in the API log. Refused when `APP_ENV=production`. |
 | Server push notifications | `EAS_PROJECT_ID` (mobile build) | The app doesn't register a push token. Server push sending isn't built yet (see [deployment guide](docs/deployment.md#known-gaps)); local meal and water reminders work without it. |
 | Food catalogue admin | a user with role `admin` or `nutrition_data_manager` (`go run ./cmd/admin grant-role`) | `/admin/*` returns 403. The admin screens are planned for Phase 9; Phase 3 ships the API. |
+| In-app subscriptions | `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_WEBHOOK_AUTH` (API); `EXPO_PUBLIC_REVENUECAT_IOS_KEY`/`_ANDROID_KEY` (app); store products | The API refuses webhooks and reports `purchases_enabled:false`; the paywall shows plans but says purchases are unavailable. Everyone stays on Free. |
 | AI progress insights | `OPENAI_API_KEY` | `POST /progress/insights` returns `503 AI_NOT_CONFIGURED`; the Progress screen says so. |
 
 ## Run locally
