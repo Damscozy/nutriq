@@ -170,6 +170,46 @@ type FeatureFlag struct {
 	UpdatedAt         time.Time
 }
 
+type Feedback struct {
+	ID             uuid.UUID
+	UserID         uuid.UUID
+	Kind           string
+	Rating         *int16
+	Area           string
+	Message        string
+	FoodID         *uuid.UUID
+	Correction     json.RawMessage
+	Platform       *string
+	AppVersion     *string
+	Screen         *string
+	Status         string
+	Priority       string
+	ResolutionNote *string
+	ResolvedBy     *uuid.UUID
+	ResolvedAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type FeedbackAttachment struct {
+	ID          uuid.UUID
+	FeedbackID  uuid.UUID
+	ContentType string
+	SizeBytes   int32
+	Width       int32
+	Height      int32
+	Data        []byte
+	CreatedAt   time.Time
+}
+
+type FeedbackEvent struct {
+	ID          uuid.UUID
+	FeedbackID  uuid.UUID
+	ActorUserID *uuid.UUID
+	Changes     json.RawMessage
+	CreatedAt   time.Time
+}
+
 type FlagAuditLog struct {
 	ID          uuid.UUID
 	Entity      string

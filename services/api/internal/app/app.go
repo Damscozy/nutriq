@@ -18,6 +18,7 @@ import (
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/eligibility"
 	"github.com/nutriq/backend/internal/experiments"
+	"github.com/nutriq/backend/internal/feedback"
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/httpx"
 	"github.com/nutriq/backend/internal/integrations/google"
@@ -87,6 +88,7 @@ func New(d Deps) *App {
 	gate := subscriptions.Gate{Q: q, AIEnabled: llm != nil}
 	expSvc := experiments.Service{Q: q, Tx: tx, Tiers: gate, Env: cfg.Env}
 	analyticsSvc := productanalytics.Service{Q: q, Tx: tx, Tiers: gate}
+	feedbackSvc := feedback.Service{Q: q, Tx: tx}
 	planSvc := mealplans.Service{Q: q, Tx: tx}
 	chat := assistant.Chat{Q: q}
 	if llm != nil {
@@ -174,6 +176,15 @@ func New(d Deps) *App {
 					experiments.Handler{S: expSvc}.AdminRoutes(r)
 				})
 				experiments.Handler{S: expSvc}.Routes(r)
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RateLimitByUser(d.Limiter, "feedback", 30, time.Hour))
+					feedback.Handler{S: feedbackSvc}.Routes(r)
+				})
+				r.Group(func(r chi.Router) {
+					// The catalogue team handles food corrections through the same inbox.
+					r.Use(foods.RequireRole(q, foods.CatalogueRoles...))
+					feedback.Handler{S: feedbackSvc}.AdminRoutes(r)
+				})
 				r.Group(func(r chi.Router) {
 					// Aggregates only; analysts can read them without catalogue or config rights.
 					r.Use(foods.RequireRole(q, "admin", "analyst"))

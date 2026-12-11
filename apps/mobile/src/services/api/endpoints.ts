@@ -4,6 +4,8 @@
  */
 import { API_LONG_TIMEOUT_MS } from '@/config/env';
 import type {
+  FeedbackInput,
+  FeedbackItem,
   AnalyticsConsent,
   AnalyticsEventInput,
   AnalyticsIngestResult,
@@ -300,4 +302,9 @@ export const analyticsApi = {
   send: (events: AnalyticsEventInput[]) => api.post<AnalyticsIngestResult>('/analytics/events', { events }, { retries: 0 }),
   consent: (o?: Opts) => api.get<AnalyticsConsent>('/analytics/consent', o),
   setConsent: (enabled: boolean) => api.put<AnalyticsConsent>('/analytics/consent', { enabled }),
+};
+
+export const feedbackApi = {
+  submit: (body: FeedbackInput) => api.post<FeedbackItem>('/feedback', body, { retries: 0 }),
+  list: (o?: Opts) => api.get<{ items: FeedbackItem[] }>('/feedback', o),
 };

@@ -249,6 +249,13 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
           </Text>
         ) : null}
       </Card>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/feedback/food/[id]', params: { id: food.id, name: food.name } })}>
+        <Text tone="primary" align="center">
+          Something wrong with this food? Tell us
+        </Text>
+      </Pressable>
     </Screen>
   );
 }

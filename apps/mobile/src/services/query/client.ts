@@ -95,4 +95,5 @@ export const queryKeys = {
   regions: ['regions'] as const,
   flags: ['flags'] as const,
   analyticsConsent: ['analytics', 'consent'] as const,
+  feedback: ['feedback'] as const,
 };

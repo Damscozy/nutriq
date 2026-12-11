@@ -448,6 +448,19 @@ user's country and tier added on the server. Health, diet, allergy, weight, amou
   `GET /admin/analytics/events?from&to`, `GET /admin/analytics/funnel?steps=a,b,c&from&to&window_hours`,
   `GET /admin/analytics/retention?weeks` (weekly cohorts), `GET /admin/analytics/export.csv?from&to` (daily aggregates).
 
+### Feedback and food corrections (Phase 11)
+docs/user-feedback.md. Requires a verified email; 30 requests an hour and 20 submissions a day per user.
+- `POST /feedback` `FeedbackInput` → `201 FeedbackItem`. `kind`: `rating` (needs `rating` 1–5), `comment`, `issue`,
+  `feature_request` (need `message` ≥ 3 chars), `food_correction` (needs `food_id` and
+  `correction { field, suggested_value, source? }`). A food correction is a report only: it never changes the catalogue.
+- `GET /feedback` → `{ items }` (own, latest 50); `GET /feedback/{id}` (own only, with attachment metadata).
+- `POST /feedback/{id}/attachments` `{ content_type: image/png|image/jpeg, data_base64 }` → `201 FeedbackAttachment`.
+  ≤ 3 MB, ≤ 4096×4096, max 3, only while `status = new`. Images are re-encoded, which strips metadata such as location.
+- Admin inbox (role `admin` or `nutrition_data_manager`): `GET /admin/feedback?status&kind&food_id&before&limit`
+  → `{ items, next_before }`; `GET /admin/feedback/summary`; `GET /admin/feedback/{id}` (with triage history);
+  `PATCH /admin/feedback/{id}` `{ status: new|in_review|resolved|dismissed, priority: low|normal|high,
+  resolution_note }` (audited; the note is shown to the user); `GET /admin/feedback/{id}/attachments/{aid}` (image bytes).
+
 ### Subscription
 Native in-app subscriptions through RevenueCat (ADR-008, docs/subscriptions.md). The backend is authoritative:
 state changes only from authenticated RevenueCat webhooks or the RevenueCat REST API, never from the client.

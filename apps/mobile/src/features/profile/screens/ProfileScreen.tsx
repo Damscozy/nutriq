@@ -117,6 +117,11 @@ export function ProfileScreen() {
         <Button title="Region and units" variant="secondary" onPress={() => router.push('/settings/region')} />
       </Card>
       <Card style={{ gap: spacing.sm }}>
+        <Text variant="h2">Feedback</Text>
+        <Text tone="secondary">Rate NutriQ, report a problem or suggest an idea.</Text>
+        <Button title="Send feedback" variant="secondary" onPress={() => router.push('/feedback')} />
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Notifications</Text>
         <Text tone="secondary">Meal and water reminders, quiet hours and read-aloud voice.</Text>
         <Button title="Notification preferences" variant="secondary" onPress={() => router.push('/settings/reminders')} />
