@@ -7,6 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AuthLoading } from '@/features/auth/components/AuthLoading';
 import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
 import { routeFor, useSessionStore } from '@/stores/session-store';
@@ -28,10 +29,11 @@ function RootNavigator() {
   }, [theme]);
 
   useEffect(() => {
-    if (route !== 'restoring') void SplashScreen.hideAsync();
-  }, [route]);
+    void SplashScreen.hideAsync();
+  }, []);
 
-  if (route === 'restoring') return null; // splash stays visible
+  // Checking the stored session (SecureStore, then /me): show a branded loading state rather than a blank screen.
+  if (route === 'restoring') return <AuthLoading />;
 
   return (
     <ThemeProvider value={navTheme}>
@@ -56,7 +58,7 @@ function RootNavigator() {
           <Stack.Screen name="assistant/[id]" />
           <Stack.Screen name="hydration" />
           <Stack.Screen name="settings/reminders" />
-          <Stack.Screen name="settings/profile" />
+          <Stack.Screen name="profile/[section]" />
           <Stack.Screen name="settings/delete-account" />
         </Stack.Protected>
       </Stack>

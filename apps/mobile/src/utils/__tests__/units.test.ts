@@ -9,9 +9,9 @@ describe('units', () => {
     expect(lbToKg(141.1)).toBe(64);
   });
   it('formats for each unit system', () => {
-    expect(formatWeight(64, 'metric')).toBe('64 kg');
-    expect(formatWeight(null, 'metric')).toBe('—');
-    expect(formatHeight(178, 'imperial')).toBe('5′ 10″');
+    expect(formatWeight(64, 'kg')).toBe('64 kg');
+    expect(formatWeight(null, 'kg')).toBe('—');
+    expect(formatHeight(178, 'ft_in')).toBe('5′ 10″');
   });
 });
 

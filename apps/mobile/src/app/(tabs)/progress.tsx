@@ -10,7 +10,7 @@ import { useAssistantStatus, useProfile, useTargets } from '@/features/profile/h
 import { useDeleteWeight, useInsights, useLogWeight, usePendingWeights, useProgressSummary, useWeights, type Period } from '@/features/progress/hooks';
 import { errorMessage } from '@/services/api/errors';
 import { useTheme } from '@/theme';
-import type { UnitSystem } from '@/types/api';
+import type { WeightUnit } from '@/types/api';
 import { formatKcal, todayISO } from '@/utils/format';
 import { formatWeight, kgToLb, lbToKg, round1 } from '@/utils/units';
 
@@ -30,12 +30,12 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function signedWeight(kg: number, unit: UnitSystem): string {
-  const v = unit === 'imperial' ? kgToLb(kg) : round1(kg);
-  return `${v > 0 ? '+' : ''}${v} ${unit === 'imperial' ? 'lb' : 'kg'}`;
+function signedWeight(kg: number, unit: WeightUnit): string {
+  const v = unit === 'lb' ? kgToLb(kg) : round1(kg);
+  return `${v > 0 ? '+' : ''}${v} ${unit}`;
 }
 
-function WeightLog({ unit }: { unit: UnitSystem }) {
+function WeightLog({ unit }: { unit: WeightUnit }) {
   const { spacing, colors } = useTheme();
   const today = todayISO();
   const weights = useWeights(today);
@@ -46,7 +46,7 @@ function WeightLog({ unit }: { unit: UnitSystem }) {
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const n = Number(text.replace(',', '.'));
-  const kg = unit === 'imperial' ? lbToKg(n) : n;
+  const kg = unit === 'lb' ? lbToKg(n) : n;
   const valid = Number.isFinite(n) && kg >= 20 && kg <= 400;
 
   const entries = [
@@ -67,7 +67,7 @@ function WeightLog({ unit }: { unit: UnitSystem }) {
       ) : (
         <Text tone="secondary">Log your weight regularly (for example once a week, same time of day) to see a trend.</Text>
       )}
-      <TextField label="Today's weight" value={text} onChangeText={setText} keyboardType="decimal-pad" suffix={unit === 'imperial' ? 'lb' : 'kg'} />
+      <TextField label="Today's weight" value={text} onChangeText={setText} keyboardType="decimal-pad" suffix={unit} />
       <TextField label="Note (optional)" value={note} onChangeText={setNote} maxLength={200} />
       <Button
         title="Log weight"
@@ -160,7 +160,7 @@ export default function Progress() {
   const summary = useProgressSummary(period, today);
   const profile = useProfile();
   const targets = useTargets();
-  const unit = profile.data?.unit_system ?? 'metric';
+  const unit = profile.data?.weight_unit ?? 'kg';
   const s = summary.data;
 
   return (

@@ -6,6 +6,7 @@ import { ProgressRing } from '@/components/charts/ProgressRing';
 import { Button, Card, CardSkeleton, EmptyState, ErrorState, OfflineBanner, ProgressBar, Text } from '@/components/ui';
 import { GOALS, labelFor } from '@/constants/labels';
 import { MealCard, Pill } from '@/features/plans/components';
+import { WelcomeCard } from '@/features/home/WelcomeCard';
 import { WaterCard } from '@/features/hydration/WaterCard';
 import { useDashboard, useMealAction } from '@/features/plans/hooks';
 import { consumedFrom, hhmm, nextMeal } from '@/features/plans/model';
@@ -66,6 +67,8 @@ export default function Home() {
             </Text>
           ) : null}
         </View>
+
+        <WelcomeCard firstName={user?.first_name} />
 
         {pending > 0 ? <Pill label={`${pending} change${pending === 1 ? '' : 's'} waiting to sync`} tone="warning" /> : null}
         {rejected.length > 0 ? (

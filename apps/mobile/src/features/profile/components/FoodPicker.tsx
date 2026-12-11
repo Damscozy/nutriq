@@ -1,12 +1,18 @@
 import { useDeferredValue, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { Chip, SearchField, Text } from '@/components/ui';
+import { Chip } from '@/components/ui/Chip';
+import { SearchField } from '@/components/ui/SearchField';
+import { Text } from '@/components/ui/Text';
 import { errorMessage } from '@/services/api/errors';
 import { useTheme } from '@/theme';
 import type { Food } from '@/types/api';
-import { useFoodSearch, usePopularFoods } from './hooks';
-import type { FoodRef } from './model';
+import { useFoodSearch, usePopularFoods } from '../hooks';
+
+export interface FoodRef {
+  id: string;
+  name: string;
+}
 
 /** Search the catalogue and pick individual foods. Selected foods show as removable chips. */
 export function FoodPicker({

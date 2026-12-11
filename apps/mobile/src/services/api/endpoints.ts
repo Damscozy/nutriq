@@ -5,6 +5,7 @@
 import { API_LONG_TIMEOUT_MS } from '@/config/env';
 import type {
   AssistantStatus,
+  AuthConfig,
   AuthResponse,
   AuthTokens,
   ChatMessage,
@@ -26,7 +27,7 @@ import type {
   NutritionTargets,
   OnboardingCompleteResponse,
   OnboardingState,
-  OnboardingSubmission,
+  OnboardingStepBodies,
   Paginated,
   PlanStatus,
   PlanValidation,
@@ -35,9 +36,14 @@ import type {
   PreferencesUpdateResponse,
   Profile,
   ProfilePatch,
+  ProfileSection,
+  ProfileSectionBodies,
+  ProfileUpdateResponse,
   ProgressInsights,
   ProgressSummary,
+  RegisterRequest,
   ReminderSettings,
+  ResetPasswordRequest,
   ScheduleResponse,
   ScheduleUpdateResponse,
   Subscription,
@@ -50,40 +56,46 @@ import { api } from './instance';
 type Opts = { signal?: AbortSignal };
 
 export const authApi = {
-  signup: (body: { email: string; password: string; first_name: string }) =>
-    api.post<AuthResponse>('/auth/signup', body, { auth: false }),
-  login: (body: { email: string; password: string }) => api.post<AuthResponse>('/auth/login', body, { auth: false }),
+  config: (o?: Opts) => api.get<AuthConfig>('/auth/config', { ...o, auth: false }),
+  register: (body: RegisterRequest) => api.post<AuthResponse>('/auth/register', body, { auth: false, retries: 0 }),
+  login: (body: { email: string; password: string }) =>
+    api.post<AuthResponse>('/auth/login', body, { auth: false, retries: 0 }),
+  /** The ID token is verified by the backend (issuer, audience, signature, expiry); the app never trusts it itself. */
+  google: (body: { id_token: string; accept_terms?: boolean }) =>
+    api.post<AuthResponse>('/auth/google', body, { auth: false, retries: 0 }),
   refresh: (refresh_token: string) => api.post<AuthTokens>('/auth/refresh', { refresh_token }, { auth: false }),
   logout: (refresh_token: string) => api.post<void>('/auth/logout', { refresh_token }, { retries: 0 }),
+  logoutAll: () => api.post<void>('/auth/logout-all', undefined, { retries: 0 }),
   verifyEmail: (code: string) => api.post<User>('/auth/verify-email', { code }),
   resendVerification: () => api.post<void>('/auth/resend-verification'),
   forgotPassword: (email: string) => api.post<void>('/auth/forgot-password', { email }, { auth: false }),
-  resetPassword: (body: { email: string; code: string; new_password: string }) =>
-    api.post<void>('/auth/reset-password', body, { auth: false }),
+  resetPassword: (body: ResetPasswordRequest) => api.post<void>('/auth/reset-password', body, { auth: false, retries: 0 }),
 };
 
 export const accountApi = {
   me: (o?: Opts) => api.get<User>('/me', o),
-  deleteAccount: (password: string) => api.delete<void>('/me', { password }),
+  /** Password accounts confirm with their password; Google-only accounts type DELETE. */
+  deleteAccount: (body: { password?: string; confirm?: string }) => api.delete<void>('/me', body),
   exportData: () => api.get<DataExport>('/me/export', { timeoutMs: API_LONG_TIMEOUT_MS }),
 };
 
 export const onboardingApi = {
   get: <T = Record<string, unknown>>(o?: Opts) => api.get<OnboardingState<T>>('/onboarding', o),
-  save: <T = Record<string, unknown>>(current_step: number, data: T) =>
-    api.put<OnboardingState<T>>('/onboarding', { current_step, data }),
-  complete: (submission: OnboardingSubmission) => api.post<OnboardingCompleteResponse>('/onboarding/complete', submission),
+  /** Resume point plus an optional draft of answers that have not been saved as a step yet. */
+  progress: <T = Record<string, unknown>>(current_step: number, data: T) =>
+    api.put<OnboardingState<T>>('/onboarding/progress', { current_step, data }),
+  saveStep: <N extends keyof OnboardingStepBodies>(step: N, body: OnboardingStepBodies[N]) =>
+    api.put<OnboardingState>(`/onboarding/step/${step}`, body),
+  complete: () => api.post<OnboardingCompleteResponse>('/onboarding/complete'),
 };
 
 export const profileApi = {
   get: (o?: Opts) => api.get<Profile>('/profile', o),
-  /** Returns the profile plus plan ids flagged for revalidation (from `X-Plans-Flagged`). */
-  patch: async (patch: ProfilePatch): Promise<{ profile: Profile; plans_flagged: string[] }> => {
-    const res = await api.request<Profile>('PATCH', '/profile', { body: patch });
-    const header = res.headers.get('X-Plans-Flagged');
-    const plans_flagged = header ? header.split(',').map((s) => s.trim()).filter(Boolean) : [];
-    return { profile: res.data, plans_flagged };
-  },
+  /** App settings only (theme, water target). */
+  patch: (patch: ProfilePatch) => api.patch<ProfileUpdateResponse>('/profile', patch),
+  /** Replaces one section; returns the whole profile (and flags plans when restrictions or allergies change). */
+  updateSection: <S extends ProfileSection>(section: S, body: Partial<ProfileSectionBodies[S]>) =>
+    api.patch<ProfileUpdateResponse>(`/profile/${section}`, body),
   getPreferences: (o?: Opts) => api.get<Preferences>('/preferences', o),
   putPreferences: (prefs: PreferencesInput) => api.put<PreferencesUpdateResponse>('/preferences', prefs),
   targets: (o?: Opts) => api.get<NutritionTargets>('/nutrition/targets', o),

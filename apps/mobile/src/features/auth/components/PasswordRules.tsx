@@ -1,0 +1,27 @@
+import { View } from 'react-native';
+
+import { Text } from '@/components/ui/Text';
+import { useTheme } from '@/theme';
+import type { PasswordPolicy } from '@/types/api';
+import { passwordRules } from '../validation/schemas';
+
+/** Live checklist under a new-password field. Each rule is announced as met or not met. */
+export function PasswordRules({ password, policy }: { password: string; policy: PasswordPolicy }) {
+  const { colors, spacing } = useTheme();
+  return (
+    <View style={{ gap: 2, marginTop: -spacing.xs }} accessibilityLabel="Password requirements">
+      {passwordRules(policy).map((r) => {
+        const ok = r.test(password);
+        return (
+          <Text
+            key={r.id}
+            variant="caption"
+            accessibilityLabel={`${r.label}: ${ok ? 'met' : 'not met'}`}
+            style={{ color: ok ? colors.success : colors.textSecondary }}>
+            {ok ? '✓' : '○'} {r.label}
+          </Text>
+        );
+      })}
+    </View>
+  );
+}

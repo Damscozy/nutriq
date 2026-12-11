@@ -1,0 +1,238 @@
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { FormError } from '@/components/forms/FormError';
+import { Button } from '@/components/ui/Button';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
+import { StepProgress } from '@/components/ui/ProgressBar';
+import { Text } from '@/components/ui/Text';
+import { AuthLoading } from '@/features/auth/components/AuthLoading';
+import { useSessionStore } from '@/features/auth/stores/session-store';
+import { ApiError } from '@/services/api/errors';
+import { useIsOnline } from '@/stores/network-store';
+import { useTheme } from '@/theme';
+import { Review } from '../components/Review';
+import {
+  ActivitySection,
+  AllergiesSection,
+  BudgetSection,
+  FoodPreferencesSection,
+  GoalsSection,
+  MealRoutineSection,
+  MeasurementsSection,
+  PersonalSection,
+  RestrictionsSection,
+} from '../components/sections';
+import { useCompleteOnboarding, useOnboardingBootstrap, useSaveStep, useSyncUnsynced } from '../hooks';
+import { firstIncompleteStep, normaliseServerErrors, REVIEW_STEP, STEPS, TOTAL_STEPS, validateStep } from '../services/steps';
+import { useOnboardingStore } from '../stores/onboarding-store';
+import type { FieldErrors, OnboardingAnswers } from '../types';
+
+const HEADINGS: Record<number, { title: string; intro: string }> = {
+  1: { title: 'A little about you', intro: 'The basics, so suggestions fit you. Only your name is required.' },
+  2: { title: 'Your measurements', intro: 'Optional, but they make energy estimates more accurate.' },
+  3: { title: 'What would you like to achieve?', intro: 'Choose one main goal. You can change it at any time.' },
+  4: { title: 'How active are you?', intro: 'Think about a typical week, including work and getting around.' },
+  5: { title: 'Foods you enjoy', intro: 'We use these to suggest meals you will actually want to eat.' },
+  6: { title: 'Restrictions and allergies', intro: 'Restrictions are how you choose to eat. Allergies are kept separately as safety rules.' },
+  7: { title: 'Your meal routine', intro: 'When you usually eat, so reminders and plans fit your day.' },
+  8: { title: 'Your food budget', intro: 'Optional. We favour affordable local foods that fit it.' },
+  9: { title: 'Check your profile', intro: 'Make sure everything looks right. Tap Edit to change a section.' },
+};
+
+function StepBody({ step, answers, errors, goTo }: { step: number; answers: OnboardingAnswers; errors: FieldErrors; goTo: (s: number) => void }) {
+  const update = useOnboardingStore((s) => s.update);
+  const unsynced = useOnboardingStore((s) => s.unsynced);
+  const rejected = useOnboardingStore((s) => s.rejected);
+  const { spacing } = useTheme();
+  switch (step) {
+    case 1:
+      return <PersonalSection value={answers.personal} onChange={(p) => update('personal', p)} errors={errors} />;
+    case 2:
+      return (
+        <MeasurementsSection
+          value={answers.measurements}
+          onChange={(p) => update('measurements', p)}
+          errors={errors}
+          units={{ weight: answers.personal.weight_unit, height: answers.personal.height_unit }}
+        />
+      );
+    case 3:
+      return <GoalsSection value={answers.goals} onChange={(p) => update('goals', p)} errors={errors} />;
+    case 4:
+      return <ActivitySection value={answers.activity} onChange={(p) => update('activity', p)} errors={errors} />;
+    case 5:
+      return <FoodPreferencesSection value={answers.preferences} onChange={(p) => update('preferences', p)} errors={errors} />;
+    case 6:
+      return (
+        <View style={{ gap: spacing.xxl }}>
+          <RestrictionsSection value={answers.restrictions} onChange={(p) => update('restrictions', p)} errors={errors} />
+          <AllergiesSection value={answers.allergies} onChange={(p) => update('allergies', p)} errors={errors} />
+        </View>
+      );
+    case 7:
+      return <MealRoutineSection value={answers.mealRoutine} onChange={(p) => update('mealRoutine', p)} errors={errors} />;
+    case 8:
+      return <BudgetSection value={answers.budget} onChange={(p) => update('budget', p)} errors={errors} />;
+    default:
+      return <Review answers={answers} onEdit={goTo} unsynced={unsynced} rejected={rejected} />;
+  }
+}
+
+export function OnboardingScreen() {
+  const { colors, spacing, sizes } = useTheme();
+  const { ready } = useOnboardingBootstrap();
+  const { pendingCount } = useSyncUnsynced();
+  const step = useOnboardingStore((s) => s.step);
+  const answers = useOnboardingStore((s) => s.answers);
+  const setStep = useOnboardingStore((s) => s.setStep);
+  const signOut = useSessionStore((s) => s.signOut);
+  const { save, pending } = useSaveStep();
+  const complete = useCompleteOnboarding();
+  const online = useIsOnline();
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [returnToReview, setReturnToReview] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const goTo = useCallback(
+    (s: number) => {
+      setErrors({});
+      setFormError(null);
+      if (s !== REVIEW_STEP && useOnboardingStore.getState().step === REVIEW_STEP) setReturnToReview(true);
+      if (s === REVIEW_STEP) setReturnToReview(false);
+      setStep(Math.min(TOTAL_STEPS, Math.max(1, s)));
+      scroll.current?.scrollTo({ y: 0, animated: false });
+    },
+    [setStep],
+  );
+
+  const back = useCallback(() => {
+    if (step > 1) {
+      goTo(returnToReview ? REVIEW_STEP : step - 1);
+      return true;
+    }
+    return false;
+  }, [goTo, step, returnToReview]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', back);
+    return () => sub.remove();
+  }, [back]);
+
+  if (!ready || !answers) return <AuthLoading />;
+
+  const info = STEPS[step - 1]!;
+  const heading = HEADINGS[step]!;
+  const isReview = step === REVIEW_STEP;
+  const nextStep = returnToReview ? REVIEW_STEP : step + 1;
+
+  const advance = async (skip: boolean) => {
+    if (pending) return;
+    setFormError(null);
+    setNotice(null);
+    if (!skip) {
+      const e = validateStep(step, answers);
+      setErrors(e);
+      if (Object.keys(e).length) {
+        setFormError('Please check the highlighted answers.');
+        return;
+      }
+    }
+    const res = await save(step, { skip });
+    if (res.kind === 'invalid') {
+      setErrors(res.errors);
+      setFormError('Please check the highlighted answers.');
+      return;
+    }
+    if (res.kind === 'failed') {
+      setFormError(res.message);
+      return;
+    }
+    if (res.kind === 'offline') setNotice('You’re offline. Your answers are saved on this phone and will sync when you reconnect.');
+    goTo(nextStep);
+  };
+
+  const finish = () => {
+    if (complete.isPending) return;
+    const missing = firstIncompleteStep(answers);
+    if (missing) {
+      setFormError('A required answer is missing. Please complete this step.');
+      goTo(missing);
+      setErrors(validateStep(missing, answers));
+      return;
+    }
+    setFormError(null);
+    complete.mutate(undefined, {
+      onError: (err) => {
+        if (err instanceof ApiError && err.status === 422) {
+          const e = normaliseServerErrors(err.details);
+          setFormError(err.message || 'Some answers need another look.');
+          setErrors(e);
+        } else {
+          setFormError(err instanceof ApiError ? err.userMessage : 'Something went wrong. Please try again.');
+        }
+      },
+    });
+  };
+
+  const waitingToSync = pendingCount > 0;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <OfflineBanner />
+        <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.sm, gap: spacing.sm, width: '100%', maxWidth: sizes.maxContentWidth, alignSelf: 'center' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 }}>
+            {step > 1 ? <Button title="Back" variant="ghost" size="sm" fullWidth={false} onPress={back} /> : <View />}
+            <Text variant="caption" tone="secondary" accessibilityLabel={`Step ${step} of ${TOTAL_STEPS}: ${info.title}`}>
+              Step {step} of {TOTAL_STEPS}
+            </Text>
+            <Button title="Sign out" variant="ghost" size="sm" fullWidth={false} onPress={() => void signOut()} />
+          </View>
+          <StepProgress step={step} total={TOTAL_STEPS} />
+        </View>
+        <ScrollView
+          ref={scroll}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: spacing.xl, gap: spacing.lg, width: '100%', maxWidth: sizes.maxContentWidth, alignSelf: 'center' }}>
+          <View style={{ gap: spacing.xs }}>
+            <Text variant="h1" accessibilityRole="header">
+              {heading.title}
+            </Text>
+            <Text tone="secondary">{heading.intro}</Text>
+          </View>
+          {notice ? (
+            <Text tone="warning" accessibilityLiveRegion="polite">
+              {notice}
+            </Text>
+          ) : null}
+          <FormError message={formError} />
+          <StepBody step={step} answers={answers} errors={errors} goTo={goTo} />
+        </ScrollView>
+        <View style={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.md, paddingTop: spacing.sm, gap: spacing.xs, width: '100%', maxWidth: sizes.maxContentWidth, alignSelf: 'center' }}>
+          {isReview ? (
+            <>
+              <Button title="Complete My Profile" loading={complete.isPending} disabled={!online || waitingToSync} onPress={finish} />
+              {!online ? (
+                <Text variant="caption" tone="secondary" align="center">
+                  Connect to the internet to finish. Your answers are saved on this phone.
+                </Text>
+              ) : waitingToSync ? (
+                <Text variant="caption" tone="secondary" align="center">
+                  Syncing your answers…
+                </Text>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <Button title={returnToReview ? 'Save and review' : 'Continue'} loading={pending} onPress={() => void advance(false)} />
+              {info.optional ? <Button title="Skip for now" variant="ghost" disabled={pending} onPress={() => void advance(true)} /> : null}
+            </>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
