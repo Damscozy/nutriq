@@ -70,6 +70,13 @@ export default function Home() {
 
         <WelcomeCard firstName={user?.first_name} />
 
+        <Card onPress={() => router.push('/foods')} accessibilityLabel="Explore foods: search the food catalogue and check nutrition">
+          <Text variant="bodyStrong">Explore foods</Text>
+          <Text variant="caption" tone="secondary">
+            Search Nigerian and international foods, compare portions and see where the numbers come from.
+          </Text>
+        </Card>
+
         {pending > 0 ? <Pill label={`${pending} change${pending === 1 ? '' : 's'} waiting to sync`} tone="warning" /> : null}
         {rejected.length > 0 ? (
           <Card style={{ gap: spacing.sm }}>

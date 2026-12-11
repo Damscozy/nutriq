@@ -57,6 +57,8 @@ function RootNavigator() {
           <Stack.Screen name="meal/[id]" />
           <Stack.Screen name="assistant/[id]" />
           <Stack.Screen name="hydration" />
+          <Stack.Screen name="foods/index" />
+          <Stack.Screen name="foods/[id]" />
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="profile/[section]" />
           <Stack.Screen name="settings/delete-account" />
