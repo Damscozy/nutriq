@@ -17,6 +17,7 @@ import (
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/eligibility"
+	"github.com/nutriq/backend/internal/experiments"
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/httpx"
 	"github.com/nutriq/backend/internal/integrations/google"
@@ -83,6 +84,7 @@ func New(d Deps) *App {
 		subSvc.Customers = subscriptions.NewRevenueCatClient(cfg.RevenueCat.APIURL, cfg.RevenueCat.SecretAPIKey)
 	}
 	gate := subscriptions.Gate{Q: q, AIEnabled: llm != nil}
+	expSvc := experiments.Service{Q: q, Tx: tx, Tiers: gate, Env: cfg.Env}
 	planSvc := mealplans.Service{Q: q, Tx: tx}
 	chat := assistant.Chat{Q: q}
 	if llm != nil {
@@ -163,7 +165,9 @@ func New(d Deps) *App {
 					// Regional configuration changes what every user can select: admin only.
 					r.Use(foods.RequireRole(q, "admin"))
 					regions.Handler{S: regionSvc}.AdminRoutes(r)
+					experiments.Handler{S: expSvc}.AdminRoutes(r)
 				})
+				experiments.Handler{S: expSvc}.Routes(r)
 				mealplans.Handler{S: planSvc, Profiles: profileSvc, Gate: gate}.Routes(r)
 				trackingH := tracking.Handler{S: tracking.Service{Q: q, Profiles: profileSvc, Plans: planSvc}, Gate: gate}
 				if llm != nil {

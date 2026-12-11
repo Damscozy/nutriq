@@ -418,6 +418,22 @@ Supported countries NG, GH, KE, ZA, GB, US, CA and currencies NGN, GHS, KES, ZAR
   `409` when disabling the last active region), `PATCH /admin/currencies/{code}` `{ enabled }` (`409` while a
   selectable region uses it by default), `GET /admin/{regions|currencies}/{code}/audit`.
 
+### Feature flags and experiments (Phase 11)
+Evaluated on the server for the authenticated user (docs/feature-flags.md, docs/experimentation.md). Country and
+tier come from the database, never from the client. Requires a verified email.
+- `GET /flags` → `{ flags: { [key]: boolean }, experiments: { [key]: { variant, enrolled, status } } }`. Unknown
+  flags are off. Running experiments enrol eligible users on first evaluation (stored, stable). Paused: no new
+  enrolment. Rolled back: everyone `control`. Completed: everyone gets the winner. Drafts are not listed.
+- `POST /experiments/{key}/exposures` (no body) → `{ recorded }` (true only for enrolled users of a running experiment).
+- `POST /experiments/{key}/conversions` `{ metric, value?, idempotency_key }` → `{ recorded }`. `metric` must be the
+  experiment's primary or a guardrail metric (422). Duplicate idempotency keys record nothing.
+- Admin (role `admin`, all audited): `GET|POST /admin/flags`, `PATCH /admin/flags/{key}` (setting `enabled: false` is
+  the instant rollback), `GET /admin/flags/{key}/audit`; `GET|POST /admin/experiments`, `GET|PATCH
+  /admin/experiments/{key}` (variants, targeting and metrics only while `draft`, else 409),
+  `POST /admin/experiments/{key}/{start|pause|complete|rollback}` (`complete` takes `{ winning_variant }`),
+  `GET /admin/experiments/{key}/results` (per variant: assigned, exposed, per-metric converted users, total and
+  conversion rate over exposed users; no significance test), `GET /admin/experiments/{key}/audit`.
+
 ### Subscription
 Native in-app subscriptions through RevenueCat (ADR-008, docs/subscriptions.md). The backend is authoritative:
 state changes only from authenticated RevenueCat webhooks or the RevenueCat REST API, never from the client.
