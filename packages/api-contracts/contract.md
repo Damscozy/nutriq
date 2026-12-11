@@ -461,6 +461,18 @@ docs/user-feedback.md. Requires a verified email; 30 requests an hour and 20 sub
   `PATCH /admin/feedback/{id}` `{ status: new|in_review|resolved|dismissed, priority: low|normal|high,
   resolution_note }` (audited; the note is shown to the user); `GET /admin/feedback/{id}/attachments/{aid}` (image bytes).
 
+### Food recommendations (Phase 11)
+docs/recommendation-engine.md. Requires a verified email. Suggestions only ever contain foods whose eligibility is
+`eligible` for the caller (allergies, diet, religious rules, explicit dislikes); learned preferences only reorder them.
+- `GET /recommendations/foods?slot=breakfast|lunch|dinner|snack&limit` (default 10, max 50) → `FoodSuggestions`
+  `{ slot, suggestions[{ food_id, name, category, cuisine, image_url, serving_description, verification_status,
+  score, reasons[{ code, text, weight }] }], filtered { safety, disliked, feedback } }`. Reasons add up to the score.
+- `POST /recommendations/feedback` `{ food_id, signal, alternative_food_id?, slot? }` → `201` item. Signals: `like`,
+  `dislike`, `not_interested`, `too_expensive`, `too_difficult`, `incorrect_portion`, `unavailable_locally`,
+  `eaten_recently`, `preferred_alternative` (needs `alternative_food_id`). `GET` lists own; `DELETE /{id}` removes one.
+- `GET /recommendations/preferences` → `{ items: InferredPreference[] }`; `PATCH` `{ dimension, key, status:
+  inferred|confirmed|rejected }` → `{ items }`; `DELETE ?include_feedback=true` → `204` (profile is untouched).
+
 ### Subscription
 Native in-app subscriptions through RevenueCat (ADR-008, docs/subscriptions.md). The backend is authoritative:
 state changes only from authenticated RevenueCat webhooks or the RevenueCat REST API, never from the client.

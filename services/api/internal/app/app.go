@@ -31,6 +31,7 @@ import (
 	"github.com/nutriq/backend/internal/preferences"
 	"github.com/nutriq/backend/internal/productanalytics"
 	"github.com/nutriq/backend/internal/profiles"
+	"github.com/nutriq/backend/internal/recommendations"
 	"github.com/nutriq/backend/internal/regions"
 	"github.com/nutriq/backend/internal/subscriptions"
 	"github.com/nutriq/backend/internal/tracking"
@@ -176,6 +177,7 @@ func New(d Deps) *App {
 					experiments.Handler{S: expSvc}.AdminRoutes(r)
 				})
 				experiments.Handler{S: expSvc}.Routes(r)
+				recommendations.Handler{S: recommendations.Service{Q: q, Tx: tx}}.Routes(r)
 				r.Group(func(r chi.Router) {
 					r.Use(middleware.RateLimitByUser(d.Limiter, "feedback", 30, time.Hour))
 					feedback.Handler{S: feedbackSvc}.Routes(r)

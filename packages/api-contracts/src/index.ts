@@ -1108,3 +1108,48 @@ export interface FeedbackItem {
   created_at: string;
   attachments?: FeedbackAttachment[];
 }
+
+// ---- Recommendations (Phase 11) ----
+export type MealSlotName = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export type RecommendationSignal =
+  | 'like' | 'dislike' | 'not_interested' | 'too_expensive' | 'too_difficult' | 'incorrect_portion'
+  | 'unavailable_locally' | 'eaten_recently' | 'preferred_alternative';
+export interface RecommendationReason {
+  code: string;
+  text: string;
+  /** Points this reason added (negative = lowered). Reasons always add up to the score. */
+  weight: number;
+}
+export interface FoodSuggestion {
+  food_id: string;
+  name: string;
+  category: string;
+  cuisine: string | null;
+  image_url: string | null;
+  serving_description: string;
+  verification_status: string;
+  score: number;
+  reasons: RecommendationReason[];
+}
+export interface FoodSuggestions {
+  slot: MealSlotName | '';
+  suggestions: FoodSuggestion[];
+  /** How many foods were left out: safety (allergies, diet, incomplete data), disliked, recent feedback. */
+  filtered: { safety: number; disliked: number; feedback: number };
+}
+export interface RecommendationFeedbackInput {
+  food_id: string;
+  signal: RecommendationSignal;
+  alternative_food_id?: string;
+  slot?: MealSlotName;
+}
+export interface InferredPreference {
+  dimension: 'category' | 'cuisine';
+  key: string;
+  label: string;
+  score: number;
+  direction: 'likes' | 'dislikes';
+  evidence_count: number;
+  status: 'inferred' | 'confirmed' | 'rejected';
+  updated_at: string;
+}

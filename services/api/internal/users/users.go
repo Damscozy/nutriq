@@ -60,6 +60,9 @@ type Export struct {
 	Consents         json.RawMessage         `json:"consents"`
 	ProfileChanges   json.RawMessage         `json:"profile_changes"`
 	Conversations    json.RawMessage         `json:"conversations"`
+	Feedback         json.RawMessage         `json:"feedback"`
+	RecFeedback      json.RawMessage         `json:"recommendation_feedback"`
+	InferredPrefs    json.RawMessage         `json:"inferred_preferences"`
 	ExportedAt       time.Time               `json:"exported_at"`
 }
 
@@ -87,12 +90,16 @@ func (s Service) Export(ctx context.Context, userID uuid.UUID) (Export, error) {
 		Consents         json.RawMessage `json:"consents"`
 		ProfileChanges   json.RawMessage `json:"profile_changes"`
 		Conversations    json.RawMessage `json:"conversations"`
+		Feedback         json.RawMessage `json:"feedback"`
+		RecFeedback      json.RawMessage `json:"recommendation_feedback"`
+		InferredPrefs    json.RawMessage `json:"inferred_preferences"`
 	}
 	if err := json.Unmarshal(raw, &parts); err != nil {
 		return Export{}, err
 	}
 	return Export{User: u, Profile: p, Preferences: pr, MealPlans: parts.MealPlans, HydrationEntries: parts.HydrationEntries,
-		BodyMeasurements: parts.BodyMeasurements, Consents: parts.Consents, ProfileChanges: parts.ProfileChanges, Conversations: parts.Conversations, ExportedAt: time.Now().UTC()}, nil
+		BodyMeasurements: parts.BodyMeasurements, Consents: parts.Consents, ProfileChanges: parts.ProfileChanges, Conversations: parts.Conversations,
+		Feedback: parts.Feedback, RecFeedback: parts.RecFeedback, InferredPrefs: parts.InferredPrefs, ExportedAt: time.Now().UTC()}, nil
 }
 
 type Handler struct{ S Service }
