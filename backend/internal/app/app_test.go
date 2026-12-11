@@ -33,15 +33,19 @@ func newHarness(t *testing.T) *harness {
 	cfg := config.Config{Env: "test", JWTSecret: []byte(strings.Repeat("k", 32)), AccessTokenTTL: 15 * time.Minute,
 		RefreshTokenTTL: 24 * time.Hour, BcryptCost: 4, MailDriver: "log"}
 	a := app.New(app.Deps{Config: cfg, Pool: pool, Limiter: ratelimit.NewMemory(), Mailer: rec})
-	srv := httptest.NewServer(a.Router)
-	t.Cleanup(srv.Close)
-	h := &harness{t: t, srv: srv, mail: rec, app: a}
+	h := &harness{t: t, srv: newServer(t, a), mail: rec, app: a}
 	h.execFn = func(sql string, args ...any) {
 		if _, err := pool.Exec(context.Background(), sql, args...); err != nil {
 			t.Fatalf("exec: %v", err)
 		}
 	}
 	return h
+}
+
+func newServer(t *testing.T, a *app.App) *httptest.Server {
+	srv := httptest.NewServer(a.Router)
+	t.Cleanup(srv.Close)
+	return srv
 }
 
 type resp struct {

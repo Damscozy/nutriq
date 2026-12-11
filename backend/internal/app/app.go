@@ -18,6 +18,7 @@ import (
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/integrations/openai"
 	"github.com/nutriq/backend/internal/mealplans"
 	"github.com/nutriq/backend/internal/middleware"
 	"github.com/nutriq/backend/internal/notifications/mailer"
@@ -35,6 +36,9 @@ type Deps struct {
 	Redis   *redis.Client // optional; readiness reports it when set
 	Limiter ratelimit.Limiter
 	Mailer  mailer.Mailer
+	// LLM overrides the AI provider (tests use a scripted fake). When nil, a real OpenAI client is created only
+	// if OPENAI_API_KEY is configured; otherwise AI endpoints return 503 AI_NOT_CONFIGURED.
+	LLM openai.LLM
 }
 
 type App struct {
@@ -51,6 +55,19 @@ func New(d Deps) *App {
 	profileSvc := profiles.Service{Q: q, Tx: tx}
 	prefSvc := preferences.Service{Q: q, Tx: tx}
 	foodSvc := foods.Service{Q: q}
+
+	llm := d.LLM
+	if llm == nil && cfg.AIConfigured() {
+		llm = openai.New(cfg.OpenAIAPIKey, cfg.OpenAIModel, cfg.OpenAIBaseURL)
+	}
+	planSvc := mealplans.Service{Q: q, Tx: tx}
+	chat := assistant.Chat{Q: q}
+	if llm != nil {
+		aiDeps := assistant.Deps{Q: q, Profiles: profileSvc, Prefs: prefSvc, Plans: planSvc}
+		planSvc.AI = &assistant.Planner{LLM: llm, Plans: planSvc, Deps: aiDeps}
+		aiDeps.Plans = planSvc
+		chat.Orchestrator = assistant.NewOrchestrator(llm, aiDeps)
+	}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.Recoverer, middleware.SecurityHeaders, middleware.AccessLog)
@@ -93,8 +110,13 @@ func New(d Deps) *App {
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireVerified(authSvc))
 				subscriptions.Handler{Q: q}.Routes(r)
-				assistant.StatusHandler{Configured: cfg.AIConfigured(), Model: cfg.OpenAIModel}.Routes(r)
-				mealplans.Handler{S: mealplans.Service{Q: q, Tx: tx}, Profiles: profileSvc}.Routes(r)
+				assistant.StatusHandler{Configured: llm != nil, Model: cfg.OpenAIModel}.Routes(r)
+				mealplans.Handler{S: planSvc, Profiles: profileSvc}.Routes(r)
+				r.Group(func(r chi.Router) {
+					// AI calls are costly: a tighter per-user budget on top of the default limit.
+					r.Use(middleware.RateLimitByUser(d.Limiter, "assistant", 20, time.Minute))
+					assistant.Handler{Chat: chat, Q: q}.Routes(r)
+				})
 			})
 		})
 	})

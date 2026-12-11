@@ -627,6 +627,81 @@ paths:
       summary: Whether the AI provider is configured (no mock fallback)
       responses:
         "200": { description: "{ configured, model }" }
+  /assistant/suggestions:
+    get:
+      tags: [assistant]
+      summary: Personalised starter questions (no AI call)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { type: string } } } }
+  /assistant/conversations:
+    get:
+      tags: [assistant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Conversation" } } } }
+    post:
+      tags: [assistant]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { title: { type: string, maxLength: 80 } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Conversation" } } }
+  /assistant/conversations/{id}:
+    delete:
+      tags: [assistant]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
+  /assistant/conversations/{id}/messages:
+    get:
+      tags: [assistant]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: before, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: Chronological messages
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/ChatMessage" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [assistant]
+      summary: Send a message. With Accept text/event-stream the reply streams as SSE events user_message, tool, delta, proposal, done, error.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [client_id, content], properties: { client_id: { type: string, format: uuid }, content: { type: string, minLength: 1, maxLength: 2000 } } }
+      responses:
+        "201":
+          description: Non-streaming reply
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { user_message: { $ref: "#/components/schemas/ChatMessage" }, assistant_message: { $ref: "#/components/schemas/ChatMessage" } } } } }
+            text/event-stream:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /subscription:
     get:
       tags: [subscription]
@@ -890,3 +965,27 @@ components:
             days: { type: array, items: { type: object, properties: { date: { type: string, format: date }, completed: { type: integer }, planned: { type: integer } } } }
         active_plan: { allOf: [{ $ref: "#/components/schemas/MealPlanSummary" }], nullable: true }
         flagged_plan: { allOf: [{ $ref: "#/components/schemas/MealPlanSummary" }], nullable: true, description: "Active plan suspended because restrictions changed" }
+    Conversation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        last_message_preview: { type: string, nullable: true }
+    ChatMessage:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string }
+        status: { type: string, enum: [complete, error] }
+        created_at: { type: string, format: date-time }
+        attachments:
+          type: object
+          nullable: true
+          properties:
+            meal_plan_id: { type: string, format: uuid }
+            meal_ids: { type: array, items: { type: string, format: uuid } }
+            food_ids: { type: array, items: { type: string, format: uuid } }
