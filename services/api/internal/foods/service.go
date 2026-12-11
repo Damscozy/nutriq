@@ -30,6 +30,10 @@ type Query struct {
 	Diet              string
 	Ingredient        string
 	Verification      string
+	PreparationMethod string
+	Attribute         string
+	MinProtein        *float64
+	MaxKcal           *float64
 	ExcludeAllergens  []string
 	IDs               []uuid.UUID
 	WithNutritionOnly bool
@@ -37,6 +41,8 @@ type Query struct {
 	Sort              string
 	Limit             int
 	Cursor            string
+	// ForUser, when set, adds that user's eligibility result and favourite flag to every item.
+	ForUser *uuid.UUID
 }
 
 type Page struct {
@@ -45,19 +51,20 @@ type Page struct {
 	Total      int     `json:"total"`
 }
 
-type Category struct {
-	Slug   string  `json:"slug"`
-	Name   string  `json:"name"`
-	Parent *string `json:"parent"`
-	Count  int32   `json:"count"`
+// EligibilityChecker evaluates foods against one user's allergies and dietary restrictions (package eligibility).
+type EligibilityChecker interface {
+	Check(ctx context.Context, userID uuid.UUID, fs []db.Food) (map[uuid.UUID]Eligibility, error)
 }
 
 type Service struct {
-	Q  *db.Queries
-	Tx database.TxRunner
+	Q           *db.Queries
+	Tx          database.TxRunner
+	Eligibility EligibilityChecker
 }
 
-var SortOptions = []string{"name", "relevance", "popular", "energy_asc", "energy_desc", "protein_desc"}
+// SortOptions: popular ranks by distinct users who ate or accepted the food in the last 90 days (real usage only);
+// newest is recently added.
+var SortOptions = []string{"name", "relevance", "popular", "newest", "energy_asc", "energy_desc", "protein_desc"}
 
 type cursor struct {
 	Offset int `json:"o"`
@@ -103,7 +110,7 @@ func PrefixTSQuery(q string) string {
 }
 
 func (s Service) categoryNames(ctx context.Context) (map[string]string, error) {
-	cats, err := s.Q.ListFoodCategories(ctx)
+	cats, err := s.Q.ListCategoryNames(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +135,17 @@ func (s Service) List(ctx context.Context, in Query) (Page, error) {
 	}
 	v.Check(slices.Contains(SortOptions, in.Sort), "sort", "must be one of "+strings.Join(SortOptions, ", "))
 	if in.FoodType != "" {
-		v.Check(slices.Contains(FoodTypes, in.FoodType), "food_type", "must be ingredient or prepared_meal")
+		v.Check(slices.Contains(FoodTypes, in.FoodType), "food_type", "must be one of "+strings.Join(FoodTypes, ", "))
+	}
+	if in.Attribute != "" {
+		_, ok := AttributeNames[in.Attribute]
+		v.Check(ok, "attribute", "is not a known dietary attribute")
+	}
+	if in.MinProtein != nil {
+		v.Check(*in.MinProtein >= 0 && *in.MinProtein <= 100, "min_protein", "must be between 0 and 100 (g per 100 g)")
+	}
+	if in.MaxKcal != nil {
+		v.Check(*in.MaxKcal >= 0 && *in.MaxKcal <= 1000, "max_kcal", "must be between 0 and 1000 (kcal per 100 g)")
 	}
 	if in.Verification != "" {
 		v.Check(slices.Contains(VerificationStates, in.Verification), "verification", "is not a valid status")
@@ -158,6 +175,7 @@ func (s Service) List(ctx context.Context, in Query) (Page, error) {
 		Category: strPtr(in.Category), FoodType: strPtr(in.FoodType), Cuisine: strPtr(in.Cuisine),
 		Country: strPtr(strings.ToUpper(in.Country)), Diet: strPtr(in.Diet), Ingredient: strPtr(httpx.CleanText(in.Ingredient, 60)),
 		Verification: strPtr(in.Verification), ExcludeAllergens: in.ExcludeAllergens, Ids: in.IDs,
+		PreparationMethod: strPtr(in.PreparationMethod), Attribute: strPtr(in.Attribute), MinProtein: in.MinProtein, MaxKcal: in.MaxKcal,
 		WithNutritionOnly: in.WithNutritionOnly, IncludeArchived: in.IncludeArchived, Sort: in.Sort,
 		Lim: int32(in.Limit + 1), Off: int32(off),
 	}
@@ -201,12 +219,55 @@ func (s Service) List(ctx context.Context, in Query) (Page, error) {
 	if err != nil {
 		return Page{}, err
 	}
+	ordered := make([]db.Food, 0, len(ids))
 	for _, id := range ids {
 		if f, ok := byID[id]; ok {
+			ordered = append(ordered, f)
 			page.Items = append(page.Items, ToFood(f, names))
 		}
 	}
+	if in.ForUser != nil {
+		if err := s.personalise(ctx, *in.ForUser, ordered, page.Items); err != nil {
+			return Page{}, err
+		}
+	}
 	return page, nil
+}
+
+// personalise adds the user's eligibility result and favourite flag to out (same order as fs).
+func (s Service) personalise(ctx context.Context, userID uuid.UUID, fs []db.Food, out []Food) error {
+	if s.Eligibility != nil {
+		el, err := s.Eligibility.Check(ctx, userID, fs)
+		if err != nil {
+			return err
+		}
+		for i := range out {
+			e := el[out[i].ID]
+			out[i].Eligibility = &e
+		}
+	}
+	favs, err := s.Q.ListFavouriteFoodIDs(ctx, userID)
+	if err != nil {
+		return err
+	}
+	for i := range out {
+		v := slices.Contains(favs, out[i].ID)
+		out[i].IsFavourite = &v
+	}
+	return nil
+}
+
+// EligibilityFor evaluates up to 50 foods for one user; unknown or archived ids are reported as not found.
+func (s Service) EligibilityFor(ctx context.Context, userID uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]Eligibility, error) {
+	if s.Eligibility == nil {
+		return nil, errors.New("eligibility checker not configured")
+	}
+	fs, err := s.Q.GetFoodsByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	fs = slices.DeleteFunc(fs, func(f db.Food) bool { return f.Status != "active" })
+	return s.Eligibility.Check(ctx, userID, fs)
 }
 
 // Search is List with a required query; the first page is remembered as a recent search for the user.
@@ -325,18 +386,6 @@ func (s Service) GetMany(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]db
 	return out, nil
 }
 
-func (s Service) Categories(ctx context.Context) ([]Category, error) {
-	rows, err := s.Q.ListFoodCategories(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]Category, 0, len(rows))
-	for _, r := range rows {
-		out = append(out, Category{Slug: r.Slug, Name: r.Name, Parent: r.ParentSlug, Count: r.Count})
-	}
-	return out, nil
-}
-
 // Detail returns the full record behind the food detail screen.
 func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool) (FoodDetail, error) {
 	f, err := s.getRow(ctx, id, includeArchived)
@@ -348,8 +397,9 @@ func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool)
 		return FoodDetail{}, err
 	}
 	d := FoodDetail{Food: ToFood(f, names), Nutrients: []NutrientValue{}, MissingNutrients: []string{}, Servings: []ServingOut{},
-		AllergenDetails: []AllergenOut{}, DietaryAttributes: []string{}, IngredientDetails: []IngredientOut{}, Images: []ImageOut{},
-		Sources: []nutrition.Source{}, NutrientDefinitions: []NutrientDefOut{}}
+		AllergenDetails: []AllergenOut{}, DietaryAttributes: []AttributeOut{}, IngredientDetails: []IngredientOut{}, Images: []ImageOut{},
+		Translations: []TranslationOut{},
+		Sources:      []nutrition.Source{}, NutrientDefinitions: []NutrientDefOut{}}
 	defs, err := NutrientDefsFromDB(ctx, s.Q)
 	if err != nil {
 		return FoodDetail{}, err
@@ -365,14 +415,16 @@ func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool)
 	sourceIDs := []uuid.UUID{}
 	bases := map[string]bool{}
 	for _, n := range ns {
-		have[n.NutrientCode] = true
+		if n.VerificationStatus != "rejected" {
+			have[n.NutrientCode] = true
+			bases[n.Basis] = true
+		}
 		d.Nutrients = append(d.Nutrients, NutrientValue{Code: n.NutrientCode, Name: n.NutrientName, Unit: n.NutrientUnit, Amount: n.Amount,
 			PerQuantity: n.PerQuantity, PerUnit: n.PerUnit, Basis: n.Basis, VerificationStatus: n.VerificationStatus,
 			SourceID: n.DataSourceID, SourceReference: n.SourceReference, ReviewedAt: n.ReviewedAt})
 		if !slices.Contains(sourceIDs, n.DataSourceID) {
 			sourceIDs = append(sourceIDs, n.DataSourceID)
 		}
-		bases[n.Basis] = true
 	}
 	for _, def := range defs {
 		if !have[def.Code] {
@@ -394,10 +446,40 @@ func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool)
 		return FoodDetail{}, err
 	}
 	for _, a := range al {
-		d.AllergenDetails = append(d.AllergenDetails, AllergenOut{Allergen: a.Allergen, Presence: a.Presence, Notes: a.Notes})
+		d.AllergenDetails = append(d.AllergenDetails, AllergenOut{Allergen: a.Allergen, Name: AllergenNames[a.Allergen], Presence: a.Presence,
+			Notes: a.Notes, VerificationStatus: a.VerificationStatus})
 	}
-	if d.DietaryAttributes, err = s.Q.ListFoodDietaryAttributes(ctx, id); err != nil {
+	eff, err := s.Q.ListEffectiveAllergens(ctx, []uuid.UUID{id})
+	if err != nil {
 		return FoodDetail{}, err
+	}
+	for _, a := range eff {
+		if a.Via == "" || slices.ContainsFunc(d.AllergenDetails, func(x AllergenOut) bool { return x.Allergen == a.Allergen }) {
+			continue
+		}
+		via := a.Via
+		d.AllergenDetails = append(d.AllergenDetails, AllergenOut{Allergen: a.Allergen, Name: AllergenNames[a.Allergen], Presence: a.Presence,
+			VerificationStatus: "unverified", Via: &via})
+	}
+	attrs, err := s.Q.ListFoodDietaryAttributes(ctx, []uuid.UUID{id})
+	if err != nil {
+		return FoodDetail{}, err
+	}
+	for _, a := range attrs {
+		name := AttributeNames[a.Attribute]
+		if name == "" {
+			name = strings.ReplaceAll(a.Attribute, "_", " ")
+		}
+		d.DietaryAttributes = append(d.DietaryAttributes, AttributeOut{Code: a.Attribute, Name: name, Value: a.Value, Basis: a.Basis,
+			VerificationStatus: a.VerificationStatus})
+	}
+	trs, err := s.Q.ListFoodTranslations(ctx, id)
+	if err != nil {
+		return FoodDetail{}, err
+	}
+	for _, t := range trs {
+		d.Translations = append(d.Translations, TranslationOut{LanguageCode: t.LanguageCode, Region: t.Region, DisplayName: t.DisplayName,
+			AlternativeNames: t.AlternativeNames, Notes: t.Notes})
 	}
 	ings, err := s.Q.ListFoodIngredients(ctx, id)
 	if err != nil {
@@ -405,14 +487,15 @@ func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool)
 	}
 	for _, i := range ings {
 		d.IngredientDetails = append(d.IngredientDetails, IngredientOut{Position: i.Position, Name: i.Name, FoodID: i.IngredientFoodID,
-			FoodSlug: i.IngredientFoodSlug, FoodName: i.IngredientFoodName, GramsPer100g: i.GramsPer100g, Notes: i.Notes})
+			FoodSlug: i.IngredientFoodSlug, FoodName: i.IngredientFoodName, Quantity: i.Quantity, Unit: i.Unit, GramsPer100g: i.GramsPer100g, Notes: i.Notes})
 	}
 	ims, err := s.Q.ListFoodImages(ctx, id)
 	if err != nil {
 		return FoodDetail{}, err
 	}
 	for _, im := range ims {
-		d.Images = append(d.Images, ImageOut{URL: im.Url, AltText: im.AltText, Attribution: im.Attribution, Licence: im.Licence, IsPrimary: im.IsPrimary})
+		d.Images = append(d.Images, ImageOut{URL: im.Url, AltText: im.AltText, ImageType: im.ImageType, Source: im.Source,
+			Attribution: im.Attribution, Licence: im.Licence, IsPrimary: im.IsPrimary})
 	}
 	if f.PreparationMethod != nil {
 		ms, err := s.Q.ListPreparationMethods(ctx)
@@ -428,7 +511,7 @@ func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool)
 	if d.Sources, err = s.sources(ctx, sourceIDs); err != nil {
 		return FoodDetail{}, err
 	}
-	d.Verification = summarise(f, bases, len(ns))
+	d.Verification = summarise(f, bases, len(have))
 	return d, nil
 }
 
@@ -436,8 +519,8 @@ func summarise(f db.Food, bases map[string]bool, n int) Verification {
 	v := Verification{Status: f.VerificationStatus, ReviewedAt: f.NutritionReviewedAt}
 	switch {
 	case n == 0:
-		v.Status, v.Basis = "none", "none"
-		v.Summary = "No nutrition data is available for this food yet."
+		v.Basis = "none"
+		v.Summary = "No reliable nutrition values yet. The food is listed so it can be found; its values are pending a trusted source."
 		return v
 	case len(bases) > 1:
 		v.Basis = "mixed"
@@ -447,12 +530,18 @@ func summarise(f db.Food, bases map[string]bool, n int) Verification {
 		}
 	}
 	switch {
-	case v.Basis == "estimated":
+	case v.Status == "incomplete":
+		v.Summary = "Some core values (energy, protein, carbohydrate or fat) are missing, so totals for this food are incomplete."
+	case v.Status == "rejected":
+		v.Summary = "Core values were rejected in review and are not used."
+	case v.Basis == "estimated" || v.Status == "estimated":
 		v.Summary = "Estimated values from a typical recipe. Not yet reviewed by a nutrition professional."
+	case v.Basis == "calculated":
+		v.Summary = "Calculated from the listed ingredient quantities using database values. The recipe has not been reviewed."
 	case v.Status == "verified":
 		v.Summary = "Values match the cited food composition database record."
-	case v.Status == "pending_review":
-		v.Summary = "Measured values from the closest available record; awaiting review for this food."
+	case v.Status == "unverified":
+		v.Summary = "Measured values from the closest available database record; their fit for this food is awaiting review."
 	default:
 		v.Summary = "Values have not been verified yet."
 	}
@@ -460,7 +549,7 @@ func summarise(f db.Food, bases map[string]bool, n int) Verification {
 }
 
 func servingOut(x db.FoodServingSize) ServingOut {
-	return ServingOut{ID: x.ID, Label: x.Label, Quantity: x.Quantity, Unit: x.Unit, Grams: x.Grams, IsDefault: x.IsDefault,
+	return ServingOut{ID: x.ID, Label: x.Label, Description: x.Description, VolumeML: x.VolumeMl, Quantity: x.Quantity, Unit: x.Unit, Grams: x.Grams, IsDefault: x.IsDefault,
 		Basis: x.Basis, VerificationStatus: x.VerificationStatus, SourceID: x.DataSourceID, SourceReference: x.SourceReference}
 }
 
@@ -474,7 +563,13 @@ func (s Service) sources(ctx context.Context, ids []uuid.UUID) ([]nutrition.Sour
 		return nil, err
 	}
 	for _, r := range rows {
-		out = append(out, nutrition.Source{ID: r.ID, Slug: r.Slug, Name: r.Name, Kind: r.Kind, Publisher: r.Publisher, Version: r.Version, URL: r.Url})
+		src := nutrition.Source{ID: r.ID, Slug: r.Slug, Name: r.Name, Kind: r.Kind, Publisher: r.Publisher, Version: r.Version, URL: r.Url,
+			Licence: r.Licence, Attribution: r.Attribution}
+		if r.AccessDate != nil {
+			d := r.AccessDate.Format("2006-01-02")
+			src.AccessDate = &d
+		}
+		out = append(out, src)
 	}
 	return out, nil
 }

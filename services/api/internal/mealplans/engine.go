@@ -212,7 +212,7 @@ func (e *Engine) Meal(st SlotTarget, avoid map[uuid.UUID]bool) (PlannedMeal, err
 			if base.Category == "swallows" && f.Category == "soups_stews" {
 				return false // the soup is already the stew component
 			}
-			return !(base.Category == "legumes" && f.Category == "legumes")
+			return !(base.RootCategory == "legumes" && f.RootCategory == "legumes")
 		})
 		if base.Category == "swallows" {
 			soup, _ := pick(soups, base)
@@ -461,9 +461,9 @@ func (e *Engine) reason(m PlannedMeal, st SlotTarget) string {
 	return strings.Join(parts, " ")
 }
 
-func isDairyOrEgg(f db.Food) bool { return f.Category == "dairy" || f.Category == "eggs" }
+func isDairyOrEgg(f db.Food) bool { return f.RootCategory == "dairy" || f.RootCategory == "eggs" }
 
-// isStarch is true for the starchy staples (rice, grains, tubers and swallows).
+// isStarch is true for the starchy staples (rice, grains, tubers and swallows, including their subcategories).
 func isStarch(f db.Food) bool {
-	return f.Category == "rice_grains" || f.Category == "tubers" || f.Category == "swallows"
+	return f.RootCategory == "rice_grains" || f.RootCategory == "tubers"
 }

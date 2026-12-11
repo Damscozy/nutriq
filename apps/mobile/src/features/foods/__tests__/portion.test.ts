@@ -8,6 +8,8 @@ const serving = (over: Partial<FoodServing>): FoodServing => ({
   unit: 'cup',
   grams: 158,
   is_default: false,
+  description: null,
+  volume_ml: null,
   basis: 'measured',
   verification_status: 'verified',
   source_id: 'src',
@@ -68,7 +70,7 @@ describe('portion arithmetic', () => {
   });
 
   it('flags estimates', () => {
-    expect(scaleNutrients([nv('fat', 4, { basis: 'estimated', verification_status: 'pending_review' })], 100, conv)[0]).toMatchObject({ estimated: true, verified: false });
+    expect(scaleNutrients([nv('fat', 4, { basis: 'estimated', verification_status: 'estimated' })], 100, conv)[0]).toMatchObject({ estimated: true, verified: false });
   });
 
   it('splits energy across macros', () => {

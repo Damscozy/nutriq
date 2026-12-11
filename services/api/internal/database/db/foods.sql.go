@@ -13,6 +13,129 @@ import (
 	"github.com/google/uuid"
 )
 
+const addFavouriteFood = `-- name: AddFavouriteFood :execrows
+INSERT INTO user_favourite_foods (user_id, food_id) VALUES ($1, $2) ON CONFLICT (user_id, food_id) DO NOTHING
+`
+
+type AddFavouriteFoodParams struct {
+	UserID uuid.UUID
+	FoodID uuid.UUID
+}
+
+func (q *Queries) AddFavouriteFood(ctx context.Context, arg AddFavouriteFoodParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addFavouriteFood, arg.UserID, arg.FoodID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const catalogueQualityReport = `-- name: CatalogueQualityReport :one
+SELECT
+    count(*) FILTER (WHERE status = 'active')::int AS active,
+    count(*) FILTER (WHERE status = 'active' AND verification_status = 'verified')::int AS verified,
+    count(*) FILTER (WHERE status = 'active' AND verification_status = 'estimated')::int AS estimated,
+    count(*) FILTER (WHERE status = 'active' AND verification_status = 'unverified')::int AS unverified,
+    count(*) FILTER (WHERE status = 'active' AND verification_status = 'incomplete')::int AS incomplete,
+    count(*) FILTER (WHERE status = 'active' AND verification_status = 'rejected')::int AS rejected,
+    count(*) FILTER (WHERE status = 'active' AND allergen_status = 'incomplete')::int AS allergens_incomplete,
+    count(*) FILTER (WHERE status = 'archived')::int AS archived
+FROM foods
+`
+
+type CatalogueQualityReportRow struct {
+	Active              int32
+	Verified            int32
+	Estimated           int32
+	Unverified          int32
+	Incomplete          int32
+	Rejected            int32
+	AllergensIncomplete int32
+	Archived            int32
+}
+
+// Counts used by the admin data-quality view and the import report.
+func (q *Queries) CatalogueQualityReport(ctx context.Context) (CatalogueQualityReportRow, error) {
+	row := q.db.QueryRow(ctx, catalogueQualityReport)
+	var i CatalogueQualityReportRow
+	err := row.Scan(
+		&i.Active,
+		&i.Verified,
+		&i.Estimated,
+		&i.Unverified,
+		&i.Incomplete,
+		&i.Rejected,
+		&i.AllergensIncomplete,
+		&i.Archived,
+	)
+	return i, err
+}
+
+const categoryDescendants = `-- name: CategoryDescendants :many
+SELECT food_category_tree($1)::text AS slug
+`
+
+// The category and every descendant (used to reject cycles when a parent changes).
+func (q *Queries) CategoryDescendants(ctx context.Context, root string) ([]string, error) {
+	rows, err := q.db.Query(ctx, categoryDescendants, root)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var slug string
+		if err := rows.Scan(&slug); err != nil {
+			return nil, err
+		}
+		items = append(items, slug)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const claimImportJob = `-- name: ClaimImportJob :one
+UPDATE food_import_jobs SET status = 'running', started_at = now()
+WHERE id = (SELECT id FROM food_import_jobs WHERE status = 'queued' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
+RETURNING id, created_by, format, mode, filename, status, payload, total, created, updated, skipped, failed, error, created_at, started_at, finished_at
+`
+
+// Takes the oldest queued job; SKIP LOCKED lets several workers run without picking the same job.
+func (q *Queries) ClaimImportJob(ctx context.Context) (FoodImportJob, error) {
+	row := q.db.QueryRow(ctx, claimImportJob)
+	var i FoodImportJob
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedBy,
+		&i.Format,
+		&i.Mode,
+		&i.Filename,
+		&i.Status,
+		&i.Payload,
+		&i.Total,
+		&i.Created,
+		&i.Updated,
+		&i.Skipped,
+		&i.Failed,
+		&i.Error,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+	)
+	return i, err
+}
+
+const clearFavouriteFoods = `-- name: ClearFavouriteFoods :exec
+DELETE FROM user_favourite_foods WHERE user_id = $1
+`
+
+func (q *Queries) ClearFavouriteFoods(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearFavouriteFoods, userID)
+	return err
+}
+
 const clearRecentSearches = `-- name: ClearRecentSearches :exec
 DELETE FROM user_food_searches WHERE user_id = $1
 `
@@ -20,6 +143,88 @@ DELETE FROM user_food_searches WHERE user_id = $1
 func (q *Queries) ClearRecentSearches(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, clearRecentSearches, userID)
 	return err
+}
+
+const countActiveFoodsInTree = `-- name: CountActiveFoodsInTree :one
+SELECT count(*)::int FROM foods WHERE status = 'active' AND category IN (SELECT food_category_tree($1))
+`
+
+func (q *Queries) CountActiveFoodsInTree(ctx context.Context, root string) (int32, error) {
+	row := q.db.QueryRow(ctx, countActiveFoodsInTree, root)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countFavouriteFoods = `-- name: CountFavouriteFoods :one
+SELECT count(*)::int FROM user_favourite_foods WHERE user_id = $1
+`
+
+func (q *Queries) CountFavouriteFoods(ctx context.Context, userID uuid.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, countFavouriteFoods, userID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const createImportJob = `-- name: CreateImportJob :one
+INSERT INTO food_import_jobs (created_by, format, mode, filename, payload) VALUES ($1, $2, $3, $4, $5)
+RETURNING id, created_by, format, mode, filename, status, total, created, updated, skipped, failed, error, created_at, started_at, finished_at
+`
+
+type CreateImportJobParams struct {
+	CreatedBy *uuid.UUID
+	Format    string
+	Mode      string
+	Filename  *string
+	Payload   *string
+}
+
+type CreateImportJobRow struct {
+	ID         uuid.UUID
+	CreatedBy  *uuid.UUID
+	Format     string
+	Mode       string
+	Filename   *string
+	Status     string
+	Total      int32
+	Created    int32
+	Updated    int32
+	Skipped    int32
+	Failed     int32
+	Error      *string
+	CreatedAt  time.Time
+	StartedAt  *time.Time
+	FinishedAt *time.Time
+}
+
+func (q *Queries) CreateImportJob(ctx context.Context, arg CreateImportJobParams) (CreateImportJobRow, error) {
+	row := q.db.QueryRow(ctx, createImportJob,
+		arg.CreatedBy,
+		arg.Format,
+		arg.Mode,
+		arg.Filename,
+		arg.Payload,
+	)
+	var i CreateImportJobRow
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedBy,
+		&i.Format,
+		&i.Mode,
+		&i.Filename,
+		&i.Status,
+		&i.Total,
+		&i.Created,
+		&i.Updated,
+		&i.Skipped,
+		&i.Failed,
+		&i.Error,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+	)
+	return i, err
 }
 
 const deleteFoodAllergens = `-- name: DeleteFoodAllergens :exec
@@ -58,6 +263,23 @@ func (q *Queries) DeleteFoodIngredients(ctx context.Context, foodID uuid.UUID) e
 	return err
 }
 
+const deleteFoodNutrient = `-- name: DeleteFoodNutrient :execrows
+DELETE FROM food_nutrients WHERE food_id = $1 AND nutrient_code = $2
+`
+
+type DeleteFoodNutrientParams struct {
+	FoodID       uuid.UUID
+	NutrientCode string
+}
+
+func (q *Queries) DeleteFoodNutrient(ctx context.Context, arg DeleteFoodNutrientParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteFoodNutrient, arg.FoodID, arg.NutrientCode)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteFoodNutrients = `-- name: DeleteFoodNutrients :exec
 DELETE FROM food_nutrients WHERE food_id = $1
 `
@@ -76,8 +298,78 @@ func (q *Queries) DeleteFoodServings(ctx context.Context, foodID uuid.UUID) erro
 	return err
 }
 
+const deleteFoodTranslations = `-- name: DeleteFoodTranslations :exec
+DELETE FROM food_translations WHERE food_id = $1
+`
+
+func (q *Queries) DeleteFoodTranslations(ctx context.Context, foodID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteFoodTranslations, foodID)
+	return err
+}
+
+const findSameNameFood = `-- name: FindSameNameFood :one
+SELECT slug FROM foods
+WHERE lower(name) = lower($1) AND category = $2 AND slug <> $3
+    AND preparation_method IS NOT DISTINCT FROM $4
+    AND region IS NOT DISTINCT FROM $5
+LIMIT 1
+`
+
+type FindSameNameFoodParams struct {
+	Name              string
+	Category          string
+	Slug              string
+	PreparationMethod *string
+	Region            *string
+}
+
+// A different food with the same name, category, preparation method and region is a likely duplicate.
+func (q *Queries) FindSameNameFood(ctx context.Context, arg FindSameNameFoodParams) (string, error) {
+	row := q.db.QueryRow(ctx, findSameNameFood,
+		arg.Name,
+		arg.Category,
+		arg.Slug,
+		arg.PreparationMethod,
+		arg.Region,
+	)
+	var slug string
+	err := row.Scan(&slug)
+	return slug, err
+}
+
+const finishImportJob = `-- name: FinishImportJob :exec
+UPDATE food_import_jobs SET status = $2, total = $3, created = $4, updated = $5, skipped = $6, failed = $7, error = $8,
+    payload = NULL, finished_at = now()
+WHERE id = $1
+`
+
+type FinishImportJobParams struct {
+	ID      uuid.UUID
+	Status  string
+	Total   int32
+	Created int32
+	Updated int32
+	Skipped int32
+	Failed  int32
+	Error   *string
+}
+
+func (q *Queries) FinishImportJob(ctx context.Context, arg FinishImportJobParams) error {
+	_, err := q.db.Exec(ctx, finishImportJob,
+		arg.ID,
+		arg.Status,
+		arg.Total,
+		arg.Created,
+		arg.Updated,
+		arg.Skipped,
+		arg.Failed,
+		arg.Error,
+	)
+	return err
+}
+
 const getDataSourceBySlug = `-- name: GetDataSourceBySlug :one
-SELECT id, slug, name, kind, publisher, version, url, licence, notes, created_at FROM food_data_sources WHERE slug = $1
+SELECT id, slug, name, kind, publisher, version, url, licence, notes, created_at, attribution, access_date FROM food_data_sources WHERE slug = $1
 `
 
 func (q *Queries) GetDataSourceBySlug(ctx context.Context, slug string) (FoodDataSource, error) {
@@ -94,12 +386,14 @@ func (q *Queries) GetDataSourceBySlug(ctx context.Context, slug string) (FoodDat
 		&i.Licence,
 		&i.Notes,
 		&i.CreatedAt,
+		&i.Attribution,
+		&i.AccessDate,
 	)
 	return i, err
 }
 
 const getDataSourcesByIDs = `-- name: GetDataSourcesByIDs :many
-SELECT id, slug, name, kind, publisher, version, url, licence, notes, created_at FROM food_data_sources WHERE id = ANY ($1::uuid[]) ORDER BY name
+SELECT id, slug, name, kind, publisher, version, url, licence, notes, created_at, attribution, access_date FROM food_data_sources WHERE id = ANY ($1::uuid[]) ORDER BY name
 `
 
 func (q *Queries) GetDataSourcesByIDs(ctx context.Context, dollar_1 []uuid.UUID) ([]FoodDataSource, error) {
@@ -122,6 +416,8 @@ func (q *Queries) GetDataSourcesByIDs(ctx context.Context, dollar_1 []uuid.UUID)
 			&i.Licence,
 			&i.Notes,
 			&i.CreatedAt,
+			&i.Attribution,
+			&i.AccessDate,
 		); err != nil {
 			return nil, err
 		}
@@ -134,7 +430,7 @@ func (q *Queries) GetDataSourcesByIDs(ctx context.Context, dollar_1 []uuid.UUID)
 }
 
 const getFood = `-- name: GetFood :one
-SELECT id, slug, name, local_names, category, country_code, image_url, description, ingredients, serving_size_g, serving_description, kcal_100g, protein_100g, carbs_100g, fat_100g, fiber_100g, diet_tags, allergens, meal_roles, price_amount, price_currency, price_per_g, source_name, source_reference, verification_status, created_at, updated_at, food_type, cuisine, preparation_method, status, has_core_nutrition, nutrition_reviewed_at FROM foods WHERE id = $1
+SELECT id, slug, name, local_names, category, country_code, image_url, description, ingredients, serving_size_g, serving_description, kcal_100g, protein_100g, carbs_100g, fat_100g, fiber_100g, diet_tags, allergens, meal_roles, price_amount, price_currency, price_per_g, source_name, source_reference, verification_status, created_at, updated_at, food_type, cuisine, preparation_method, status, has_core_nutrition, nutrition_reviewed_at, region, allergen_status, root_category FROM foods WHERE id = $1
 `
 
 func (q *Queries) GetFood(ctx context.Context, id uuid.UUID) (Food, error) {
@@ -174,12 +470,15 @@ func (q *Queries) GetFood(ctx context.Context, id uuid.UUID) (Food, error) {
 		&i.Status,
 		&i.HasCoreNutrition,
 		&i.NutritionReviewedAt,
+		&i.Region,
+		&i.AllergenStatus,
+		&i.RootCategory,
 	)
 	return i, err
 }
 
 const getFoodBySlug = `-- name: GetFoodBySlug :one
-SELECT id, slug, name, local_names, category, country_code, image_url, description, ingredients, serving_size_g, serving_description, kcal_100g, protein_100g, carbs_100g, fat_100g, fiber_100g, diet_tags, allergens, meal_roles, price_amount, price_currency, price_per_g, source_name, source_reference, verification_status, created_at, updated_at, food_type, cuisine, preparation_method, status, has_core_nutrition, nutrition_reviewed_at FROM foods WHERE slug = $1
+SELECT id, slug, name, local_names, category, country_code, image_url, description, ingredients, serving_size_g, serving_description, kcal_100g, protein_100g, carbs_100g, fat_100g, fiber_100g, diet_tags, allergens, meal_roles, price_amount, price_currency, price_per_g, source_name, source_reference, verification_status, created_at, updated_at, food_type, cuisine, preparation_method, status, has_core_nutrition, nutrition_reviewed_at, region, allergen_status, root_category FROM foods WHERE slug = $1
 `
 
 func (q *Queries) GetFoodBySlug(ctx context.Context, slug string) (Food, error) {
@@ -219,12 +518,36 @@ func (q *Queries) GetFoodBySlug(ctx context.Context, slug string) (Food, error) 
 		&i.Status,
 		&i.HasCoreNutrition,
 		&i.NutritionReviewedAt,
+		&i.Region,
+		&i.AllergenStatus,
+		&i.RootCategory,
+	)
+	return i, err
+}
+
+const getFoodCategory = `-- name: GetFoodCategory :one
+SELECT slug, name, parent_slug, sort_order, description, image_url, is_active, created_at, updated_at FROM food_categories WHERE slug = $1
+`
+
+func (q *Queries) GetFoodCategory(ctx context.Context, slug string) (FoodCategory, error) {
+	row := q.db.QueryRow(ctx, getFoodCategory, slug)
+	var i FoodCategory
+	err := row.Scan(
+		&i.Slug,
+		&i.Name,
+		&i.ParentSlug,
+		&i.SortOrder,
+		&i.Description,
+		&i.ImageUrl,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
 
 const getFoodsByIDs = `-- name: GetFoodsByIDs :many
-SELECT id, slug, name, local_names, category, country_code, image_url, description, ingredients, serving_size_g, serving_description, kcal_100g, protein_100g, carbs_100g, fat_100g, fiber_100g, diet_tags, allergens, meal_roles, price_amount, price_currency, price_per_g, source_name, source_reference, verification_status, created_at, updated_at, food_type, cuisine, preparation_method, status, has_core_nutrition, nutrition_reviewed_at FROM foods WHERE id = ANY ($1::uuid[])
+SELECT id, slug, name, local_names, category, country_code, image_url, description, ingredients, serving_size_g, serving_description, kcal_100g, protein_100g, carbs_100g, fat_100g, fiber_100g, diet_tags, allergens, meal_roles, price_amount, price_currency, price_per_g, source_name, source_reference, verification_status, created_at, updated_at, food_type, cuisine, preparation_method, status, has_core_nutrition, nutrition_reviewed_at, region, allergen_status, root_category FROM foods WHERE id = ANY ($1::uuid[])
 `
 
 func (q *Queries) GetFoodsByIDs(ctx context.Context, dollar_1 []uuid.UUID) ([]Food, error) {
@@ -270,6 +593,9 @@ func (q *Queries) GetFoodsByIDs(ctx context.Context, dollar_1 []uuid.UUID) ([]Fo
 			&i.Status,
 			&i.HasCoreNutrition,
 			&i.NutritionReviewedAt,
+			&i.Region,
+			&i.AllergenStatus,
+			&i.RootCategory,
 		); err != nil {
 			return nil, err
 		}
@@ -279,6 +605,52 @@ func (q *Queries) GetFoodsByIDs(ctx context.Context, dollar_1 []uuid.UUID) ([]Fo
 		return nil, err
 	}
 	return items, nil
+}
+
+const getImportJob = `-- name: GetImportJob :one
+SELECT id, created_by, format, mode, filename, status, total, created, updated, skipped, failed, error, created_at, started_at, finished_at
+FROM food_import_jobs WHERE id = $1
+`
+
+type GetImportJobRow struct {
+	ID         uuid.UUID
+	CreatedBy  *uuid.UUID
+	Format     string
+	Mode       string
+	Filename   *string
+	Status     string
+	Total      int32
+	Created    int32
+	Updated    int32
+	Skipped    int32
+	Failed     int32
+	Error      *string
+	CreatedAt  time.Time
+	StartedAt  *time.Time
+	FinishedAt *time.Time
+}
+
+func (q *Queries) GetImportJob(ctx context.Context, id uuid.UUID) (GetImportJobRow, error) {
+	row := q.db.QueryRow(ctx, getImportJob, id)
+	var i GetImportJobRow
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedBy,
+		&i.Format,
+		&i.Mode,
+		&i.Filename,
+		&i.Status,
+		&i.Total,
+		&i.Created,
+		&i.Updated,
+		&i.Skipped,
+		&i.Failed,
+		&i.Error,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+	)
+	return i, err
 }
 
 const getUserRole = `-- name: GetUserRole :one
@@ -293,14 +665,16 @@ func (q *Queries) GetUserRole(ctx context.Context, id uuid.UUID) (string, error)
 }
 
 const insertFoodAllergen = `-- name: InsertFoodAllergen :exec
-INSERT INTO food_allergens (food_id, allergen, presence, notes) VALUES ($1, $2, $3, $4)
+INSERT INTO food_allergens (food_id, allergen, presence, notes, verification_status, data_source_id) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertFoodAllergenParams struct {
-	FoodID   uuid.UUID
-	Allergen string
-	Presence string
-	Notes    *string
+	FoodID             uuid.UUID
+	Allergen           string
+	Presence           string
+	Notes              *string
+	VerificationStatus string
+	DataSourceID       *uuid.UUID
 }
 
 func (q *Queries) InsertFoodAllergen(ctx context.Context, arg InsertFoodAllergenParams) error {
@@ -309,19 +683,23 @@ func (q *Queries) InsertFoodAllergen(ctx context.Context, arg InsertFoodAllergen
 		arg.Allergen,
 		arg.Presence,
 		arg.Notes,
+		arg.VerificationStatus,
+		arg.DataSourceID,
 	)
 	return err
 }
 
 const insertFoodAudit = `-- name: InsertFoodAudit :exec
-INSERT INTO food_audit_log (food_id, actor_user_id, action, changes) VALUES ($1, $2, $3, $4)
+INSERT INTO food_audit_log (food_id, actor_user_id, action, changes, entity, entity_key) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertFoodAuditParams struct {
-	FoodID      uuid.UUID
+	FoodID      *uuid.UUID
 	ActorUserID *uuid.UUID
 	Action      string
 	Changes     json.RawMessage
+	Entity      string
+	EntityKey   *string
 }
 
 func (q *Queries) InsertFoodAudit(ctx context.Context, arg InsertFoodAuditParams) error {
@@ -330,15 +708,57 @@ func (q *Queries) InsertFoodAudit(ctx context.Context, arg InsertFoodAuditParams
 		arg.ActorUserID,
 		arg.Action,
 		arg.Changes,
+		arg.Entity,
+		arg.EntityKey,
 	)
 	return err
 }
 
+const insertFoodCategory = `-- name: InsertFoodCategory :one
+INSERT INTO food_categories (slug, name, parent_slug, sort_order, description, image_url, is_active)
+VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING slug, name, parent_slug, sort_order, description, image_url, is_active, created_at, updated_at
+`
+
+type InsertFoodCategoryParams struct {
+	Slug        string
+	Name        string
+	ParentSlug  *string
+	SortOrder   int32
+	Description string
+	ImageUrl    *string
+	IsActive    bool
+}
+
+func (q *Queries) InsertFoodCategory(ctx context.Context, arg InsertFoodCategoryParams) (FoodCategory, error) {
+	row := q.db.QueryRow(ctx, insertFoodCategory,
+		arg.Slug,
+		arg.Name,
+		arg.ParentSlug,
+		arg.SortOrder,
+		arg.Description,
+		arg.ImageUrl,
+		arg.IsActive,
+	)
+	var i FoodCategory
+	err := row.Scan(
+		&i.Slug,
+		&i.Name,
+		&i.ParentSlug,
+		&i.SortOrder,
+		&i.Description,
+		&i.ImageUrl,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertFoodCore = `-- name: InsertFoodCore :one
 INSERT INTO foods (slug, name, local_names, category, country_code, description, food_type, cuisine, preparation_method,
-    meal_roles, price_amount, price_currency, price_per_g, status,
+    meal_roles, price_amount, price_currency, price_per_g, status, region, allergen_status, root_category,
     serving_size_g, serving_description, kcal_100g, protein_100g, carbs_100g, fat_100g, source_name, verification_status)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 100, '100 g', 0, 0, 0, 0, '', 'unverified')
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, food_category_root($4), 100, '100 g', 0, 0, 0, 0, '', 'incomplete')
 RETURNING id
 `
 
@@ -357,6 +777,8 @@ type InsertFoodCoreParams struct {
 	PriceCurrency     *string
 	PricePerG         *float64
 	Status            string
+	Region            *string
+	AllergenStatus    string
 }
 
 func (q *Queries) InsertFoodCore(ctx context.Context, arg InsertFoodCoreParams) (uuid.UUID, error) {
@@ -375,6 +797,8 @@ func (q *Queries) InsertFoodCore(ctx context.Context, arg InsertFoodCoreParams) 
 		arg.PriceCurrency,
 		arg.PricePerG,
 		arg.Status,
+		arg.Region,
+		arg.AllergenStatus,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -382,22 +806,31 @@ func (q *Queries) InsertFoodCore(ctx context.Context, arg InsertFoodCoreParams) 
 }
 
 const insertFoodDietaryAttribute = `-- name: InsertFoodDietaryAttribute :exec
-INSERT INTO food_dietary_attributes (food_id, attribute) VALUES ($1, $2)
+INSERT INTO food_dietary_attributes (food_id, attribute, value, basis, verification_status) VALUES ($1, $2, $3, $4, $5)
 `
 
 type InsertFoodDietaryAttributeParams struct {
-	FoodID    uuid.UUID
-	Attribute string
+	FoodID             uuid.UUID
+	Attribute          string
+	Value              bool
+	Basis              string
+	VerificationStatus string
 }
 
 func (q *Queries) InsertFoodDietaryAttribute(ctx context.Context, arg InsertFoodDietaryAttributeParams) error {
-	_, err := q.db.Exec(ctx, insertFoodDietaryAttribute, arg.FoodID, arg.Attribute)
+	_, err := q.db.Exec(ctx, insertFoodDietaryAttribute,
+		arg.FoodID,
+		arg.Attribute,
+		arg.Value,
+		arg.Basis,
+		arg.VerificationStatus,
+	)
 	return err
 }
 
 const insertFoodImage = `-- name: InsertFoodImage :exec
-INSERT INTO food_images (food_id, url, alt_text, attribution, licence, is_primary, sort_order)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO food_images (food_id, url, alt_text, attribution, licence, is_primary, sort_order, image_type, source)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 `
 
 type InsertFoodImageParams struct {
@@ -408,6 +841,8 @@ type InsertFoodImageParams struct {
 	Licence     *string
 	IsPrimary   bool
 	SortOrder   int32
+	ImageType   string
+	Source      *string
 }
 
 func (q *Queries) InsertFoodImage(ctx context.Context, arg InsertFoodImageParams) error {
@@ -419,13 +854,15 @@ func (q *Queries) InsertFoodImage(ctx context.Context, arg InsertFoodImageParams
 		arg.Licence,
 		arg.IsPrimary,
 		arg.SortOrder,
+		arg.ImageType,
+		arg.Source,
 	)
 	return err
 }
 
 const insertFoodIngredient = `-- name: InsertFoodIngredient :exec
-INSERT INTO food_ingredients (food_id, position, name, ingredient_food_id, grams_per_100g, notes)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO food_ingredients (food_id, position, name, ingredient_food_id, grams_per_100g, notes, quantity, unit)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 `
 
 type InsertFoodIngredientParams struct {
@@ -435,6 +872,8 @@ type InsertFoodIngredientParams struct {
 	IngredientFoodID *uuid.UUID
 	GramsPer100g     *float64
 	Notes            *string
+	Quantity         *float64
+	Unit             *string
 }
 
 func (q *Queries) InsertFoodIngredient(ctx context.Context, arg InsertFoodIngredientParams) error {
@@ -445,6 +884,8 @@ func (q *Queries) InsertFoodIngredient(ctx context.Context, arg InsertFoodIngred
 		arg.IngredientFoodID,
 		arg.GramsPer100g,
 		arg.Notes,
+		arg.Quantity,
+		arg.Unit,
 	)
 	return err
 }
@@ -486,8 +927,8 @@ func (q *Queries) InsertFoodNutrient(ctx context.Context, arg InsertFoodNutrient
 
 const insertFoodServing = `-- name: InsertFoodServing :exec
 INSERT INTO food_serving_sizes (food_id, label, quantity, unit, grams, is_default, basis, verification_status,
-    data_source_id, source_reference, sort_order)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+    data_source_id, source_reference, sort_order, description, volume_ml)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 `
 
 type InsertFoodServingParams struct {
@@ -502,6 +943,8 @@ type InsertFoodServingParams struct {
 	DataSourceID       uuid.UUID
 	SourceReference    *string
 	SortOrder          int32
+	Description        *string
+	VolumeMl           *float64
 }
 
 func (q *Queries) InsertFoodServing(ctx context.Context, arg InsertFoodServingParams) error {
@@ -517,12 +960,81 @@ func (q *Queries) InsertFoodServing(ctx context.Context, arg InsertFoodServingPa
 		arg.DataSourceID,
 		arg.SourceReference,
 		arg.SortOrder,
+		arg.Description,
+		arg.VolumeMl,
 	)
 	return err
 }
 
+const insertFoodTranslation = `-- name: InsertFoodTranslation :exec
+INSERT INTO food_translations (food_id, language_code, region, display_name, alternative_names, notes)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertFoodTranslationParams struct {
+	FoodID           uuid.UUID
+	LanguageCode     string
+	Region           *string
+	DisplayName      string
+	AlternativeNames []string
+	Notes            *string
+}
+
+func (q *Queries) InsertFoodTranslation(ctx context.Context, arg InsertFoodTranslationParams) error {
+	_, err := q.db.Exec(ctx, insertFoodTranslation,
+		arg.FoodID,
+		arg.LanguageCode,
+		arg.Region,
+		arg.DisplayName,
+		arg.AlternativeNames,
+		arg.Notes,
+	)
+	return err
+}
+
+const insertImportError = `-- name: InsertImportError :exec
+INSERT INTO food_import_errors (job_id, record, slug, outcome, field, message) VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertImportErrorParams struct {
+	JobID   uuid.UUID
+	Record  int32
+	Slug    *string
+	Outcome string
+	Field   *string
+	Message string
+}
+
+func (q *Queries) InsertImportError(ctx context.Context, arg InsertImportErrorParams) error {
+	_, err := q.db.Exec(ctx, insertImportError,
+		arg.JobID,
+		arg.Record,
+		arg.Slug,
+		arg.Outcome,
+		arg.Field,
+		arg.Message,
+	)
+	return err
+}
+
+const isFavouriteFood = `-- name: IsFavouriteFood :one
+SELECT EXISTS (SELECT 1 FROM user_favourite_foods WHERE user_id = $1 AND food_id = $2)
+`
+
+type IsFavouriteFoodParams struct {
+	UserID uuid.UUID
+	FoodID uuid.UUID
+}
+
+func (q *Queries) IsFavouriteFood(ctx context.Context, arg IsFavouriteFoodParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isFavouriteFood, arg.UserID, arg.FoodID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listAllFoods = `-- name: ListAllFoods :many
-SELECT id, slug, name, local_names, category, country_code, image_url, description, ingredients, serving_size_g, serving_description, kcal_100g, protein_100g, carbs_100g, fat_100g, fiber_100g, diet_tags, allergens, meal_roles, price_amount, price_currency, price_per_g, source_name, source_reference, verification_status, created_at, updated_at, food_type, cuisine, preparation_method, status, has_core_nutrition, nutrition_reviewed_at FROM foods WHERE status = 'active' AND has_core_nutrition ORDER BY name
+SELECT id, slug, name, local_names, category, country_code, image_url, description, ingredients, serving_size_g, serving_description, kcal_100g, protein_100g, carbs_100g, fat_100g, fiber_100g, diet_tags, allergens, meal_roles, price_amount, price_currency, price_per_g, source_name, source_reference, verification_status, created_at, updated_at, food_type, cuisine, preparation_method, status, has_core_nutrition, nutrition_reviewed_at, region, allergen_status, root_category FROM foods WHERE status = 'active' AND has_core_nutrition ORDER BY name
 `
 
 // Planning input: only active foods that have energy and all three macros.
@@ -569,6 +1081,46 @@ func (q *Queries) ListAllFoods(ctx context.Context) ([]Food, error) {
 			&i.Status,
 			&i.HasCoreNutrition,
 			&i.NutritionReviewedAt,
+			&i.Region,
+			&i.AllergenStatus,
+			&i.RootCategory,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCategoryNames = `-- name: ListCategoryNames :many
+SELECT slug, name, parent_slug, is_active FROM food_categories ORDER BY sort_order, slug
+`
+
+type ListCategoryNamesRow struct {
+	Slug       string
+	Name       string
+	ParentSlug *string
+	IsActive   bool
+}
+
+// Cheap lookup (no counts) used to label foods and validate category slugs.
+func (q *Queries) ListCategoryNames(ctx context.Context) ([]ListCategoryNamesRow, error) {
+	rows, err := q.db.Query(ctx, listCategoryNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCategoryNamesRow{}
+	for rows.Next() {
+		var i ListCategoryNamesRow
+		if err := rows.Scan(
+			&i.Slug,
+			&i.Name,
+			&i.ParentSlug,
+			&i.IsActive,
 		); err != nil {
 			return nil, err
 		}
@@ -581,7 +1133,7 @@ func (q *Queries) ListAllFoods(ctx context.Context) ([]Food, error) {
 }
 
 const listDataSources = `-- name: ListDataSources :many
-SELECT id, slug, name, kind, publisher, version, url, licence, notes, created_at FROM food_data_sources ORDER BY name
+SELECT id, slug, name, kind, publisher, version, url, licence, notes, created_at, attribution, access_date FROM food_data_sources ORDER BY name
 `
 
 func (q *Queries) ListDataSources(ctx context.Context) ([]FoodDataSource, error) {
@@ -604,6 +1156,8 @@ func (q *Queries) ListDataSources(ctx context.Context) ([]FoodDataSource, error)
 			&i.Licence,
 			&i.Notes,
 			&i.CreatedAt,
+			&i.Attribution,
+			&i.AccessDate,
 		); err != nil {
 			return nil, err
 		}
@@ -615,8 +1169,175 @@ func (q *Queries) ListDataSources(ctx context.Context) ([]FoodDataSource, error)
 	return items, nil
 }
 
+const listDependentFoods = `-- name: ListDependentFoods :many
+SELECT DISTINCT food_id FROM food_ingredients WHERE ingredient_food_id = $1 AND food_id <> $1
+`
+
+func (q *Queries) ListDependentFoods(ctx context.Context, ingredientFoodID *uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listDependentFoods, ingredientFoodID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var food_id uuid.UUID
+		if err := rows.Scan(&food_id); err != nil {
+			return nil, err
+		}
+		items = append(items, food_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEffectiveAllergens = `-- name: ListEffectiveAllergens :many
+SELECT fa.food_id, fa.allergen, fa.presence, ''::text AS via FROM food_allergens fa WHERE fa.food_id = ANY ($1::uuid[])
+UNION ALL
+SELECT fi.food_id, ia.allergen, ia.presence, i.name AS via
+FROM food_ingredients fi JOIN foods i ON i.id = fi.ingredient_food_id JOIN food_allergens ia ON ia.food_id = i.id
+WHERE fi.food_id = ANY ($1::uuid[])
+`
+
+type ListEffectiveAllergensRow struct {
+	FoodID   uuid.UUID
+	Allergen string
+	Presence string
+	Via      string
+}
+
+// A food's own allergen records plus those of its linked ingredient foods (via = the ingredient's name).
+func (q *Queries) ListEffectiveAllergens(ctx context.Context, dollar_1 []uuid.UUID) ([]ListEffectiveAllergensRow, error) {
+	rows, err := q.db.Query(ctx, listEffectiveAllergens, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEffectiveAllergensRow{}
+	for rows.Next() {
+		var i ListEffectiveAllergensRow
+		if err := rows.Scan(
+			&i.FoodID,
+			&i.Allergen,
+			&i.Presence,
+			&i.Via,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEntityAudit = `-- name: ListEntityAudit :many
+SELECT id, food_id, actor_user_id, action, changes, created_at, entity, entity_key FROM food_audit_log WHERE entity = $1 AND entity_key = $2 ORDER BY created_at DESC, id DESC LIMIT 100
+`
+
+type ListEntityAuditParams struct {
+	Entity    string
+	EntityKey *string
+}
+
+func (q *Queries) ListEntityAudit(ctx context.Context, arg ListEntityAuditParams) ([]FoodAuditLog, error) {
+	rows, err := q.db.Query(ctx, listEntityAudit, arg.Entity, arg.EntityKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FoodAuditLog{}
+	for rows.Next() {
+		var i FoodAuditLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.FoodID,
+			&i.ActorUserID,
+			&i.Action,
+			&i.Changes,
+			&i.CreatedAt,
+			&i.Entity,
+			&i.EntityKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFavouriteFoodIDs = `-- name: ListFavouriteFoodIDs :many
+SELECT food_id FROM user_favourite_foods WHERE user_id = $1 ORDER BY created_at, food_id
+`
+
+func (q *Queries) ListFavouriteFoodIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listFavouriteFoodIDs, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var food_id uuid.UUID
+		if err := rows.Scan(&food_id); err != nil {
+			return nil, err
+		}
+		items = append(items, food_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFavouriteFoods = `-- name: ListFavouriteFoods :many
+SELECT f.id, u.created_at AS favourited_at, count(*) OVER ()::int AS total
+FROM user_favourite_foods u JOIN foods f ON f.id = u.food_id
+WHERE u.user_id = $1 AND f.status = 'active'
+ORDER BY u.created_at DESC, f.id
+LIMIT $2 OFFSET $3
+`
+
+type ListFavouriteFoodsParams struct {
+	UserID uuid.UUID
+	Limit  int32
+	Offset int32
+}
+
+type ListFavouriteFoodsRow struct {
+	ID           uuid.UUID
+	FavouritedAt time.Time
+	Total        int32
+}
+
+func (q *Queries) ListFavouriteFoods(ctx context.Context, arg ListFavouriteFoodsParams) ([]ListFavouriteFoodsRow, error) {
+	rows, err := q.db.Query(ctx, listFavouriteFoods, arg.UserID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFavouriteFoodsRow{}
+	for rows.Next() {
+		var i ListFavouriteFoodsRow
+		if err := rows.Scan(&i.ID, &i.FavouritedAt, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFoodAllergens = `-- name: ListFoodAllergens :many
-SELECT food_id, allergen, presence, notes FROM food_allergens WHERE food_id = $1 ORDER BY allergen
+SELECT food_id, allergen, presence, notes, verification_status, data_source_id, created_at, updated_at FROM food_allergens WHERE food_id = $1 ORDER BY allergen
 `
 
 func (q *Queries) ListFoodAllergens(ctx context.Context, foodID uuid.UUID) ([]FoodAllergen, error) {
@@ -633,6 +1354,10 @@ func (q *Queries) ListFoodAllergens(ctx context.Context, foodID uuid.UUID) ([]Fo
 			&i.Allergen,
 			&i.Presence,
 			&i.Notes,
+			&i.VerificationStatus,
+			&i.DataSourceID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -645,10 +1370,10 @@ func (q *Queries) ListFoodAllergens(ctx context.Context, foodID uuid.UUID) ([]Fo
 }
 
 const listFoodAudit = `-- name: ListFoodAudit :many
-SELECT id, food_id, actor_user_id, action, changes, created_at FROM food_audit_log WHERE food_id = $1 ORDER BY created_at DESC, id DESC LIMIT 100
+SELECT id, food_id, actor_user_id, action, changes, created_at, entity, entity_key FROM food_audit_log WHERE food_id = $1 ORDER BY created_at DESC, id DESC LIMIT 100
 `
 
-func (q *Queries) ListFoodAudit(ctx context.Context, foodID uuid.UUID) ([]FoodAuditLog, error) {
+func (q *Queries) ListFoodAudit(ctx context.Context, foodID *uuid.UUID) ([]FoodAuditLog, error) {
 	rows, err := q.db.Query(ctx, listFoodAudit, foodID)
 	if err != nil {
 		return nil, err
@@ -664,6 +1389,8 @@ func (q *Queries) ListFoodAudit(ctx context.Context, foodID uuid.UUID) ([]FoodAu
 			&i.Action,
 			&i.Changes,
 			&i.CreatedAt,
+			&i.Entity,
+			&i.EntityKey,
 		); err != nil {
 			return nil, err
 		}
@@ -676,21 +1403,24 @@ func (q *Queries) ListFoodAudit(ctx context.Context, foodID uuid.UUID) ([]FoodAu
 }
 
 const listFoodCategories = `-- name: ListFoodCategories :many
-SELECT c.slug, c.name, c.parent_slug, c.sort_order,
-    (SELECT count(*) FROM foods f WHERE f.status = 'active'
-        AND (f.category = c.slug OR f.category IN (SELECT s.slug FROM food_categories s WHERE s.parent_slug = c.slug)))::int AS count
+SELECT c.slug, c.name, c.parent_slug, c.sort_order, c.description, c.image_url, c.is_active,
+    (SELECT count(*) FROM foods f WHERE f.status = 'active' AND f.category IN (SELECT food_category_tree(c.slug)))::int AS count
 FROM food_categories c
 ORDER BY c.sort_order, c.slug
 `
 
 type ListFoodCategoriesRow struct {
-	Slug       string
-	Name       string
-	ParentSlug *string
-	SortOrder  int32
-	Count      int32
+	Slug        string
+	Name        string
+	ParentSlug  *string
+	SortOrder   int32
+	Description string
+	ImageUrl    *string
+	IsActive    bool
+	Count       int32
 }
 
+// Every category with its active-food count, including all descendants.
 func (q *Queries) ListFoodCategories(ctx context.Context) ([]ListFoodCategoriesRow, error) {
 	rows, err := q.db.Query(ctx, listFoodCategories)
 	if err != nil {
@@ -705,6 +1435,9 @@ func (q *Queries) ListFoodCategories(ctx context.Context) ([]ListFoodCategoriesR
 			&i.Name,
 			&i.ParentSlug,
 			&i.SortOrder,
+			&i.Description,
+			&i.ImageUrl,
+			&i.IsActive,
 			&i.Count,
 		); err != nil {
 			return nil, err
@@ -718,22 +1451,29 @@ func (q *Queries) ListFoodCategories(ctx context.Context) ([]ListFoodCategoriesR
 }
 
 const listFoodDietaryAttributes = `-- name: ListFoodDietaryAttributes :many
-SELECT attribute FROM food_dietary_attributes WHERE food_id = $1 ORDER BY attribute
+SELECT food_id, attribute, value, basis, verification_status, created_at FROM food_dietary_attributes WHERE food_id = ANY ($1::uuid[]) ORDER BY food_id, attribute
 `
 
-func (q *Queries) ListFoodDietaryAttributes(ctx context.Context, foodID uuid.UUID) ([]string, error) {
-	rows, err := q.db.Query(ctx, listFoodDietaryAttributes, foodID)
+func (q *Queries) ListFoodDietaryAttributes(ctx context.Context, dollar_1 []uuid.UUID) ([]FoodDietaryAttribute, error) {
+	rows, err := q.db.Query(ctx, listFoodDietaryAttributes, dollar_1)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []string{}
+	items := []FoodDietaryAttribute{}
 	for rows.Next() {
-		var attribute string
-		if err := rows.Scan(&attribute); err != nil {
+		var i FoodDietaryAttribute
+		if err := rows.Scan(
+			&i.FoodID,
+			&i.Attribute,
+			&i.Value,
+			&i.Basis,
+			&i.VerificationStatus,
+			&i.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
-		items = append(items, attribute)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -742,7 +1482,7 @@ func (q *Queries) ListFoodDietaryAttributes(ctx context.Context, foodID uuid.UUI
 }
 
 const listFoodImages = `-- name: ListFoodImages :many
-SELECT id, food_id, url, alt_text, attribution, licence, is_primary, sort_order FROM food_images WHERE food_id = $1 ORDER BY is_primary DESC, sort_order
+SELECT id, food_id, url, alt_text, attribution, licence, is_primary, sort_order, image_type, source, created_at FROM food_images WHERE food_id = $1 ORDER BY is_primary DESC, sort_order
 `
 
 func (q *Queries) ListFoodImages(ctx context.Context, foodID uuid.UUID) ([]FoodImage, error) {
@@ -763,6 +1503,9 @@ func (q *Queries) ListFoodImages(ctx context.Context, foodID uuid.UUID) ([]FoodI
 			&i.Licence,
 			&i.IsPrimary,
 			&i.SortOrder,
+			&i.ImageType,
+			&i.Source,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -775,7 +1518,7 @@ func (q *Queries) ListFoodImages(ctx context.Context, foodID uuid.UUID) ([]FoodI
 }
 
 const listFoodIngredients = `-- name: ListFoodIngredients :many
-SELECT fi.id, fi.food_id, fi.position, fi.name, fi.ingredient_food_id, fi.grams_per_100g, fi.notes, i.name AS ingredient_food_name, i.slug AS ingredient_food_slug
+SELECT fi.id, fi.food_id, fi.position, fi.name, fi.ingredient_food_id, fi.grams_per_100g, fi.notes, fi.quantity, fi.unit, fi.created_at, i.name AS ingredient_food_name, i.slug AS ingredient_food_slug
 FROM food_ingredients fi LEFT JOIN foods i ON i.id = fi.ingredient_food_id
 WHERE fi.food_id = $1 ORDER BY fi.position
 `
@@ -788,6 +1531,9 @@ type ListFoodIngredientsRow struct {
 	IngredientFoodID   *uuid.UUID
 	GramsPer100g       *float64
 	Notes              *string
+	Quantity           *float64
+	Unit               *string
+	CreatedAt          time.Time
 	IngredientFoodName *string
 	IngredientFoodSlug *string
 }
@@ -809,6 +1555,9 @@ func (q *Queries) ListFoodIngredients(ctx context.Context, foodID uuid.UUID) ([]
 			&i.IngredientFoodID,
 			&i.GramsPer100g,
 			&i.Notes,
+			&i.Quantity,
+			&i.Unit,
+			&i.CreatedAt,
 			&i.IngredientFoodName,
 			&i.IngredientFoodSlug,
 		); err != nil {
@@ -823,7 +1572,7 @@ func (q *Queries) ListFoodIngredients(ctx context.Context, foodID uuid.UUID) ([]
 }
 
 const listFoodNutrients = `-- name: ListFoodNutrients :many
-SELECT fn.food_id, fn.nutrient_code, fn.amount, fn.per_quantity, fn.per_unit, fn.basis, fn.verification_status, fn.data_source_id, fn.source_reference, fn.reviewed_at, fn.updated_at, n.name AS nutrient_name, n.unit AS nutrient_unit, n.sort_order
+SELECT fn.food_id, fn.nutrient_code, fn.amount, fn.per_quantity, fn.per_unit, fn.basis, fn.verification_status, fn.data_source_id, fn.source_reference, fn.reviewed_at, fn.updated_at, fn.created_at, n.name AS nutrient_name, n.unit AS nutrient_unit, n.sort_order
 FROM food_nutrients fn JOIN nutrients n ON n.code = fn.nutrient_code
 WHERE fn.food_id = ANY ($1::uuid[])
 ORDER BY fn.food_id, n.sort_order
@@ -841,6 +1590,7 @@ type ListFoodNutrientsRow struct {
 	SourceReference    *string
 	ReviewedAt         *time.Time
 	UpdatedAt          time.Time
+	CreatedAt          time.Time
 	NutrientName       string
 	NutrientUnit       string
 	SortOrder          int32
@@ -867,6 +1617,7 @@ func (q *Queries) ListFoodNutrients(ctx context.Context, dollar_1 []uuid.UUID) (
 			&i.SourceReference,
 			&i.ReviewedAt,
 			&i.UpdatedAt,
+			&i.CreatedAt,
 			&i.NutrientName,
 			&i.NutrientUnit,
 			&i.SortOrder,
@@ -882,7 +1633,7 @@ func (q *Queries) ListFoodNutrients(ctx context.Context, dollar_1 []uuid.UUID) (
 }
 
 const listFoodServings = `-- name: ListFoodServings :many
-SELECT id, food_id, label, quantity, unit, grams, is_default, basis, verification_status, data_source_id, source_reference, sort_order FROM food_serving_sizes WHERE food_id = ANY ($1::uuid[]) ORDER BY food_id, sort_order, label
+SELECT id, food_id, label, quantity, unit, grams, is_default, basis, verification_status, data_source_id, source_reference, sort_order, description, volume_ml, created_at, updated_at FROM food_serving_sizes WHERE food_id = ANY ($1::uuid[]) ORDER BY food_id, sort_order, label
 `
 
 func (q *Queries) ListFoodServings(ctx context.Context, dollar_1 []uuid.UUID) ([]FoodServingSize, error) {
@@ -907,6 +1658,10 @@ func (q *Queries) ListFoodServings(ctx context.Context, dollar_1 []uuid.UUID) ([
 			&i.DataSourceID,
 			&i.SourceReference,
 			&i.SortOrder,
+			&i.Description,
+			&i.VolumeMl,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -918,8 +1673,171 @@ func (q *Queries) ListFoodServings(ctx context.Context, dollar_1 []uuid.UUID) ([
 	return items, nil
 }
 
+const listFoodTranslations = `-- name: ListFoodTranslations :many
+SELECT id, food_id, language_code, region, display_name, alternative_names, notes, created_at, updated_at FROM food_translations WHERE food_id = $1 ORDER BY language_code, region NULLS FIRST
+`
+
+func (q *Queries) ListFoodTranslations(ctx context.Context, foodID uuid.UUID) ([]FoodTranslation, error) {
+	rows, err := q.db.Query(ctx, listFoodTranslations, foodID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FoodTranslation{}
+	for rows.Next() {
+		var i FoodTranslation
+		if err := rows.Scan(
+			&i.ID,
+			&i.FoodID,
+			&i.LanguageCode,
+			&i.Region,
+			&i.DisplayName,
+			&i.AlternativeNames,
+			&i.Notes,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listImportErrors = `-- name: ListImportErrors :many
+SELECT id, job_id, record, slug, outcome, field, message FROM food_import_errors WHERE job_id = $1 ORDER BY record, id LIMIT 1000
+`
+
+func (q *Queries) ListImportErrors(ctx context.Context, jobID uuid.UUID) ([]FoodImportError, error) {
+	rows, err := q.db.Query(ctx, listImportErrors, jobID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FoodImportError{}
+	for rows.Next() {
+		var i FoodImportError
+		if err := rows.Scan(
+			&i.ID,
+			&i.JobID,
+			&i.Record,
+			&i.Slug,
+			&i.Outcome,
+			&i.Field,
+			&i.Message,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listImportJobs = `-- name: ListImportJobs :many
+SELECT id, created_by, format, mode, filename, status, total, created, updated, skipped, failed, error, created_at, started_at, finished_at
+FROM food_import_jobs ORDER BY created_at DESC LIMIT $1
+`
+
+type ListImportJobsRow struct {
+	ID         uuid.UUID
+	CreatedBy  *uuid.UUID
+	Format     string
+	Mode       string
+	Filename   *string
+	Status     string
+	Total      int32
+	Created    int32
+	Updated    int32
+	Skipped    int32
+	Failed     int32
+	Error      *string
+	CreatedAt  time.Time
+	StartedAt  *time.Time
+	FinishedAt *time.Time
+}
+
+func (q *Queries) ListImportJobs(ctx context.Context, limit int32) ([]ListImportJobsRow, error) {
+	rows, err := q.db.Query(ctx, listImportJobs, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListImportJobsRow{}
+	for rows.Next() {
+		var i ListImportJobsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedBy,
+			&i.Format,
+			&i.Mode,
+			&i.Filename,
+			&i.Status,
+			&i.Total,
+			&i.Created,
+			&i.Updated,
+			&i.Skipped,
+			&i.Failed,
+			&i.Error,
+			&i.CreatedAt,
+			&i.StartedAt,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNutrientAmounts = `-- name: ListNutrientAmounts :many
+SELECT food_id, (amount * 100 / per_quantity)::float8 AS per_100g
+FROM food_nutrients
+WHERE food_id = ANY ($1::uuid[]) AND nutrient_code = $2
+    AND per_unit = 'g' AND verification_status <> 'rejected'
+`
+
+type ListNutrientAmountsParams struct {
+	FoodIds      []uuid.UUID
+	NutrientCode string
+}
+
+type ListNutrientAmountsRow struct {
+	FoodID  uuid.UUID
+	Per100g float64
+}
+
+// One nutrient per 100 g for several foods (mass-based reference amounts only; rejected values are left out).
+func (q *Queries) ListNutrientAmounts(ctx context.Context, arg ListNutrientAmountsParams) ([]ListNutrientAmountsRow, error) {
+	rows, err := q.db.Query(ctx, listNutrientAmounts, arg.FoodIds, arg.NutrientCode)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNutrientAmountsRow{}
+	for rows.Next() {
+		var i ListNutrientAmountsRow
+		if err := rows.Scan(&i.FoodID, &i.Per100g); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNutrients = `-- name: ListNutrients :many
-SELECT code, name, unit, sort_order, is_core, fdc_nutrient_id FROM nutrients ORDER BY sort_order, code
+SELECT code, name, unit, sort_order, is_core, fdc_nutrient_id, nutrient_group FROM nutrients ORDER BY sort_order, code
 `
 
 func (q *Queries) ListNutrients(ctx context.Context) ([]Nutrient, error) {
@@ -938,6 +1856,7 @@ func (q *Queries) ListNutrients(ctx context.Context) ([]Nutrient, error) {
 			&i.SortOrder,
 			&i.IsCore,
 			&i.FdcNutrientID,
+			&i.NutrientGroup,
 		); err != nil {
 			return nil, err
 		}
@@ -963,6 +1882,50 @@ func (q *Queries) ListPreparationMethods(ctx context.Context) ([]FoodPreparation
 	for rows.Next() {
 		var i FoodPreparationMethod
 		if err := rows.Scan(&i.Slug, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listQualityIssues = `-- name: ListQualityIssues :many
+SELECT q.slug, q.issue FROM (
+    SELECT f.slug, 'no_core_nutrition'::text AS issue FROM foods f WHERE f.status = 'active' AND NOT f.has_core_nutrition
+    UNION ALL
+    SELECT f.slug, 'no_servings' FROM foods f WHERE f.status = 'active'
+        AND NOT EXISTS (SELECT 1 FROM food_serving_sizes s WHERE s.food_id = f.id)
+    UNION ALL
+    SELECT f.slug, 'allergens_incomplete' FROM foods f WHERE f.status = 'active' AND f.allergen_status = 'incomplete'
+    UNION ALL
+    SELECT DISTINCT f.slug, 'archived_ingredient' FROM foods f JOIN food_ingredients fi ON fi.food_id = f.id
+        JOIN foods i ON i.id = fi.ingredient_food_id WHERE f.status = 'active' AND i.status <> 'active'
+    UNION ALL
+    SELECT f.slug, 'inactive_category' FROM foods f JOIN food_categories c ON c.slug = f.category
+        WHERE f.status = 'active' AND NOT c.is_active
+
+) q ORDER BY q.issue, q.slug LIMIT 1000
+`
+
+type ListQualityIssuesRow struct {
+	Slug  string
+	Issue string
+}
+
+// Data-quality findings on active foods for the admin view (the import and edit paths validate the rest).
+func (q *Queries) ListQualityIssues(ctx context.Context) ([]ListQualityIssuesRow, error) {
+	rows, err := q.db.Query(ctx, listQualityIssues)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListQualityIssuesRow{}
+	for rows.Next() {
+		var i ListQualityIssuesRow
+		if err := rows.Scan(&i.Slug, &i.Issue); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1065,41 +2028,103 @@ func (q *Queries) RefreshFoodSearch(ctx context.Context, id uuid.UUID) error {
 
 const refreshFoodSummary = `-- name: RefreshFoodSummary :exec
 UPDATE foods f SET
-    kcal_100g = COALESCE((SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'energy_kcal'), 0),
-    protein_100g = COALESCE((SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'protein'), 0),
-    carbs_100g = COALESCE((SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'carbohydrate'), 0),
-    fat_100g = COALESCE((SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'fat'), 0),
-    fiber_100g = (SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'fibre'),
-    has_core_nutrition = (SELECT count(*) FROM food_nutrients WHERE food_id = f.id
+    kcal_100g = COALESCE((SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'energy_kcal' AND verification_status <> 'rejected'), 0),
+    protein_100g = COALESCE((SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'protein' AND verification_status <> 'rejected'), 0),
+    carbs_100g = COALESCE((SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'carbohydrate' AND verification_status <> 'rejected'), 0),
+    fat_100g = COALESCE((SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'fat' AND verification_status <> 'rejected'), 0),
+    fiber_100g = (SELECT round(amount, 1) FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'fibre' AND verification_status <> 'rejected'),
+    has_core_nutrition = (SELECT count(*) FROM food_nutrients WHERE food_id = f.id AND verification_status <> 'rejected'
         AND nutrient_code IN ('energy_kcal', 'protein', 'carbohydrate', 'fat')) = 4,
-    verification_status = COALESCE((SELECT CASE
-            WHEN bool_or(verification_status = 'pending_review') THEN 'pending_review'
+    verification_status = CASE
+        WHEN (SELECT count(*) FROM food_nutrients WHERE food_id = f.id AND verification_status <> 'rejected'
+              AND nutrient_code IN ('energy_kcal', 'protein', 'carbohydrate', 'fat')) < 4 THEN
+            CASE WHEN EXISTS (SELECT 1 FROM food_nutrients WHERE food_id = f.id AND verification_status = 'rejected'
+                              AND nutrient_code IN ('energy_kcal', 'protein', 'carbohydrate', 'fat')) THEN 'rejected' ELSE 'incomplete' END
+        ELSE (SELECT CASE
+            WHEN bool_or(verification_status = 'estimated') THEN 'estimated'
             WHEN bool_or(verification_status = 'unverified') THEN 'unverified'
             ELSE 'verified' END
-        FROM food_nutrients WHERE food_id = f.id AND nutrient_code IN ('energy_kcal', 'protein', 'carbohydrate', 'fat')), 'unverified'),
+            FROM food_nutrients WHERE food_id = f.id AND nutrient_code IN ('energy_kcal', 'protein', 'carbohydrate', 'fat'))
+        END,
     source_name = COALESCE((SELECT s.name FROM food_nutrients fn JOIN food_data_sources s ON s.id = fn.data_source_id
-        WHERE fn.food_id = f.id AND fn.nutrient_code = 'energy_kcal'), 'No nutrition data yet'),
-    source_reference = (SELECT source_reference FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'energy_kcal'),
+        WHERE fn.food_id = f.id AND fn.nutrient_code = 'energy_kcal' AND fn.verification_status <> 'rejected'), 'No nutrition data yet'),
+    source_reference = (SELECT source_reference FROM food_nutrients WHERE food_id = f.id AND nutrient_code = 'energy_kcal' AND verification_status <> 'rejected'),
     nutrition_reviewed_at = (SELECT max(reviewed_at) FROM food_nutrients WHERE food_id = f.id),
-    allergens = COALESCE((SELECT array_agg(allergen ORDER BY allergen) FROM food_allergens WHERE food_id = f.id), '{}'),
-    diet_tags = COALESCE((SELECT array_agg(attribute ORDER BY attribute) FROM food_dietary_attributes WHERE food_id = f.id), '{}'),
+    local_names = COALESCE((SELECT array_agg(DISTINCT n ORDER BY n) FROM (
+        SELECT unnest(t.alternative_names) AS n FROM food_translations t WHERE t.food_id = f.id
+        UNION SELECT t.display_name FROM food_translations t WHERE t.food_id = f.id AND lower(t.display_name) <> lower(f.name)) names), '{}'),
+    allergens = COALESCE((SELECT array_agg(DISTINCT a ORDER BY a) FROM (
+        SELECT allergen AS a FROM food_allergens WHERE food_id = f.id
+        UNION SELECT ia.allergen FROM food_ingredients fi JOIN food_allergens ia ON ia.food_id = fi.ingredient_food_id
+        WHERE fi.food_id = f.id) al), '{}'),
+    diet_tags = CASE
+        WHEN EXISTS (SELECT 1 FROM food_dietary_attributes WHERE food_id = f.id AND attribute = 'vegan' AND value)
+            THEN ARRAY['flexitarian', 'omnivore', 'other', 'pescatarian', 'vegan', 'vegetarian']
+        WHEN EXISTS (SELECT 1 FROM food_dietary_attributes WHERE food_id = f.id AND attribute = 'vegetarian' AND value)
+            THEN ARRAY['flexitarian', 'omnivore', 'other', 'pescatarian', 'vegetarian']
+        WHEN EXISTS (SELECT 1 FROM food_dietary_attributes WHERE food_id = f.id AND attribute = 'pescatarian' AND value)
+            THEN ARRAY['flexitarian', 'omnivore', 'other', 'pescatarian']
+        ELSE ARRAY['flexitarian', 'omnivore', 'other'] END,
     ingredients = COALESCE((SELECT array_agg(name ORDER BY position) FROM food_ingredients WHERE food_id = f.id), '{}'),
     serving_size_g = COALESCE((SELECT grams FROM food_serving_sizes WHERE food_id = f.id AND is_default), 100),
     serving_description = COALESCE((SELECT label FROM food_serving_sizes WHERE food_id = f.id AND is_default), '100 g'),
     image_url = (SELECT url FROM food_images WHERE food_id = f.id AND is_primary),
+    root_category = food_category_root(f.category),
     updated_at = now()
 WHERE f.id = $1
 `
 
-// Recomputes the summary columns on foods from the normalised child tables (see migration 00003).
+// Recomputes the summary columns on foods from the normalised child tables (migrations 00003-00004). Rejected
+// values are ignored. Allergens include those of linked ingredient foods, so filters see ingredient allergens.
 func (q *Queries) RefreshFoodSummary(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, refreshFoodSummary, id)
 	return err
 }
 
+const refreshRootCategories = `-- name: RefreshRootCategories :exec
+UPDATE foods SET root_category = food_category_root(category) WHERE category IN (SELECT food_category_tree($1))
+`
+
+// After a category moves, every food in its subtree gets its new top-level category.
+func (q *Queries) RefreshRootCategories(ctx context.Context, root string) error {
+	_, err := q.db.Exec(ctx, refreshRootCategories, root)
+	return err
+}
+
+const removeFavouriteFood = `-- name: RemoveFavouriteFood :execrows
+DELETE FROM user_favourite_foods WHERE user_id = $1 AND food_id = $2
+`
+
+type RemoveFavouriteFoodParams struct {
+	UserID uuid.UUID
+	FoodID uuid.UUID
+}
+
+func (q *Queries) RemoveFavouriteFood(ctx context.Context, arg RemoveFavouriteFoodParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeFavouriteFood, arg.UserID, arg.FoodID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const requeueStaleImports = `-- name: RequeueStaleImports :execrows
+UPDATE food_import_jobs SET status = 'queued', started_at = NULL
+WHERE status = 'running' AND started_at < now() - interval '30 minutes' AND payload IS NOT NULL
+`
+
+// A job left running by a crashed worker goes back to the queue after 30 minutes.
+func (q *Queries) RequeueStaleImports(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, requeueStaleImports)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const searchCatalogue = `-- name: SearchCatalogue :many
 SELECT s.id, s.rank::float8 AS rank, s.total::int AS total FROM (
-    SELECT f.id, f.name, f.kcal_100g, f.protein_100g, count(*) OVER () AS total,
+    SELECT f.id, f.name, f.kcal_100g, f.protein_100g, f.created_at, count(*) OVER () AS total,
         CASE WHEN $1::text IS NULL THEN 0 ELSE
             ts_rank_cd(fs.document, to_tsquery('simple', $2::text))
             + greatest(similarity(unaccent(f.name), unaccent($1::text)),
@@ -1119,31 +2144,36 @@ SELECT s.id, s.rank::float8 AS rank, s.total::int AS total FROM (
            OR fs.document @@ to_tsquery('simple', $2::text)
            OR similarity(unaccent(f.name), unaccent($1::text)) > 0.3
            OR word_similarity(unaccent($1::text), unaccent(array_to_string(f.local_names, ' '))) > 0.55)
-      AND ($4::text IS NULL OR f.category = $4::text
-           OR f.category IN (SELECT c.slug FROM food_categories c WHERE c.parent_slug = $4::text))
-      AND ($5::text IS NULL OR f.food_type = $5::text)
-      AND ($6::text IS NULL OR lower(f.cuisine) = lower($6::text))
-      AND ($7::text IS NULL OR f.country_code = $7::text)
-      AND ($8::text IS NULL OR $8::text = ANY (f.diet_tags))
-      AND (cardinality($9::text[]) = 0 OR NOT (f.allergens && $9::text[]))
-      AND (cardinality($10::uuid[]) = 0 OR f.id = ANY ($10::uuid[]))
-      AND ($11::text IS NULL OR f.verification_status = $11::text)
-      AND (NOT $12::boolean OR f.has_core_nutrition)
-      AND ($13::text IS NULL OR EXISTS (
+      AND ($4::text IS NULL OR f.category IN (SELECT food_category_tree($4::text)))
+      AND ($5::text IS NULL OR f.preparation_method = $5::text)
+      AND ($6::text IS NULL OR EXISTS (SELECT 1 FROM food_dietary_attributes a
+            WHERE a.food_id = f.id AND a.attribute = $6::text AND a.value))
+      AND ($7::float8 IS NULL OR (f.has_core_nutrition AND f.protein_100g >= $7::float8))
+      AND ($8::float8 IS NULL OR (f.has_core_nutrition AND f.kcal_100g <= $8::float8))
+      AND ($9::text IS NULL OR f.food_type = $9::text)
+      AND ($10::text IS NULL OR lower(f.cuisine) = lower($10::text))
+      AND ($11::text IS NULL OR f.country_code = $11::text)
+      AND ($12::text IS NULL OR $12::text = ANY (f.diet_tags))
+      AND (cardinality($13::text[]) = 0 OR NOT (f.allergens && $13::text[]))
+      AND (cardinality($14::uuid[]) = 0 OR f.id = ANY ($14::uuid[]))
+      AND ($15::text IS NULL OR f.verification_status = $15::text)
+      AND (NOT $16::boolean OR f.has_core_nutrition)
+      AND ($17::text IS NULL OR EXISTS (
             SELECT 1 FROM food_ingredients fi LEFT JOIN foods i ON i.id = fi.ingredient_food_id
             WHERE fi.food_id = f.id
-              AND (unaccent(fi.name) ILIKE '%' || unaccent($13::text) || '%'
-                   OR unaccent(i.name) ILIKE '%' || unaccent($13::text) || '%'
-                   OR i.slug = $13::text)))
+              AND (unaccent(fi.name) ILIKE '%' || unaccent($17::text) || '%'
+                   OR unaccent(i.name) ILIKE '%' || unaccent($17::text) || '%'
+                   OR i.slug = $17::text)))
 ) s
 ORDER BY
-    CASE WHEN $14::text = 'relevance' THEN s.rank END DESC,
-    CASE WHEN $14::text = 'popular' THEN s.popularity END DESC,
-    CASE WHEN $14::text = 'energy_asc' THEN s.kcal_100g END ASC,
-    CASE WHEN $14::text = 'energy_desc' THEN s.kcal_100g END DESC,
-    CASE WHEN $14::text = 'protein_desc' THEN s.protein_100g END DESC,
+    CASE WHEN $18::text = 'relevance' THEN s.rank END DESC,
+    CASE WHEN $18::text = 'popular' THEN s.popularity END DESC,
+    CASE WHEN $18::text = 'energy_asc' THEN s.kcal_100g END ASC,
+    CASE WHEN $18::text = 'energy_desc' THEN s.kcal_100g END DESC,
+    CASE WHEN $18::text = 'protein_desc' THEN s.protein_100g END DESC,
+    CASE WHEN $18::text = 'newest' THEN s.created_at END DESC,
     s.name, s.id
-LIMIT $16 OFFSET $15
+LIMIT $20 OFFSET $19
 `
 
 type SearchCatalogueParams struct {
@@ -1151,6 +2181,10 @@ type SearchCatalogueParams struct {
 	Tsq               *string
 	IncludeArchived   bool
 	Category          *string
+	PreparationMethod *string
+	Attribute         *string
+	MinProtein        *float64
+	MaxKcal           *float64
 	FoodType          *string
 	Cuisine           *string
 	Country           *string
@@ -1180,6 +2214,10 @@ func (q *Queries) SearchCatalogue(ctx context.Context, arg SearchCatalogueParams
 		arg.Tsq,
 		arg.IncludeArchived,
 		arg.Category,
+		arg.PreparationMethod,
+		arg.Attribute,
+		arg.MinProtein,
+		arg.MaxKcal,
 		arg.FoodType,
 		arg.Cuisine,
 		arg.Country,
@@ -1211,6 +2249,26 @@ func (q *Queries) SearchCatalogue(ctx context.Context, arg SearchCatalogueParams
 	return items, nil
 }
 
+const setEstimateReview = `-- name: SetEstimateReview :execrows
+UPDATE food_nutrients SET verification_status = $2, reviewed_at = $3, updated_at = now()
+WHERE food_id = $1 AND basis = 'estimated'
+`
+
+type SetEstimateReviewParams struct {
+	FoodID             uuid.UUID
+	VerificationStatus string
+	ReviewedAt         *time.Time
+}
+
+// Records a review date (or a rejection) on a food's estimated values.
+func (q *Queries) SetEstimateReview(ctx context.Context, arg SetEstimateReviewParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setEstimateReview, arg.FoodID, arg.VerificationStatus, arg.ReviewedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setFoodStatus = `-- name: SetFoodStatus :execrows
 UPDATE foods SET status = $2, updated_at = now() WHERE id = $1
 `
@@ -1229,7 +2287,8 @@ func (q *Queries) SetFoodStatus(ctx context.Context, arg SetFoodStatusParams) (i
 }
 
 const setNutrientVerification = `-- name: SetNutrientVerification :execrows
-UPDATE food_nutrients SET verification_status = $2, reviewed_at = $3, updated_at = now() WHERE food_id = $1
+UPDATE food_nutrients SET verification_status = $2, reviewed_at = $3, updated_at = now()
+WHERE food_id = $1 AND basis <> 'estimated'
 `
 
 type SetNutrientVerificationParams struct {
@@ -1238,7 +2297,8 @@ type SetNutrientVerificationParams struct {
 	ReviewedAt         *time.Time
 }
 
-// Review step: estimates may move to unverified/pending_review but never to verified (table CHECK).
+// Review step for every measured value of a food. Estimates keep their status (table CHECK): they are replaced,
+// not promoted.
 func (q *Queries) SetNutrientVerification(ctx context.Context, arg SetNutrientVerificationParams) (int64, error) {
 	result, err := q.db.Exec(ctx, setNutrientVerification, arg.FoodID, arg.VerificationStatus, arg.ReviewedAt)
 	if err != nil {
@@ -1274,10 +2334,51 @@ func (q *Queries) TrimRecentSearches(ctx context.Context, userID uuid.UUID) erro
 	return err
 }
 
+const updateFoodCategory = `-- name: UpdateFoodCategory :one
+UPDATE food_categories SET name = $2, parent_slug = $3, sort_order = $4, description = $5, image_url = $6,
+    is_active = $7, updated_at = now()
+WHERE slug = $1 RETURNING slug, name, parent_slug, sort_order, description, image_url, is_active, created_at, updated_at
+`
+
+type UpdateFoodCategoryParams struct {
+	Slug        string
+	Name        string
+	ParentSlug  *string
+	SortOrder   int32
+	Description string
+	ImageUrl    *string
+	IsActive    bool
+}
+
+func (q *Queries) UpdateFoodCategory(ctx context.Context, arg UpdateFoodCategoryParams) (FoodCategory, error) {
+	row := q.db.QueryRow(ctx, updateFoodCategory,
+		arg.Slug,
+		arg.Name,
+		arg.ParentSlug,
+		arg.SortOrder,
+		arg.Description,
+		arg.ImageUrl,
+		arg.IsActive,
+	)
+	var i FoodCategory
+	err := row.Scan(
+		&i.Slug,
+		&i.Name,
+		&i.ParentSlug,
+		&i.SortOrder,
+		&i.Description,
+		&i.ImageUrl,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateFoodCore = `-- name: UpdateFoodCore :exec
 UPDATE foods SET slug = $2, name = $3, local_names = $4, category = $5, country_code = $6, description = $7,
     food_type = $8, cuisine = $9, preparation_method = $10, meal_roles = $11, price_amount = $12,
-    price_currency = $13, price_per_g = $14, status = $15, updated_at = now()
+    price_currency = $13, price_per_g = $14, status = $15, region = $16, allergen_status = $17, updated_at = now()
 WHERE id = $1
 `
 
@@ -1297,6 +2398,8 @@ type UpdateFoodCoreParams struct {
 	PriceCurrency     *string
 	PricePerG         *float64
 	Status            string
+	Region            *string
+	AllergenStatus    string
 }
 
 func (q *Queries) UpdateFoodCore(ctx context.Context, arg UpdateFoodCoreParams) error {
@@ -1316,27 +2419,32 @@ func (q *Queries) UpdateFoodCore(ctx context.Context, arg UpdateFoodCoreParams) 
 		arg.PriceCurrency,
 		arg.PricePerG,
 		arg.Status,
+		arg.Region,
+		arg.AllergenStatus,
 	)
 	return err
 }
 
 const upsertDataSource = `-- name: UpsertDataSource :one
-INSERT INTO food_data_sources (slug, name, kind, publisher, version, url, licence, notes)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO food_data_sources (slug, name, kind, publisher, version, url, licence, notes, attribution, access_date)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, publisher = EXCLUDED.publisher,
-    version = EXCLUDED.version, url = EXCLUDED.url, licence = EXCLUDED.licence, notes = EXCLUDED.notes
-RETURNING id, slug, name, kind, publisher, version, url, licence, notes, created_at
+    version = EXCLUDED.version, url = EXCLUDED.url, licence = EXCLUDED.licence, notes = EXCLUDED.notes,
+    attribution = EXCLUDED.attribution, access_date = EXCLUDED.access_date
+RETURNING id, slug, name, kind, publisher, version, url, licence, notes, created_at, attribution, access_date
 `
 
 type UpsertDataSourceParams struct {
-	Slug      string
-	Name      string
-	Kind      string
-	Publisher *string
-	Version   *string
-	Url       *string
-	Licence   *string
-	Notes     *string
+	Slug        string
+	Name        string
+	Kind        string
+	Publisher   *string
+	Version     *string
+	Url         *string
+	Licence     *string
+	Notes       *string
+	Attribution *string
+	AccessDate  *time.Time
 }
 
 func (q *Queries) UpsertDataSource(ctx context.Context, arg UpsertDataSourceParams) (FoodDataSource, error) {
@@ -1349,6 +2457,8 @@ func (q *Queries) UpsertDataSource(ctx context.Context, arg UpsertDataSourcePara
 		arg.Url,
 		arg.Licence,
 		arg.Notes,
+		arg.Attribution,
+		arg.AccessDate,
 	)
 	var i FoodDataSource
 	err := row.Scan(
@@ -1362,8 +2472,49 @@ func (q *Queries) UpsertDataSource(ctx context.Context, arg UpsertDataSourcePara
 		&i.Licence,
 		&i.Notes,
 		&i.CreatedAt,
+		&i.Attribution,
+		&i.AccessDate,
 	)
 	return i, err
+}
+
+const upsertFoodNutrient = `-- name: UpsertFoodNutrient :exec
+INSERT INTO food_nutrients (food_id, nutrient_code, amount, per_quantity, per_unit, basis, verification_status,
+    data_source_id, source_reference, reviewed_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (food_id, nutrient_code) DO UPDATE SET amount = EXCLUDED.amount, per_quantity = EXCLUDED.per_quantity,
+    per_unit = EXCLUDED.per_unit, basis = EXCLUDED.basis, verification_status = EXCLUDED.verification_status,
+    data_source_id = EXCLUDED.data_source_id, source_reference = EXCLUDED.source_reference, reviewed_at = EXCLUDED.reviewed_at,
+    updated_at = now()
+`
+
+type UpsertFoodNutrientParams struct {
+	FoodID             uuid.UUID
+	NutrientCode       string
+	Amount             float64
+	PerQuantity        float64
+	PerUnit            string
+	Basis              string
+	VerificationStatus string
+	DataSourceID       uuid.UUID
+	SourceReference    *string
+	ReviewedAt         *time.Time
+}
+
+func (q *Queries) UpsertFoodNutrient(ctx context.Context, arg UpsertFoodNutrientParams) error {
+	_, err := q.db.Exec(ctx, upsertFoodNutrient,
+		arg.FoodID,
+		arg.NutrientCode,
+		arg.Amount,
+		arg.PerQuantity,
+		arg.PerUnit,
+		arg.Basis,
+		arg.VerificationStatus,
+		arg.DataSourceID,
+		arg.SourceReference,
+		arg.ReviewedAt,
+	)
+	return err
 }
 
 const upsertRecentSearch = `-- name: UpsertRecentSearch :exec
@@ -1380,4 +2531,18 @@ type UpsertRecentSearchParams struct {
 func (q *Queries) UpsertRecentSearch(ctx context.Context, arg UpsertRecentSearchParams) error {
 	_, err := q.db.Exec(ctx, upsertRecentSearch, arg.UserID, arg.Query, arg.Normalised)
 	return err
+}
+
+const wasCreatedByImport = `-- name: WasCreatedByImport :one
+SELECT (EXISTS (SELECT 1 FROM food_audit_log a WHERE a.food_id = $1::uuid AND a.action = 'import_create')
+    AND NOT EXISTS (SELECT 1 FROM food_audit_log a WHERE a.food_id = $1::uuid
+        AND a.action NOT IN ('import_create', 'import_update', 'status')))::bool AS imported
+`
+
+// Imports may only update foods that an import created; curated (seed or admin-edited) records are kept separate.
+func (q *Queries) WasCreatedByImport(ctx context.Context, foodID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, wasCreatedByImport, foodID)
+	var imported bool
+	err := row.Scan(&imported)
+	return imported, err
 }

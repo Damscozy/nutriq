@@ -122,9 +122,9 @@ func TestFoodFiltersAndSorting(t *testing.T) {
 	if !strings.Contains(strings.Join(tubers, ","), "Eba") {
 		t.Errorf("tubers should include swallows: %v", tubers)
 	}
-	for _, it := range h.do("GET", "/api/v1/foods?food_type=prepared_meal&cuisine=nigerian&limit=50", s.access, nil).data()["items"].([]any) {
+	for _, it := range h.do("GET", "/api/v1/foods?food_type=prepared_food&cuisine=nigerian&limit=50", s.access, nil).data()["items"].([]any) {
 		m := it.(map[string]any)
-		if m["food_type"] != "prepared_meal" || m["cuisine"] != "Nigerian" {
+		if m["food_type"] != "prepared_food" || m["cuisine"] != "Nigerian" {
 			t.Fatalf("filter leak %v", m["name"])
 		}
 	}
@@ -155,7 +155,7 @@ func TestFoodFiltersAndSorting(t *testing.T) {
 		t.Fatalf("popular without usage: %v", l)
 	}
 	cats := dataList(h.do("GET", "/api/v1/foods/categories", s.access, nil))
-	if len(cats) != 16 {
+	if len(cats) != 28 { // 16 top-level categories, breakfast, desserts and 10 subcategories
 		t.Fatalf("%d categories", len(cats))
 	}
 }
@@ -193,14 +193,14 @@ func TestFoodDetailShowsSourcesAndGaps(t *testing.T) {
 		t.Fatalf("rice servings %v", rice["servings"])
 	}
 	jollof := h.do("GET", "/api/v1/foods/"+foodIDBySlug(h, "jollof-rice"), s.access, nil).data()
-	if jv := jollof["verification"].(map[string]any); jv["basis"] != "estimated" || jv["status"] != "pending_review" {
+	if jv := jollof["verification"].(map[string]any); jv["basis"] != "estimated" || jv["status"] != "estimated" {
 		t.Fatalf("jollof verification %v", jv)
 	}
 	if missing := jollof["missing_nutrients"].([]any); len(missing) == 0 {
 		t.Fatal("jollof should report the nutrients it lacks")
 	}
 	ogbono := h.do("GET", "/api/v1/foods/"+foodIDBySlug(h, "ogbono-soup"), s.access, nil).data()
-	if ogbono["per_100g"] != nil || ogbono["has_nutrition"] != false || ogbono["verification"].(map[string]any)["status"] != "none" {
+	if ogbono["per_100g"] != nil || ogbono["has_nutrition"] != false || ogbono["verification"].(map[string]any)["status"] != "incomplete" {
 		t.Fatalf("ogbono should have no numbers: %v %v", ogbono["per_100g"], ogbono["verification"])
 	}
 	if al := ogbono["allergen_details"].([]any); len(al) != 2 {
@@ -287,17 +287,17 @@ func TestAdminCatalogueRequiresRoleAndAudits(t *testing.T) {
 	h := newHarness(t)
 	s := h.verifiedUser("admin@example.com")
 	body := map[string]any{
-		"slug": "kunu-zaki", "name": "Kunu zaki", "alternative_names": []string{"Kunu"}, "category": "beverages", "food_type": "prepared_meal",
+		"slug": "kunu-zaki", "name": "Kunu zaki", "alternative_names": []string{"Kunu"}, "category": "beverages", "food_type": "beverage",
 		"cuisine": "Nigerian", "country_code": "ng", "preparation_method": "fermented", "description": "Millet drink.",
 		"ingredients": []map[string]any{{"name": "millet"}, {"name": "ginger"}},
 		"nutrients": []map[string]any{
-			{"code": "energy_kcal", "amount": 50, "basis": "estimated", "verification_status": "pending_review", "source": "nutriq-recipe-estimate"},
-			{"code": "protein", "amount": 1, "basis": "estimated", "verification_status": "pending_review", "source": "nutriq-recipe-estimate"},
-			{"code": "carbohydrate", "amount": 11, "basis": "estimated", "verification_status": "pending_review", "source": "nutriq-recipe-estimate"},
-			{"code": "fat", "amount": 0.3, "basis": "estimated", "verification_status": "pending_review", "source": "nutriq-recipe-estimate"},
+			{"code": "energy_kcal", "amount": 50, "basis": "estimated", "verification_status": "estimated", "source": "nutriq-recipe-estimate"},
+			{"code": "protein", "amount": 1, "basis": "estimated", "verification_status": "estimated", "source": "nutriq-recipe-estimate"},
+			{"code": "carbohydrate", "amount": 11, "basis": "estimated", "verification_status": "estimated", "source": "nutriq-recipe-estimate"},
+			{"code": "fat", "amount": 0.3, "basis": "estimated", "verification_status": "estimated", "source": "nutriq-recipe-estimate"},
 		},
-		"servings":  []map[string]any{{"label": "1 bottle", "quantity": 1, "unit": "serving", "grams": 330, "basis": "estimated", "verification_status": "pending_review", "source": "nutriq-recipe-estimate"}},
-		"allergens": []map[string]any{}, "dietary_attributes": []string{"vegan"}, "meal_roles": []string{"snack"},
+		"servings":  []map[string]any{{"label": "1 bottle", "quantity": 1, "unit": "serving", "grams": 330, "basis": "estimated", "verification_status": "estimated", "source": "nutriq-recipe-estimate"}},
+		"allergens": []map[string]any{}, "dietary_attributes": []map[string]any{{"code": "vegan", "value": true}}, "meal_roles": []string{"snack"},
 	}
 	if r := h.do("POST", "/api/v1/admin/foods", s.access, body); r.Status != 403 {
 		t.Fatalf("non-admin create: %d", r.Status)
@@ -324,7 +324,7 @@ func TestAdminCatalogueRequiresRoleAndAudits(t *testing.T) {
 	if r := h.do("PUT", "/api/v1/admin/foods/"+id, s.access, body); r.Status != 422 {
 		t.Fatalf("put verified estimate: %d", r.Status)
 	}
-	body["nutrients"].([]map[string]any)[0]["verification_status"] = "pending_review"
+	body["nutrients"].([]map[string]any)[0]["verification_status"] = "estimated"
 	// Implausible values are rejected.
 	body["nutrients"].([]map[string]any)[2]["amount"] = 120
 	if r := h.do("PUT", "/api/v1/admin/foods/"+id, s.access, body); r.Status != 422 {

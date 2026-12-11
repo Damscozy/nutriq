@@ -4,6 +4,9 @@
  */
 import { API_LONG_TIMEOUT_MS } from '@/config/env';
 import type {
+  FavouriteFoodPage,
+  FoodCategoryDetail,
+  FoodEligibility,
   AssistantStatus,
   AuthConfig,
   AuthResponse,
@@ -122,6 +125,13 @@ export interface FoodQuery {
   exclude_allergens?: string[];
   ids?: string[];
   has_nutrition?: boolean;
+  preparation_method?: string;
+  /** dietary attribute that must be true, e.g. vegan, halal, high_protein */
+  attribute?: string;
+  min_protein?: number;
+  max_kcal?: number;
+  /** add the signed-in user's eligibility and favourite flag to each item */
+  for_me?: boolean;
   sort?: FoodSort;
   limit?: number;
   cursor?: string | null;
@@ -132,6 +142,7 @@ function foodQuery(query: FoodQuery) {
     ...query,
     cursor: query.cursor ?? undefined,
     has_nutrition: query.has_nutrition ? 'true' : undefined,
+    for_me: query.for_me ? 'true' : undefined,
     exclude_allergens: query.exclude_allergens?.length ? query.exclude_allergens.join(',') : undefined,
     ids: query.ids?.length ? query.ids.join(',') : undefined,
   };
@@ -145,10 +156,16 @@ export const foodsApi = {
   clearRecentSearches: () => api.delete<void>('/foods/search/recent'),
   popular: (o?: Opts) => api.get<PopularFood[]>('/foods/popular', o),
   categories: (o?: Opts) => api.get<FoodCategory[]>('/foods/categories', o),
+  category: (slug: string, o?: Opts) => api.get<FoodCategoryDetail>(`/foods/categories/${encodeURIComponent(slug)}`, o),
   get: (id: string, o?: Opts) => api.get<FoodDetail>(`/foods/${encodeURIComponent(id)}`, o),
   servings: (id: string, o?: Opts) => api.get<FoodServings>(`/foods/${encodeURIComponent(id)}/servings`, o),
+  eligibility: (id: string, o?: Opts) => api.get<FoodEligibility>(`/foods/${encodeURIComponent(id)}/eligibility`, o),
   calculate: (items: CalculationItem[]) => api.post<CalculationResult>('/nutrition/calculate', { items }),
-  calculateRecipe: (body: RecipeCalculationInput) => api.post<RecipeCalculationResult>('/recipes/calculate', body),
+  calculateRecipe: (body: RecipeCalculationInput) => api.post<RecipeCalculationResult>('/nutrition/calculate-recipe', body),
+  favourites: (query: { limit?: number; cursor?: string | null }, o?: Opts) =>
+    api.get<FavouriteFoodPage>('/users/me/favourites/foods', { ...o, query: { limit: query.limit, cursor: query.cursor ?? undefined } }),
+  addFavourite: (foodId: string) => api.post<{ food_id: string; is_favourite: true }>(`/users/me/favourites/foods/${encodeURIComponent(foodId)}`),
+  removeFavourite: (foodId: string) => api.delete<void>(`/users/me/favourites/foods/${encodeURIComponent(foodId)}`),
 };
 
 export const mealPlansApi = {

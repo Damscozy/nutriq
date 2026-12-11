@@ -28,6 +28,10 @@ type Restrictions struct {
 	AllergyStatus string
 	// Unenforced lists stored restrictions the engine cannot check automatically (low_sodium, other).
 	Unenforced []string
+	// Dietary is the raw list of the user's dietary restriction codes.
+	Dietary []string
+	// SevereAllergens are allergen codes from allergies recorded as severe.
+	SevereAllergens []string
 }
 
 type term struct {
@@ -53,6 +57,7 @@ var allergenAliases = map[string][]string{
 type AllergySource struct {
 	Allergen   string
 	CustomName *string
+	Severity   string
 }
 
 // Source is everything the backend knows about a user's restrictions. It is loaded from backend tables, never
@@ -62,6 +67,7 @@ type Source struct {
 	Allergies     []AllergySource
 	AllergyStatus string // unknown | none_known | has_allergies
 	Prefs         db.Preference
+	Favourites    []uuid.UUID // user_favourite_foods
 }
 
 // halalTerms are ingredient words excluded for a halal restriction.
@@ -74,7 +80,8 @@ var structuredAllergen = map[string]string{"peanut": "peanut", "tree_nut": "tree
 // NewRestrictions builds the hard rules (allergies, dietary restrictions, intolerances, exclusions) and the soft
 // dislikes. Allergies and dietary restrictions stay separate inputs; both are enforced.
 func NewRestrictions(src Source) Restrictions {
-	r := Restrictions{Disliked: map[uuid.UUID]bool{}, Favourites: map[uuid.UUID]bool{}, AllergyStatus: src.AllergyStatus}
+	r := Restrictions{Disliked: map[uuid.UUID]bool{}, Favourites: map[uuid.UUID]bool{}, AllergyStatus: src.AllergyStatus,
+		Dietary: slices.Clone(src.Dietary)}
 	if r.AllergyStatus == "" {
 		r.AllergyStatus = "unknown"
 	}
@@ -110,14 +117,17 @@ func NewRestrictions(src Source) Restrictions {
 		case "dairy_free":
 			addAllergen("milk")
 		case "low_sodium", "other":
-			// Stored and shown to the user, but the catalogue has no sodium data and "other" is free text, so
-			// these cannot be enforced automatically.
+			// The plan engine does not filter on these; the food eligibility service flags high or unknown sodium
+			// for review, and "other" is free text that cannot be checked automatically.
 			r.Unenforced = append(r.Unenforced, d)
 		}
 	}
 	for _, a := range src.Allergies {
 		if code, ok := structuredAllergen[a.Allergen]; ok {
 			addAllergen(code)
+			if a.Severity == "severe" && !slices.Contains(r.SevereAllergens, code) {
+				r.SevereAllergens = append(r.SevereAllergens, code)
+			}
 			r.Terms = append(r.Terms, term{Text: strings.ReplaceAll(a.Allergen, "_", " "), Reason: "allergy"})
 		} else if a.CustomName != nil {
 			addTerm(*a.CustomName, "allergy")
@@ -132,7 +142,7 @@ func NewRestrictions(src Source) Restrictions {
 	for _, id := range src.Prefs.DislikedFoodIds {
 		r.Disliked[id] = true
 	}
-	for _, id := range src.Prefs.FavouriteFoodIds {
+	for _, id := range src.Favourites {
 		r.Favourites[id] = true
 	}
 	r.HasAnyHard = r.Diet != "" || len(r.Allergens) > 0 || len(r.Terms) > 0
@@ -159,10 +169,13 @@ func LoadRestrictions(ctx context.Context, q *db.Queries, userID uuid.UUID) (Res
 		return Restrictions{}, err
 	}
 	for _, a := range as {
-		src.Allergies = append(src.Allergies, AllergySource{Allergen: a.Allergen, CustomName: a.CustomName})
+		src.Allergies = append(src.Allergies, AllergySource{Allergen: a.Allergen, CustomName: a.CustomName, Severity: a.Severity})
 	}
 	src.Prefs, err = q.GetPreferences(ctx, userID)
 	if err != nil && !database.IsNotFound(err) {
+		return Restrictions{}, err
+	}
+	if src.Favourites, err = q.ListFavouriteFoodIDs(ctx, userID); err != nil {
 		return Restrictions{}, err
 	}
 	return NewRestrictions(src), nil
@@ -178,18 +191,30 @@ func (r Restrictions) Violation(f db.Food) string {
 			return fmt.Sprintf("%s contains %s", f.Name, strings.ReplaceAll(a, "_", "/"))
 		}
 	}
+	// Missing allergen information is never treated as safe for someone who must avoid allergens.
+	if len(r.Allergens) > 0 && f.AllergenStatus == "incomplete" {
+		return fmt.Sprintf("%s has incomplete allergen information", f.Name)
+	}
+	if text, reason, ok := r.TermMatch(f); ok {
+		return fmt.Sprintf("%s contains %q (your %s)", f.Name, text, reason)
+	}
+	return ""
+}
+
+// TermMatch finds the first free-text allergy, intolerance, exclusion or halal term in a food's names or ingredients.
+func (r Restrictions) TermMatch(f db.Food) (text, reason string, ok bool) {
 	if len(r.Terms) == 0 {
-		return ""
+		return "", "", false
 	}
 	haystack := " " + normalise(strings.Join(append(append([]string{f.Name, f.Slug}, f.LocalNames...), f.Ingredients...), " | ")) + " "
 	for _, t := range r.Terms {
 		for _, v := range variants(t.Text) {
 			if strings.Contains(haystack, " "+v+" ") || strings.Contains(haystack, " "+v+"s ") || strings.Contains(haystack, " "+v+"es ") {
-				return fmt.Sprintf("%s contains %q (your %s)", f.Name, t.Text, t.Reason)
+				return t.Text, t.Reason, true
 			}
 		}
 	}
-	return ""
+	return "", "", false
 }
 
 // Allowed reports whether a food can be offered: no hard violation and not disliked.

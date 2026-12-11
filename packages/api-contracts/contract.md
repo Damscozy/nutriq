@@ -56,7 +56,8 @@ type AllergenCode = "peanut" | "tree_nut" | "milk" | "egg" | "fish" | "shellfish
 type AllergyStatus = "unknown" | "none_known" | "has_allergies";   // unknown = never answered; empty list ≠ allergy-free
 type MealSlot = "breakfast" | "morning_snack" | "lunch" | "afternoon_snack" | "dinner" | "custom";
 type BudgetPeriod = "daily" | "weekly" | "monthly";
-type VerificationStatus = "verified" | "unverified" | "pending_review";
+type VerificationStatus = "verified" | "estimated" | "unverified" | "rejected";          // per value
+type FoodVerificationStatus = VerificationStatus | "incomplete";                        // per food (core nutrition missing)
 
 interface User { id: string; email: string; email_verified: boolean; email_verified_at: string | null; full_name: string;
   first_name: string /*derived*/; status: "active" | "suspended" | "deactivated"; has_password: boolean;
@@ -102,7 +103,8 @@ interface NutritionTargets extends Macros {
 
 interface Food {                                                 // list/summary shape; full TS in src/index.ts
   id: string; slug: string; name: string; local_names: string[];  // alternative names incl. Nigerian spellings
-  category: string; category_name: string; food_type: "ingredient" | "prepared_meal";
+  category: string; category_name: string; root_category: string;
+  food_type: "ingredient" | "prepared_food" | "recipe" | "beverage"; region: string | null;
   cuisine: string | null; country_code: string | null; preparation_method: string | null;
   image_url: string | null; description: string; ingredients: string[];
   serving_size_g: number; serving_description: string;           // the food's default serving record
@@ -111,11 +113,17 @@ interface Food {                                                 // list/summary
   per_serving: Macros | null;                                    // derived server-side
   diet_tags: DietType[];                                         // diets it is compatible with
   allergens: string[];                                           // catalogue vocabulary (see below)
+  allergen_status: "complete" | "derived" | "incomplete";        // incomplete is never treated as safe
+  eligibility?: Eligibility; is_favourite?: boolean;             // only for an authenticated caller (for_me=true / detail)
   price_estimate: { amount: number; currency: string; per_g: number } | null;
   source: { name: string; reference: string | null; verification_status: VerificationStatus };
   status: "active" | "archived";
 }
-interface FoodCategory { slug: string; name: string; parent: string | null; count: number; }  // count includes subcategories
+interface FoodCategory { slug: string; name: string; parent: string | null; sort_order: number; description: string;
+  image_url: string | null; is_active: boolean; count: number; }                 // count includes subcategories
+interface FoodCategoryDetail extends FoodCategory { path: {slug: string; name: string}[]; subcategories: FoodCategory[]; }
+interface Eligibility { status: "eligible" | "excluded" | "requires_review" | "insufficient_data";
+  reasons: { code: string; message: string; effect: "exclude" | "review" | "insufficient" | "info" }[]; }   // message names the ingredient
 // FoodDetail, NutrientValue, FoodServing, DataSource, FoodServings, CalculationItem, CalculationResult,
 // RecipeCalculationInput/Result: see src/index.ts and openapi.yaml.
 
@@ -205,18 +213,32 @@ Nine steps: 1 personal, 2 measurements (optional), 3 goals, 4 activity, 5 food p
 Nutrient values are stored per 100 g (or 100 ml) in `food_nutrients`, one row per nutrient with source, basis
 (`measured | label | calculated | estimated`), verification status and review date. Tracked nutrients: energy_kcal,
 protein, carbohydrate, fat, saturated_fat, fibre, sugars, sodium, potassium, calcium, iron, vitamin_a (µg RAE),
-vitamin_c, vitamin_d (µg). A missing value is absent, never zero. An `estimated` value can never be `verified`.
-Allergen vocabulary: peanut, tree_nut, milk, egg, fish, shellfish, soy, wheat_gluten, sesame.
+vitamin_c, vitamin_d (µg), monounsaturated_fat, polyunsaturated_fat, magnesium, zinc, phosphorus, vitamin_e (mg),
+vitamin_b12 (µg), folate (µg DFE). A missing value is absent, never zero. An `estimated` value can never be `verified`.
+Value statuses: verified | estimated | unverified | rejected (rejected values are ignored by the engine). A food is
+`incomplete` when energy or a macro is missing. Categories are a tree (`food_categories.parent_slug`) that admins
+extend through the API, e.g. rice_grains › white_rice | brown_rice | ofada_rice | jollof_rice | fried_rice and
+fish_seafood › freshwater_fish | saltwater_fish | shellfish | smoked_fish | dried_fish.
+Allergen vocabulary: peanut, tree_nut, milk, egg, fish, shellfish, soy, wheat_gluten, sesame. Each food carries
+`allergen_status`: `complete` (reviewed), `derived` (from ingredients) or `incomplete` (imports default to this).
 
-- `GET /foods?q=&category=&food_type=&cuisine=&ingredient=&diet=&country=&verification=&exclude_allergens=egg,peanut&ids=&has_nutrition=true&sort=&limit=20&cursor=`
-  → paginated `Food[]` with `total`. `sort`: name | relevance | popular | energy_asc | energy_desc | protein_desc
-  (default relevance with q, otherwise name). Category includes its subcategories. q is a full-text prefix match over
+- `GET /foods?q=&category=&food_type=&cuisine=&ingredient=&diet=&attribute=&preparation_method=&min_protein=&max_kcal=&country=&verification=&exclude_allergens=egg,peanut&ids=&has_nutrition=true&for_me=true&sort=&limit=20&cursor=`
+  → paginated `Food[]` with `total`. `sort`: name | relevance | popular | newest | energy_asc | energy_desc | protein_desc
+  (default relevance with q, otherwise name). `min_protein` (g/100 g) and `max_kcal` (kcal/100 g) only match foods
+  that have the value. `exclude_allergens` also drops foods whose allergen data is incomplete. `for_me=true` (signed
+  in) adds `eligibility` and `is_favourite` to each item; results are computed per request and never cached. Category includes its subcategories. q is a full-text prefix match over
   names, alternative names, cuisine, category and ingredients, plus trigram similarity for spelling variants; tone
   marks are ignored (àmàlà = amala).
 - `GET /foods/search?q=` (q ≥ 2 chars; same filters) → ranked page; the first page is saved to the caller's recent searches.
 - `GET /foods/search/recent` → `{query, searched_at}[]` (10 newest, caller only); `DELETE` clears them → 204.
 - `GET /foods/popular?limit=` → `Food & {users}` by distinct users who accepted/ate it in 90 days (empty without usage).
-- `GET /foods/categories` → `FoodCategory[]`
+- `GET /foods/categories` → `FoodCategory[]` (active only); `GET /foods/categories/{slug}` → `FoodCategoryDetail`.
+- `GET /foods/{id}/eligibility` → `Eligibility` for the caller; `POST /foods/eligibility` `{food_ids}` (1–50) →
+  `{items: (Eligibility & {food_id})[], not_found}`. Precedence: excluded > insufficient_data > requires_review > eligible.
+  Checks allergies at ingredient level (with the "via" ingredient), incomplete allergen data (insufficient, never
+  safe), may-contain (review), diets (vegan/vegetarian/pescatarian), halal, low sodium and excluded ingredients.
+- `GET /users/me/favourites/foods` → paginated `FavouriteFood[]` (newest first, caller only);
+  `POST /users/me/favourites/foods/{foodId}` → 200 `{food_id, is_favourite}` (idempotent, max 200); `DELETE` → 204.
 - `GET /foods/{id}` → `FoodDetail` (nutrients, missing_nutrients, servings, allergen_details, ingredient_details,
   images, sources, verification summary). Archived foods → 404.
 - `GET /foods/{id}/servings` → `{food_id, servings, conversions}`; conversions list every unit the food can be measured
@@ -229,7 +251,9 @@ Calculation (verified users; deterministic Go engine, no AI):
   units (ml, l, cup, tbsp, tsp, fl_oz) need a food-specific record. Count units (piece, slice, serving, bowl, plate, wrap,
   ball, stick, handful, fillet, tin, wedge) need the food's own serving record. No universal cup or piece weight is
   assumed: an unsupported unit → 422 with `details["items[i].unit"]`.
-- `POST /recipes/calculate` `{items, servings, cooked_weight_g?, scale_to_servings?}` → `RecipeCalculationResult`.
+- `POST /nutrition/calculate-recipe` (alias `POST /recipes/calculate`) `{items, servings, cooked_weight_g?, yield_factor?,
+  scale_to_servings?}` → `RecipeCalculationResult` with `finished_weight_g` and `calculation_method`
+  (`raw_weight` | `cooked_weight` | `yield_factor`).
 - Rounding: energy to whole kcal, everything else to 0.1, once, after summing raw values.
 - Warnings (`{code, message, food_id?, nutrient?}`): `NO_NUTRITION_DATA`, `PARTIAL_TOTAL`, `NUTRIENT_UNAVAILABLE`,
   `ESTIMATED_VALUES`, `UNVERIFIED_VALUES`, `ASSUMED_SERVING` (several serving records match a count unit; the
@@ -237,8 +261,17 @@ Calculation (verified users; deterministic Go engine, no AI):
 
 Admin (role `admin` or `nutrition_data_manager`, checked in the database on every request; others → 403 FORBIDDEN).
 Every write is recorded in `food_audit_log`. Grant a role with `go run ./cmd/admin grant-role -email … -role …`.
-- `GET /admin/catalogue/lookups`; `GET|POST /admin/foods`; `GET|PUT /admin/foods/{id}`;
-  `POST /admin/foods/{id}/archive|restore|review`; `GET /admin/foods/{id}/audit`; `GET|POST /admin/food-data-sources`.
+- `GET /admin/catalogue/lookups`; `GET /admin/catalogue/quality` (data-quality issues); `GET|POST /admin/foods`;
+  `GET|PUT|PATCH|DELETE /admin/foods/{id}` (DELETE archives); `POST /admin/foods/{id}/archive|restore|review`;
+  `GET /admin/foods/{id}/audit`; `POST /admin/foods/{id}/nutrients`, `PATCH|DELETE /admin/foods/{id}/nutrients/{code}`;
+  `POST /admin/foods/{id}/servings`; `GET|POST /admin/food-categories`, `PATCH /admin/food-categories/{slug}`
+  (no cycles; cannot deactivate while active foods remain); `GET|POST /admin/food-data-sources` (licence,
+  attribution, access_date).
+- Imports: `POST /admin/foods/import` `{format: "json"|"csv", mode: "create_only"|"upsert", filename?, content}` (source slug is a per-record field) (≤ 5 MB,
+  ≤ 5000 records) → 202 job; the worker processes it in the background. `GET /admin/food-imports[/{id}]` → job with
+  counts and failed records. Imports validate and normalise every record, skip in-file and database duplicates
+  (same slug, or same name + category + preparation + region), never overwrite curated foods, and leave empty
+  nutrient cells missing rather than zero.
   Validation rejects implausible values (energy > 900 kcal/100 g, gram nutrients > 100 g, macros > 101 g,
   saturated fat > fat, sugars > carbohydrate), unknown units/allergens, more than one default serving or primary
   image, and non-https image URLs. Review cannot mark an `estimated` value `verified` (422).

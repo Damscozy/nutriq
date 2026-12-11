@@ -16,6 +16,7 @@ import (
 	"github.com/nutriq/backend/internal/config"
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
+	"github.com/nutriq/backend/internal/eligibility"
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/httpx"
 	"github.com/nutriq/backend/internal/integrations/google"
@@ -65,7 +66,7 @@ func New(d Deps) *App {
 	})
 	profileSvc := profiles.Service{Q: q, Tx: tx}
 	prefSvc := preferences.Service{Q: q, Tx: tx}
-	foodSvc := foods.Service{Q: q, Tx: tx}
+	foodSvc := foods.Service{Q: q, Tx: tx, Eligibility: eligibility.Checker{Q: q}}
 
 	llm := d.LLM
 	if llm == nil && cfg.AIConfigured() {
@@ -122,6 +123,7 @@ func New(d Deps) *App {
 			profiles.Handler{S: profileSvc}.Routes(r)
 			preferences.Handler{S: prefSvc}.Routes(r)
 			foods.Handler{S: foodSvc}.Routes(r)
+			foods.Handler{S: foodSvc}.FavouriteRoutes(r)
 
 			// Everything else requires a verified email.
 			r.Group(func(r chi.Router) {

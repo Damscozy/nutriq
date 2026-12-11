@@ -98,47 +98,67 @@ type Food struct {
 	Status              string
 	HasCoreNutrition    bool
 	NutritionReviewedAt *time.Time
+	Region              *string
+	AllergenStatus      string
+	RootCategory        string
 }
 
 type FoodAllergen struct {
-	FoodID   uuid.UUID
-	Allergen string
-	Presence string
-	Notes    *string
+	FoodID             uuid.UUID
+	Allergen           string
+	Presence           string
+	Notes              *string
+	VerificationStatus string
+	DataSourceID       *uuid.UUID
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }
 
 type FoodAuditLog struct {
 	ID          int64
-	FoodID      uuid.UUID
+	FoodID      *uuid.UUID
 	ActorUserID *uuid.UUID
 	Action      string
 	Changes     json.RawMessage
 	CreatedAt   time.Time
+	Entity      string
+	EntityKey   *string
 }
 
 type FoodCategory struct {
-	Slug       string
-	Name       string
-	ParentSlug *string
-	SortOrder  int32
+	Slug        string
+	Name        string
+	ParentSlug  *string
+	SortOrder   int32
+	Description string
+	ImageUrl    *string
+	IsActive    bool
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 type FoodDataSource struct {
-	ID        uuid.UUID
-	Slug      string
-	Name      string
-	Kind      string
-	Publisher *string
-	Version   *string
-	Url       *string
-	Licence   *string
-	Notes     *string
-	CreatedAt time.Time
+	ID          uuid.UUID
+	Slug        string
+	Name        string
+	Kind        string
+	Publisher   *string
+	Version     *string
+	Url         *string
+	Licence     *string
+	Notes       *string
+	CreatedAt   time.Time
+	Attribution *string
+	AccessDate  *time.Time
 }
 
 type FoodDietaryAttribute struct {
-	FoodID    uuid.UUID
-	Attribute string
+	FoodID             uuid.UUID
+	Attribute          string
+	Value              bool
+	Basis              string
+	VerificationStatus string
+	CreatedAt          time.Time
 }
 
 type FoodImage struct {
@@ -150,6 +170,38 @@ type FoodImage struct {
 	Licence     *string
 	IsPrimary   bool
 	SortOrder   int32
+	ImageType   string
+	Source      *string
+	CreatedAt   time.Time
+}
+
+type FoodImportError struct {
+	ID      int64
+	JobID   uuid.UUID
+	Record  int32
+	Slug    *string
+	Outcome string
+	Field   *string
+	Message string
+}
+
+type FoodImportJob struct {
+	ID         uuid.UUID
+	CreatedBy  *uuid.UUID
+	Format     string
+	Mode       string
+	Filename   *string
+	Status     string
+	Payload    *string
+	Total      int32
+	Created    int32
+	Updated    int32
+	Skipped    int32
+	Failed     int32
+	Error      *string
+	CreatedAt  time.Time
+	StartedAt  *time.Time
+	FinishedAt *time.Time
 }
 
 type FoodIngredient struct {
@@ -160,6 +212,9 @@ type FoodIngredient struct {
 	IngredientFoodID *uuid.UUID
 	GramsPer100g     *float64
 	Notes            *string
+	Quantity         *float64
+	Unit             *string
+	CreatedAt        time.Time
 }
 
 type FoodNutrient struct {
@@ -174,6 +229,7 @@ type FoodNutrient struct {
 	SourceReference    *string
 	ReviewedAt         *time.Time
 	UpdatedAt          time.Time
+	CreatedAt          time.Time
 }
 
 type FoodPreparationMethod struct {
@@ -199,6 +255,22 @@ type FoodServingSize struct {
 	DataSourceID       uuid.UUID
 	SourceReference    *string
 	SortOrder          int32
+	Description        *string
+	VolumeMl           *float64
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type FoodTranslation struct {
+	ID               uuid.UUID
+	FoodID           uuid.UUID
+	LanguageCode     string
+	Region           *string
+	DisplayName      string
+	AlternativeNames []string
+	Notes            *string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }
 
 type HydrationEntry struct {
@@ -275,6 +347,7 @@ type Nutrient struct {
 	SortOrder     int32
 	IsCore        bool
 	FdcNutrientID *int32
+	NutrientGroup string
 }
 
 type OnboardingProgress struct {
@@ -296,7 +369,6 @@ type PasswordResetToken struct {
 
 type Preference struct {
 	UserID              uuid.UUID
-	FavouriteFoodIds    []uuid.UUID
 	DislikedFoodIds     []uuid.UUID
 	ExcludedIngredients []string
 	Intolerances        []string
@@ -427,6 +499,13 @@ type UserDietaryRestriction struct {
 	Restriction string
 	Details     *string
 	CreatedAt   time.Time
+}
+
+type UserFavouriteFood struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	FoodID    uuid.UUID
+	CreatedAt time.Time
 }
 
 type UserFoodPreference struct {

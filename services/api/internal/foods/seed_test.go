@@ -15,11 +15,14 @@ import (
 func staticLookups() Lookups {
 	l := Lookups{Categories: map[string]bool{}, Methods: map[string]bool{}, Nutrients: map[string]nutrition.NutrientDef{}, Sources: map[string]db.FoodDataSource{}}
 	for _, c := range []string{"rice_grains", "tubers", "swallows", "legumes", "fruits", "vegetables", "meat_poultry", "eggs", "fish_seafood", "dairy",
-		"nuts_seeds", "oils_fats", "snacks", "beverages", "soups_stews", "prepared_meals"} {
+		"nuts_seeds", "oils_fats", "snacks", "beverages", "soups_stews", "prepared_meals", "breakfast", "desserts"} {
+		l.Categories[c] = true
+	}
+	for c := range SeedCategoryParents {
 		l.Categories[c] = true
 	}
 	for _, m := range []string{"raw", "boiled", "steamed", "fried", "deep_fried", "grilled", "roasted", "baked", "stewed", "fermented", "pounded",
-		"reconstituted", "brewed", "dried", "canned"} {
+		"reconstituted", "brewed", "dried", "canned", "smoked"} {
 		l.Methods[m] = true
 	}
 	for _, d := range nutrition.DefaultNutrients {
@@ -27,6 +30,7 @@ func staticLookups() Lookups {
 	}
 	l.Sources[SourceFDC] = db.FoodDataSource{Slug: SourceFDC}
 	l.Sources[SourceEstimate] = db.FoodDataSource{Slug: SourceEstimate}
+	l.Sources[SourceCalculation] = db.FoodDataSource{Slug: SourceCalculation}
 	return l
 }
 
@@ -44,6 +48,9 @@ func TestSeedCatalogueIsValidAndSourced(t *testing.T) {
 		}
 		slugs[in.Slug] = true
 		perCategory[in.Category]++
+		if root := RootOf(in.Category); root != in.Category {
+			perCategory[root]++
+		}
 		if err := in.Validate(l); err != nil {
 			t.Errorf("%s: %v %v", in.Slug, err, detailsOf(err))
 		}
@@ -90,7 +97,7 @@ func TestSeedCatalogueIsValidAndSourced(t *testing.T) {
 		}
 	}
 	for c := range l.Categories {
-		if c != "swallows" && perCategory[c] == 0 {
+		if perCategory[c] == 0 {
 			t.Errorf("category %s has no foods", c)
 		}
 	}

@@ -275,7 +275,7 @@ func (s Service) Substitutes(ctx context.Context, userID, mealID, itemID uuid.UU
 		om := nutrition.ForGrams(foods.Per100Macros(orig), sc.item.Grams)
 		// Closest overall macro profile first; same category and favourites get a small bonus.
 		score := math.Abs(sub.Delta.Calories)/math.Max(om.Calories, 1) + math.Abs(sub.Delta.ProteinG)/math.Max(om.ProteinG, 5)
-		if f.Category == orig.Category {
+		if f.RootCategory == orig.RootCategory {
 			score -= 0.3
 		}
 		if sc.uc.R.Favourites[f.ID] {

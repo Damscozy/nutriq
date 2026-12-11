@@ -7,7 +7,7 @@
    "Boiled rice",
    "White rice"
   ],
-  "category": "rice_grains",
+  "category": "white_rice",
   "food_type": "ingredient",
   "cuisine": "Nigerian",
   "country_code": "NG",
@@ -43,8 +43,8 @@
    "Jellof rice",
    "Jolof rice"
   ],
-  "category": "rice_grains",
-  "food_type": "prepared_meal",
+  "category": "jollof_rice",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "stewed",
@@ -107,8 +107,8 @@
    "Ofada",
    "Abakaliki rice"
   ],
-  "category": "rice_grains",
-  "food_type": "prepared_meal",
+  "category": "ofada_rice",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "boiled",
@@ -141,8 +141,8 @@
   "alt_names": [
    "Fried rice"
   ],
-  "category": "rice_grains",
-  "food_type": "prepared_meal",
+  "category": "fried_rice",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "fried",
@@ -186,7 +186,7 @@
    }
   ],
   "allergens": [],
-  "animal": "none",
+  "animal": "meat",
   "meal_roles": [
    "base"
   ],
@@ -283,7 +283,7 @@
    "Yam pottage"
   ],
   "category": "prepared_meals",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "stewed",
@@ -328,8 +328,14 @@
     "default": true
    }
   ],
-  "allergens": [],
-  "animal": "none",
+  "allergens": [
+   {
+    "allergen": "shellfish",
+    "presence": "may_contain",
+    "notes": "Crayfish is often added."
+   }
+  ],
+  "animal": "fish",
   "meal_roles": [
    "base"
   ],
@@ -387,7 +393,7 @@
    "Fried ripe plantain"
   ],
   "category": "tubers",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "fried",
@@ -569,7 +575,7 @@
    "Oats"
   ],
   "category": "rice_grains",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "boiled",
@@ -610,7 +616,7 @@
    "Pap"
   ],
   "category": "rice_grains",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "fermented",
@@ -703,7 +709,7 @@
    "Eba garri"
   ],
   "category": "swallows",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "reconstituted",
@@ -752,7 +758,7 @@
    "Poundo"
   ],
   "category": "swallows",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "pounded",
@@ -802,7 +808,7 @@
    "Àmàlà"
   ],
   "category": "swallows",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "reconstituted",
@@ -889,7 +895,7 @@
    "Beans and plantain porridge"
   ],
   "category": "prepared_meals",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "stewed",
@@ -934,8 +940,14 @@
     "default": true
    }
   ],
-  "allergens": [],
-  "animal": "none",
+  "allergens": [
+   {
+    "allergen": "shellfish",
+    "presence": "may_contain",
+    "notes": "Crayfish is often added."
+   }
+  ],
+  "animal": "fish",
   "meal_roles": [
    "protein",
    "base"
@@ -954,7 +966,7 @@
    "Alele"
   ],
   "category": "legumes",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "steamed",
@@ -1024,7 +1036,7 @@
    "Accara"
   ],
   "category": "legumes",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "deep_fried",
@@ -1194,7 +1206,7 @@
    "Melon soup"
   ],
   "category": "soups_stews",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "stewed",
@@ -1267,7 +1279,7 @@
    "Vegetable soup"
   ],
   "category": "soups_stews",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "stewed",
@@ -1333,7 +1345,7 @@
    "Okra soup"
   ],
   "category": "soups_stews",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "stewed",
@@ -1399,7 +1411,7 @@
    "Fish pepper soup"
   ],
   "category": "soups_stews",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "boiled",
@@ -1461,7 +1473,7 @@
    "Red stew"
   ],
   "category": "soups_stews",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "stewed",
@@ -1522,7 +1534,7 @@
    "Obe adie"
   ],
   "category": "soups_stews",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "stewed",
@@ -1608,7 +1620,7 @@
    "Beef suya"
   ],
   "category": "meat_poultry",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "grilled",
@@ -1665,7 +1677,7 @@
    "Eja yiyan",
    "Roasted fish"
   ],
-  "category": "fish_seafood",
+  "category": "freshwater_fish",
   "food_type": "ingredient",
   "cuisine": "Nigerian",
   "country_code": "NG",
@@ -1709,7 +1721,7 @@
    "Titus fish",
    "Grilled fish"
   ],
-  "category": "fish_seafood",
+  "category": "saltwater_fish",
   "food_type": "ingredient",
   "cuisine": "Nigerian",
   "country_code": "NG",
@@ -1749,7 +1761,7 @@
   "slug": "sardines-canned",
   "name": "Sardines (canned in oil, drained)",
   "alt_names": [],
-  "category": "fish_seafood",
+  "category": "saltwater_fish",
   "food_type": "ingredient",
   "cuisine": "Nigerian",
   "country_code": "NG",
@@ -2381,7 +2393,7 @@
    "Puff-puff"
   ],
   "category": "snacks",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "deep_fried",
@@ -2516,7 +2528,7 @@
    "Roast plantain"
   ],
   "category": "tubers",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": null,
   "country_code": null,
   "preparation_method": "roasted",
@@ -2568,7 +2580,7 @@
    "Uncooked rice",
    "Parboiled rice (approx.)"
   ],
-  "category": "rice_grains",
+  "category": "white_rice",
   "food_type": "ingredient",
   "cuisine": null,
   "country_code": null,
@@ -2903,7 +2915,7 @@
    "Point and kill",
    "Catfish"
   ],
-  "category": "fish_seafood",
+  "category": "freshwater_fish",
   "food_type": "ingredient",
   "cuisine": null,
   "country_code": null,
@@ -2962,7 +2974,7 @@
    "Pure water"
   ],
   "category": "beverages",
-  "food_type": "ingredient",
+  "food_type": "beverage",
   "cuisine": null,
   "country_code": null,
   "preparation_method": null,
@@ -2986,7 +2998,7 @@
    "Lipton (plain)"
   ],
   "category": "beverages",
-  "food_type": "ingredient",
+  "food_type": "beverage",
   "cuisine": null,
   "country_code": null,
   "preparation_method": "brewed",
@@ -3009,7 +3021,7 @@
    "Coffee"
   ],
   "category": "beverages",
-  "food_type": "ingredient",
+  "food_type": "beverage",
   "cuisine": null,
   "country_code": null,
   "preparation_method": "brewed",
@@ -3032,7 +3044,7 @@
    "Orange juice"
   ],
   "category": "beverages",
-  "food_type": "ingredient",
+  "food_type": "beverage",
   "cuisine": null,
   "country_code": null,
   "preparation_method": "raw",
@@ -3092,7 +3104,7 @@
    "Foofoo"
   ],
   "category": "swallows",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "fermented",
@@ -3131,7 +3143,7 @@
    "Ogbolo"
   ],
   "category": "soups_stews",
-  "food_type": "prepared_meal",
+  "food_type": "prepared_food",
   "cuisine": "Nigerian",
   "country_code": "NG",
   "preparation_method": "stewed",
@@ -3179,6 +3191,838 @@
    }
   ],
   "animal": "fish",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "brown-rice-boiled",
+  "name": "Brown rice (boiled)",
+  "alt_names": [
+   "brown rice"
+  ],
+  "category": "brown_rice",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "boiled",
+  "description": "Long-grain brown rice, boiled.",
+  "ingredients": [
+   {
+    "name": "brown rice"
+   },
+   {
+    "name": "water"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 20037,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "beef-stew-meat-cooked",
+  "name": "Beef, stewing cuts (cooked)",
+  "alt_names": [
+   "stew beef",
+   "beef"
+  ],
+  "category": "meat_poultry",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "stewed",
+  "description": "Beef chuck cuts cooked slowly in liquid (braised), lean and fat.",
+  "ingredients": [
+   {
+    "name": "beef"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 23090,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "meat",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "turkey-roasted",
+  "name": "Turkey, light meat with skin (roasted)",
+  "alt_names": [
+   "turkey"
+  ],
+  "category": "meat_poultry",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "roasted",
+  "description": "Roasted turkey light meat with the skin.",
+  "ingredients": [
+   {
+    "name": "turkey"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 5182,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "poultry",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "vegetable-oil",
+  "name": "Vegetable oil (soybean)",
+  "alt_names": [
+   "vegetable oil",
+   "soybean oil",
+   "soya oil"
+  ],
+  "category": "oils_fats",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": null,
+  "description": "Refined soybean oil, the oil most often sold as \"vegetable oil\".",
+  "ingredients": [
+   {
+    "name": "soybean oil"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 4044,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "soy",
+    "presence": "may_contain",
+    "notes": "Usually soybean oil. Highly refined oil has almost no soy protein, but less refined oil can contain some."
+   }
+  ],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "ugu-leaves",
+  "name": "Ugu leaves (fluted pumpkin leaves)",
+  "alt_names": [
+   "ugu",
+   "fluted pumpkin leaves",
+   "telfairia"
+  ],
+  "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
+  "country_code": "NG",
+  "preparation_method": "raw",
+  "description": "Leaves of the fluted pumpkin (Telfairia occidentalis). USDA pumpkin leaves come from a different plant (Cucurbita), so their values are not used here; nutrition is pending a reliable source.",
+  "ingredients": [
+   {
+    "name": "fluted pumpkin leaves"
+   }
+  ],
+  "nutrition": null,
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "stockfish",
+  "name": "Stockfish (dried cod)",
+  "alt_names": [
+   "okporoko",
+   "panla"
+  ],
+  "category": "dried_fish",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
+  "country_code": "NG",
+  "preparation_method": "dried",
+  "description": "Unsalted air-dried cod, soaked and cooked in soups. USDA dried cod is salted, so its values are not used; nutrition is pending a reliable source.",
+  "ingredients": [
+   {
+    "name": "dried cod"
+   }
+  ],
+  "nutrition": null,
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   }
+  ],
+  "animal": "fish",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "smoked-herring",
+  "name": "Smoked herring (kippered)",
+  "alt_names": [
+   "kippers",
+   "kippered herring"
+  ],
+  "category": "smoked_fish",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "smoked",
+  "description": "Atlantic herring, split and cold-smoked.",
+  "ingredients": [
+   {
+    "name": "herring"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 15042,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   }
+  ],
+  "animal": "fish",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "salmon-cooked",
+  "name": "Salmon (Atlantic, farmed, cooked)",
+  "alt_names": [
+   "salmon"
+  ],
+  "category": "saltwater_fish",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "grilled",
+  "description": "Farmed Atlantic salmon cooked with dry heat.",
+  "ingredients": [
+   {
+    "name": "salmon"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 15237,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   }
+  ],
+  "animal": "fish",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "shrimp-cooked",
+  "name": "Shrimp (boiled)",
+  "alt_names": [
+   "prawns",
+   "shrimps"
+  ],
+  "category": "shellfish",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "boiled",
+  "description": "Mixed species shrimp cooked in water.",
+  "ingredients": [
+   {
+    "name": "shrimp"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 15151,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "shellfish",
+    "presence": "contains"
+   }
+  ],
+  "animal": "fish",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "couscous-cooked",
+  "name": "Couscous (cooked)",
+  "alt_names": [
+   "couscous"
+  ],
+  "category": "rice_grains",
+  "food_type": "ingredient",
+  "cuisine": "North African",
+  "country_code": null,
+  "preparation_method": "steamed",
+  "description": "Steamed wheat semolina granules.",
+  "ingredients": [
+   {
+    "name": "wheat semolina"
+   },
+   {
+    "name": "water"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 20029,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "wheat_gluten",
+    "presence": "contains"
+   }
+  ],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "lettuce-romaine-raw",
+  "name": "Lettuce, romaine (raw)",
+  "alt_names": [
+   "cos lettuce",
+   "lettuce"
+  ],
+  "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "Raw romaine (cos) lettuce leaves.",
+  "ingredients": [
+   {
+    "name": "romaine lettuce"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 11251,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "pizza-cheese",
+  "name": "Cheese pizza",
+  "alt_names": [
+   "pizza"
+  ],
+  "category": "prepared_meals",
+  "food_type": "prepared_food",
+  "cuisine": "Italian",
+  "country_code": null,
+  "preparation_method": "baked",
+  "description": "Cheese pizza on a regular crust (frozen, baked). Toppings and crusts vary.",
+  "ingredients": [
+   {
+    "name": "wheat flour crust"
+   },
+   {
+    "name": "tomato sauce"
+   },
+   {
+    "name": "mozzarella cheese"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 21224,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "wheat_gluten",
+    "presence": "contains"
+   },
+   {
+    "allergen": "milk",
+    "presence": "contains"
+   }
+  ],
+  "animal": "dairy_egg",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "pancakes-plain",
+  "name": "Pancakes (plain)",
+  "alt_names": [
+   "pancake",
+   "flapjacks"
+  ],
+  "category": "breakfast",
+  "food_type": "prepared_food",
+  "cuisine": "International",
+  "country_code": null,
+  "preparation_method": "fried",
+  "description": "Plain pancakes made from flour, milk and egg.",
+  "ingredients": [
+   {
+    "name": "wheat flour"
+   },
+   {
+    "name": "milk"
+   },
+   {
+    "name": "egg"
+   },
+   {
+    "name": "butter"
+   },
+   {
+    "name": "sugar"
+   },
+   {
+    "name": "baking powder"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 18293,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "wheat_gluten",
+    "presence": "contains"
+   },
+   {
+    "allergen": "milk",
+    "presence": "contains"
+   },
+   {
+    "allergen": "egg",
+    "presence": "contains"
+   }
+  ],
+  "animal": "dairy_egg",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "croissant-butter",
+  "name": "Butter croissant",
+  "alt_names": [
+   "croissant"
+  ],
+  "category": "breakfast",
+  "food_type": "prepared_food",
+  "cuisine": "French",
+  "country_code": null,
+  "preparation_method": "baked",
+  "description": "Flaky laminated pastry made with butter; a continental breakfast staple.",
+  "ingredients": [
+   {
+    "name": "wheat flour"
+   },
+   {
+    "name": "butter"
+   },
+   {
+    "name": "milk"
+   },
+   {
+    "name": "egg"
+   },
+   {
+    "name": "yeast"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 18239,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "wheat_gluten",
+    "presence": "contains"
+   },
+   {
+    "allergen": "milk",
+    "presence": "contains"
+   },
+   {
+    "allergen": "egg",
+    "presence": "contains"
+   }
+  ],
+  "animal": "dairy_egg",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "vanilla-ice-cream",
+  "name": "Vanilla ice cream",
+  "alt_names": [
+   "ice cream"
+  ],
+  "category": "desserts",
+  "food_type": "prepared_food",
+  "cuisine": "International",
+  "country_code": null,
+  "preparation_method": null,
+  "description": "Regular vanilla ice cream.",
+  "ingredients": [
+   {
+    "name": "milk"
+   },
+   {
+    "name": "cream"
+   },
+   {
+    "name": "sugar"
+   },
+   {
+    "name": "vanilla"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 19095,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "milk",
+    "presence": "contains"
+   },
+   {
+    "allergen": "egg",
+    "presence": "may_contain"
+   }
+  ],
+  "animal": "dairy_egg",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "hummus",
+  "name": "Hummus",
+  "alt_names": [
+   "houmous",
+   "humus"
+  ],
+  "category": "prepared_meals",
+  "food_type": "prepared_food",
+  "cuisine": "Mediterranean",
+  "country_code": null,
+  "preparation_method": null,
+  "description": "Chickpea and sesame (tahini) dip, commercial.",
+  "ingredients": [
+   {
+    "name": "chickpeas"
+   },
+   {
+    "name": "tahini (sesame paste)"
+   },
+   {
+    "name": "olive oil"
+   },
+   {
+    "name": "lemon juice"
+   },
+   {
+    "name": "garlic"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 16158,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "sesame",
+    "presence": "contains"
+   }
+  ],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "chinese-fried-rice",
+  "name": "Chinese-style vegetable fried rice",
+  "alt_names": [
+   "egg fried rice",
+   "vegetable fried rice"
+  ],
+  "category": "fried_rice",
+  "food_type": "prepared_food",
+  "cuisine": "Chinese",
+  "country_code": null,
+  "preparation_method": "fried",
+  "description": "Restaurant fried rice without meat: rice stir-fried with egg, vegetables and soy sauce.",
+  "ingredients": [
+   {
+    "name": "rice"
+   },
+   {
+    "name": "egg"
+   },
+   {
+    "name": "vegetables"
+   },
+   {
+    "name": "soy sauce"
+   },
+   {
+    "name": "vegetable oil"
+   }
+  ],
+  "nutrition": {
+   "fdc_ndb": 36602,
+   "match": "exact",
+   "note": ""
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "egg",
+    "presence": "contains"
+   },
+   {
+    "allergen": "soy",
+    "presence": "contains"
+   },
+   {
+    "allergen": "wheat_gluten",
+    "presence": "may_contain"
+   }
+  ],
+  "animal": "dairy_egg",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "salmon-nigiri",
+  "name": "Salmon nigiri (sushi)",
+  "alt_names": [
+   "sushi",
+   "nigiri"
+  ],
+  "category": "prepared_meals",
+  "food_type": "prepared_food",
+  "cuisine": "Japanese",
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "Hand-pressed vinegared rice topped with raw salmon. Nutrition is pending a reliable source.",
+  "ingredients": [
+   {
+    "name": "sushi rice"
+   },
+   {
+    "name": "raw salmon"
+   },
+   {
+    "name": "rice vinegar"
+   }
+  ],
+  "nutrition": null,
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   }
+  ],
+  "animal": "fish",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "green-salad",
+  "name": "Green salad (lettuce, tomato, cucumber)",
+  "alt_names": [
+   "garden salad",
+   "salad"
+  ],
+  "category": "prepared_meals",
+  "food_type": "recipe",
+  "cuisine": "International",
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "A simple undressed salad. Values are calculated from the listed ingredient quantities.",
+  "ingredients": [],
+  "nutrition": {
+   "recipe": [
+    {
+     "food_slug": "lettuce-romaine-raw",
+     "grams": 100
+    },
+    {
+     "food_slug": "tomatoes-raw",
+     "grams": 80
+    },
+    {
+     "food_slug": "cucumber-raw",
+     "grams": 60
+    },
+    {
+     "food_slug": "onion-raw",
+     "grams": 10
+    }
+   ],
+   "yield_factor": 1.0,
+   "note": "Raw dish: no cooking loss."
+  },
+  "servings": [
+   {
+    "label": "1 serving bowl",
+    "quantity": 1,
+    "unit": "bowl",
+    "grams": 250,
+    "default": true
+   }
+  ],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "egg-sandwich",
+  "name": "Egg sandwich (white bread)",
+  "alt_names": [
+   "egg bread"
+  ],
+  "category": "prepared_meals",
+  "food_type": "recipe",
+  "cuisine": "International",
+  "country_code": null,
+  "preparation_method": null,
+  "description": "Sliced boiled egg and tomato between two slices of white bread. Values are calculated from the listed ingredient quantities.",
+  "ingredients": [],
+  "nutrition": {
+   "recipe": [
+    {
+     "food_slug": "white-bread",
+     "grams": 60
+    },
+    {
+     "food_slug": "egg-boiled",
+     "grams": 50
+    },
+    {
+     "food_slug": "tomatoes-raw",
+     "grams": 20
+    }
+   ],
+   "yield_factor": 1.0,
+   "note": "Assembled without cooking."
+  },
+  "servings": [
+   {
+    "label": "1 sandwich",
+    "quantity": 1,
+    "unit": "piece",
+    "grams": 130,
+    "default": true
+   }
+  ],
+  "allergens": [
+   {
+    "allergen": "wheat_gluten",
+    "presence": "contains"
+   },
+   {
+    "allergen": "egg",
+    "presence": "contains"
+   }
+  ],
+  "animal": "dairy_egg",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "banana-smoothie",
+  "name": "Banana and milk smoothie",
+  "alt_names": [
+   "banana smoothie",
+   "smoothie"
+  ],
+  "category": "beverages",
+  "food_type": "recipe",
+  "cuisine": "International",
+  "country_code": null,
+  "preparation_method": null,
+  "description": "Ripe banana blended with whole milk. Values are calculated from the listed ingredient quantities.",
+  "ingredients": [],
+  "nutrition": {
+   "recipe": [
+    {
+     "food_slug": "banana",
+     "grams": 120
+    },
+    {
+     "food_slug": "milk-whole",
+     "grams": 200
+    }
+   ],
+   "yield_factor": 1.0,
+   "note": "Blended: no cooking loss."
+  },
+  "servings": [
+   {
+    "label": "1 glass",
+    "quantity": 1,
+    "unit": "serving",
+    "grams": 320,
+    "default": true
+   }
+  ],
+  "allergens": [
+   {
+    "allergen": "milk",
+    "presence": "contains"
+   }
+  ],
+  "animal": "dairy_egg",
   "meal_roles": [],
   "price_ngn_per_100g": null
  }

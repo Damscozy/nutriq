@@ -182,8 +182,13 @@ func TestAssistantChatToolsAndPlanProposal(t *testing.T) {
 	if got := events(evs); !slices.Equal(got, []string{"user_message", "tool", "tool", "delta", "done"}) {
 		t.Fatalf("events: %v", got)
 	}
-	if foods := list(searchResult["foods"]); len(foods) != 0 {
-		t.Fatalf("excluded ingredient (beans) leaked into search: %v", foods)
+	// Whole-word matching: "beans" excludes bean dishes but not soybean oil.
+	for _, f := range list(searchResult["foods"]) {
+		for _, w := range strings.FieldsFunc(strings.ToLower(f.(map[string]any)["name"].(string)), func(r rune) bool { return r < 'a' || r > 'z' }) {
+			if w == "bean" || w == "beans" {
+				t.Fatalf("excluded ingredient (beans) leaked into search: %v", f)
+			}
+		}
 	}
 	sys := llm.calls[0].Messages[0]
 	if sys.Role != "system" || !strings.Contains(sys.Content, "Tunde") || strings.Contains(sys.Content, "chat@example.com") || len(llm.calls[0].Tools) != 10 {

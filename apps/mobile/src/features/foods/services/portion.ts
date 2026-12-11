@@ -1,4 +1,4 @@
-import type { FoodDetail, FoodServing, NutrientValue, UnitConversion } from '@/types/api';
+import type { FoodDetail, FoodServing, FoodType, NutrientValue, UnitConversion } from '@/types/api';
 
 /**
  * Portion arithmetic for the food detail screen. It mirrors the backend engine (services/api/internal/nutrition)
@@ -112,10 +112,24 @@ export function allergenLabel(code: string): string {
   return labels[code] ?? code.replace(/_/g, ' ');
 }
 
-export function verificationLabel(v: FoodDetail['verification']): { label: string; tone: 'success' | 'warning' | 'neutral' } {
-  if (v.status === 'none') return { label: 'No nutrition data yet', tone: 'neutral' };
-  if (v.basis === 'estimated') return { label: 'Estimated', tone: 'warning' };
-  if (v.status === 'verified') return { label: 'Verified source', tone: 'success' };
-  if (v.status === 'pending_review') return { label: 'Awaiting review', tone: 'warning' };
-  return { label: 'Unverified', tone: 'warning' };
+export function verificationLabel(v: Pick<FoodDetail['verification'], 'status' | 'basis'>): { label: string; tone: 'success' | 'warning' | 'neutral' } {
+  switch (v.status) {
+    case 'incomplete':
+      return { label: 'Nutrition data incomplete', tone: 'neutral' };
+    case 'rejected':
+      return { label: 'Values rejected in review', tone: 'neutral' };
+    case 'estimated':
+      return { label: 'Estimated', tone: 'warning' };
+    case 'verified':
+      return { label: 'Verified source', tone: 'success' };
+    default:
+      return { label: 'Unverified', tone: 'warning' };
+  }
 }
+
+export const FOOD_TYPE_LABELS: Record<FoodType, string> = {
+  ingredient: 'Ingredient',
+  prepared_food: 'Dish',
+  recipe: 'Recipe',
+  beverage: 'Drink',
+};
