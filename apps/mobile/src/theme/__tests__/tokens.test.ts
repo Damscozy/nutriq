@@ -16,11 +16,11 @@ function contrast(a: string, b: string): number {
 describe('design tokens', () => {
   it('uses the brand palette exactly', () => {
     expect(lightColors).toMatchObject({
-      primary: '#176B53', secondary: '#DFF3E9', accent: '#B9D98B', background: '#F8FAF7', surface: '#FFFFFF',
-      text: '#18251F', textSecondary: '#77847C', border: '#E7ECE8',
+      primary: '#245A52', secondary: '#EAF3FB', accent: '#F29D0B', background: '#F6F7F8', surface: '#FFFFFF',
+      text: '#121A18', textSecondary: '#5F6B68', border: '#E3E8E7',
     });
     expect(darkColors).toMatchObject({
-      primary: '#4BB58B', background: '#101A16', surface: '#19251F', text: '#F3F7F3', textSecondary: '#A0ADA5', border: '#2A3931',
+      primary: '#6FB8AC', background: '#0F1816', surface: '#18231F', text: '#F2F6F5', textSecondary: '#A0AEAA', border: '#2A3934',
     });
   });
 

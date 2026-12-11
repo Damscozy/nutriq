@@ -3,16 +3,22 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProgressRing } from '@/components/charts/ProgressRing';
-import { Button, Card, CardSkeleton, EmptyState, ErrorState, OfflineBanner, ProgressBar, Text } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { HeaderGlow, Orb } from '@/components/ui/Decor';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
+import { Text } from '@/components/ui/Text';
 import { GOALS, labelFor } from '@/constants/labels';
-import { MealCard, Pill } from '@/features/plans/components';
+import { MealCard, Pill, StatTiles } from '@/features/plans/components';
 import { WelcomeCard } from '@/features/home/WelcomeCard';
 import { WaterCard } from '@/features/hydration/WaterCard';
 import { useDashboard, useMealAction } from '@/features/plans/hooks';
 import { consumedFrom, hhmm, nextMeal } from '@/features/plans/model';
 import { useOutboxStore } from '@/services/outbox/outbox';
 import { useSessionStore } from '@/stores/session-store';
-import { useTheme } from '@/theme';
+import { onboardingDecor, useTheme } from '@/theme';
 import { formatKcal, greetingFor, todayISO } from '@/utils/format';
 
 function MacroRow({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
@@ -31,7 +37,7 @@ function MacroRow({ label, value, target, color }: { label: string; value: numbe
 }
 
 export default function Home() {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, radii } = useTheme();
   const user = useSessionStore((s) => s.user);
   const date = todayISO();
   const dash = useDashboard(date);
@@ -50,32 +56,40 @@ export default function Home() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <HeaderGlow variant="soft" height={340} />
       <OfflineBanner />
       <ScrollView
         contentContainerStyle={{ padding: spacing.xl, gap: spacing.lg }}
         refreshControl={<RefreshControl refreshing={dash.isRefetching} onRefresh={() => void dash.refetch()} />}>
-        <View style={{ gap: spacing.xxs }}>
-          <Text variant="caption" tone="secondary">
-            {longDate}
-          </Text>
-          <Text variant="h1" accessibilityRole="header">
-            {greetingFor()}, {d?.first_name ?? user?.first_name}
-          </Text>
-          {d?.goal ? (
-            <Text tone="primary" variant="label">
-              Goal: {labelFor(GOALS, d.goal)}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <Text variant="caption" tone="secondary">
+              {longDate}
             </Text>
-          ) : null}
+            <Text variant="h1" accessibilityRole="header">
+              {greetingFor()}, {d?.first_name ?? user?.first_name}
+            </Text>
+            {d?.goal ? <Pill label={`Goal: ${labelFor(GOALS, d.goal)}`} tone="success" /> : null}
+          </View>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ width: 48, height: 48, borderRadius: radii.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+            <Text variant="h2" style={{ color: colors.onPrimary }}>
+              {(d?.first_name ?? user?.first_name ?? '?').slice(0, 1).toUpperCase()}
+            </Text>
+          </View>
         </View>
 
         <WelcomeCard firstName={user?.first_name} />
 
-        <Card onPress={() => router.push('/foods')} accessibilityLabel="Explore foods: search the food catalogue and check nutrition">
-          <Text variant="bodyStrong">Explore foods</Text>
-          <Text variant="caption" tone="secondary">
-            Search Nigerian and international foods, compare portions and see where the numbers come from.
-          </Text>
-        </Card>
+        <StatTiles
+          tiles={[
+            { icon: '🔎', label: 'Foods', color: colors.primary, onPress: () => router.push('/foods'), hint: 'Search the food catalogue and check nutrition' },
+            { icon: '💧', label: 'Water', color: colors.water, onPress: () => router.push('/hydration'), hint: 'Log water and see today’s total' },
+            { icon: '✨', label: 'For you', color: onboardingDecor.progress, onPress: () => router.push('/recommendations'), hint: 'Food suggestions that fit your profile' },
+          ]}
+        />
 
         {pending > 0 ? <Pill label={`${pending} change${pending === 1 ? '' : 's'} waiting to sync`} tone="warning" /> : null}
         {rejected.length > 0 ? (
@@ -174,10 +188,15 @@ export default function Home() {
         ) : null}
 
         <Card tone="primary" onPress={() => router.navigate('/assistant')} accessibilityLabel="Ask your nutrition assistant">
-          <Text variant="h2" tone="inverse">
-            Need help deciding what to eat?
-          </Text>
-          <Text tone="inverse">Ask your nutrition assistant →</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <Text variant="h2" tone="inverse">
+                Need help deciding what to eat?
+              </Text>
+              <Text tone="inverse">Ask your nutrition assistant →</Text>
+            </View>
+            <Orb size={56} />
+          </View>
         </Card>
       </ScrollView>
     </SafeAreaView>

@@ -13,7 +13,7 @@ const TABS: { name: string; title: string; icon: TabIconName }[] = [
 ];
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   // Signed-in and onboarded: keep local meal/water reminders in step with the plan and settings.
   useReminderSync();
   return (
@@ -22,7 +22,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, ...shadows.md },
         tabBarLabelStyle: { fontFamily: fontFamilies.medium, fontSize: 11 },
         tabBarAllowFontScaling: false,
       }}>

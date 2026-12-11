@@ -21,7 +21,7 @@ export function TextField({ label, error, hint, secureToggle, secureTextEntry, s
   return (
     <View style={{ gap: spacing.xs }}>
       <Text variant="label">{label}</Text>
-      <View style={[styles.box, { borderColor, borderRadius: radii.md, backgroundColor: colors.surface, paddingHorizontal: spacing.md }]}>
+      <View style={[styles.box, { borderColor, borderRadius: radii.lg, backgroundColor: colors.surface, paddingHorizontal: spacing.md }]}>
         <TextInput
           ref={ref}
           accessibilityLabel={label}

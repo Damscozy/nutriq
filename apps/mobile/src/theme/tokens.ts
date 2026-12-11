@@ -29,53 +29,53 @@ export interface ColorTokens {
 }
 
 export const lightColors: ColorTokens = {
-  primary: '#176B53',
+  primary: '#245A52',
   onPrimary: '#FFFFFF',
-  secondary: '#DFF3E9',
-  onSecondary: '#176B53',
-  accent: '#B9D98B',
-  background: '#F8FAF7',
+  secondary: '#EAF3FB',
+  onSecondary: '#245A52',
+  accent: '#F29D0B',
+  background: '#F6F7F8',
   surface: '#FFFFFF',
-  surfaceMuted: '#F1F5F2',
-  text: '#18251F',
-  textSecondary: '#77847C',
-  border: '#E7ECE8',
+  surfaceMuted: '#EEF1F2',
+  text: '#121A18',
+  textSecondary: '#5F6B68',
+  border: '#E3E8E7',
   warning: '#E7A23B',
-  warningSurface: '#FBF0DD',
+  warningSurface: '#FDF1DC',
   error: '#D9534F',
   errorSurface: '#FBE7E6',
-  success: '#176B53',
+  success: '#2F8F6B',
   overlay: 'rgba(16, 26, 22, 0.45)',
-  protein: '#176B53',
-  carbs: '#B9D98B',
-  fat: '#E7A23B',
+  protein: '#245A52',
+  carbs: '#4C9DBF',
+  fat: '#F29D0B',
   water: '#4C9DBF',
-  track: '#E7ECE8',
+  track: '#ECEFEF',
 };
 
 export const darkColors: ColorTokens = {
-  primary: '#4BB58B',
-  onPrimary: '#0B1A14',
-  secondary: '#1F3A2F',
-  onSecondary: '#DFF3E9',
-  accent: '#B9D98B',
-  background: '#101A16',
-  surface: '#19251F',
-  surfaceMuted: '#213029',
-  text: '#F3F7F3',
-  textSecondary: '#A0ADA5',
-  border: '#2A3931',
+  primary: '#6FB8AC',
+  onPrimary: '#0B1A17',
+  secondary: '#1E3440',
+  onSecondary: '#D7ECF7',
+  accent: '#F2A93B',
+  background: '#0F1816',
+  surface: '#18231F',
+  surfaceMuted: '#20302B',
+  text: '#F2F6F5',
+  textSecondary: '#A0AEAA',
+  border: '#2A3934',
   warning: '#E7A23B',
   warningSurface: '#3A2E1A',
   error: '#E06A66',
   errorSurface: '#3A1F1E',
-  success: '#4BB58B',
+  success: '#5CC79A',
   overlay: 'rgba(0, 0, 0, 0.6)',
-  protein: '#4BB58B',
-  carbs: '#B9D98B',
-  fat: '#E7A23B',
+  protein: '#6FB8AC',
+  carbs: '#6DB7D6',
+  fat: '#F2A93B',
   water: '#6DB7D6',
-  track: '#2A3931',
+  track: '#2A3934',
 };
 
 export const spacing = {
@@ -197,21 +197,7 @@ export interface Theme {
  * Onboarding uses its own light palette (teal header glow, white option cards, orange progress), whatever the app
  * theme is, so the first-run flow looks the same for everyone.
  */
-export const onboardingColors: ColorTokens = {
-  ...lightColors,
-  primary: '#245A52',
-  onPrimary: '#FFFFFF',
-  secondary: '#EAF3FB',
-  onSecondary: '#245A52',
-  accent: '#F29D0B',
-  background: '#F6F7F8',
-  surface: '#FFFFFF',
-  surfaceMuted: '#EEF1F2',
-  text: '#121A18',
-  textSecondary: '#5F6B68',
-  border: '#E3E8E7',
-  track: '#ECEFEF',
-};
+export const onboardingColors: ColorTokens = { ...lightColors };
 
 /** Decorative colours for the onboarding header and progress bar. */
 export const onboardingDecor = {
@@ -222,6 +208,12 @@ export const onboardingDecor = {
   orbDark: '#2F6F95',
   progress: '#F29D0B',
   onProgress: '#FFFFFF',
+} as const;
+
+/** Soft header wash for in-app screens: a light teal tint that keeps dark text readable. */
+export const headerWash = {
+  light: { top: '#CFE3E0', mid: '#E4EFF1' },
+  dark: { top: '#1D3A35', mid: '#16262A' },
 } as const;
 
 export const lightTheme: Theme = { scheme: 'light', colors: lightColors, spacing, radii, typography, shadows, elevation, sizes };
