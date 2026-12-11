@@ -1599,10 +1599,110 @@ paths:
         "204": { description: Removed }
   /subscription:
     get:
-      summary: Get subscription
+      summary: Legacy subscription summary (pre-Phase-12 clients; use /subscriptions/status)
       tags: [subscription]
+      deprecated: true
       responses:
         "200": { description: "{ tier, status, renews_at, provider }" }
+  /subscriptions:
+    get:
+      summary: Current subscription (same body as /subscriptions/status)
+      tags: [subscription]
+      responses:
+        "200": { $ref: "#/components/responses/SubscriptionStatus" }
+  /subscriptions/status:
+    get:
+      summary: Current subscription with access computed now (expired periods never grant access)
+      tags: [subscription]
+      responses:
+        "200": { $ref: "#/components/responses/SubscriptionStatus" }
+  /subscriptions/offerings:
+    get:
+      summary: Sellable plans with store product ids and features. No prices; the app shows the store's localised price.
+      tags: [subscription]
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/SubscriptionOfferings" }
+  /subscriptions/entitlements:
+    get:
+      summary: Every available feature and whether the caller's current tier grants it
+      tags: [subscription]
+      responses:
+        "200":
+          description: Entitlements
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      tier: { type: string }
+                      entitlements:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            code: { type: string }
+                            name: { type: string }
+                            description: { type: string }
+                            granted: { type: boolean }
+                            daily_limit: { type: [integer, "null"] }
+                            minimum_tier: { type: string }
+  /subscriptions/history:
+    get:
+      summary: The caller's subscription changes, newest first
+      tags: [subscription]
+      parameters:
+        - { name: before, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200": { description: "{ items: [{ id, event_type, source, previous_tier, new_tier, previous_status, new_status, plan_code, effective_at, created_at }], next_before }" }
+        "422": { $ref: "#/components/responses/Error" }
+  /subscriptions/sync:
+    post:
+      summary: Re-read the caller's state from RevenueCat (no body; client purchase claims are never used)
+      tags: [subscription]
+      responses:
+        "200": { $ref: "#/components/responses/SubscriptionSync" }
+        "503": { description: "NOT_CONFIGURED (no RevenueCat secret key) or SERVICE_UNAVAILABLE (RevenueCat unreachable)" }
+  /subscriptions/restore:
+    post:
+      summary: Same as sync after the app's RevenueCat restorePurchases; restored is true when a paid tier is active
+      tags: [subscription]
+      responses:
+        "200": { $ref: "#/components/responses/SubscriptionSync" }
+        "503": { description: "NOT_CONFIGURED or SERVICE_UNAVAILABLE" }
+  /webhooks/revenuecat:
+    post:
+      summary: "Public, server-to-server: RevenueCat webhook. Authenticated by the configured Authorization value and/or HMAC signature."
+      tags: [subscription]
+      security: []
+      parameters:
+        - { name: Authorization, in: header, schema: { type: string }, description: "Exact value configured in RevenueCat (REVENUECAT_WEBHOOK_AUTH)" }
+        - { name: X-RevenueCat-Webhook-Signature, in: header, schema: { type: string }, description: "t=<unix>,v1=<hex HMAC-SHA256 of '<t>.<body>'> when REVENUECAT_WEBHOOK_SIGNING_SECRET is set" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event]
+              properties:
+                api_version: { type: string }
+                event: { type: object, required: [id, type], additionalProperties: true, properties: { id: { type: string }, type: { type: string }, app_user_id: { type: string }, event_timestamp_ms: { type: integer } } }
+      responses:
+        "200": { description: "{ status: processed | ignored | duplicate | queued_for_retry }. Stored events are always acknowledged." }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { description: NOT_CONFIGURED (no webhook secret configured; events are refused) }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -1623,6 +1723,27 @@ components:
                   items: { type: array, items: { $ref: "#/components/schemas/Food" } }
                   next_cursor: { type: [string, "null"] }
                   total: { type: integer }
+    SubscriptionStatus:
+      description: Subscription status
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { $ref: "#/components/schemas/SubscriptionStatus" }
+    SubscriptionSync:
+      description: Sync result
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  status: { $ref: "#/components/schemas/SubscriptionStatus" }
+                  changed: { type: boolean }
+                  restored: { type: boolean }
     Error:
       description: Error envelope
       content:
@@ -1686,6 +1807,68 @@ components:
                   plans_flagged: { type: array, items: { type: string, format: uuid } }
                   changed_sections: { type: array, items: { type: string } }
   schemas:
+    SubscriptionBilling:
+      type: object
+      description: Whether this server can verify purchases. When purchases_enabled is false the app must not sell.
+      properties:
+        provider: { type: string, enum: [revenuecat] }
+        purchases_enabled: { type: boolean }
+        sync_enabled: { type: boolean }
+    SubscriptionStatus:
+      type: object
+      properties:
+        tier: { type: string, enum: [free, plus, premium] }
+        tier_name: { type: string }
+        status: { type: string, enum: [active, trialing, cancelled, grace_period, billing_issue, expired, revoked] }
+        has_premium_access: { type: boolean }
+        plan_code: { type: [string, "null"] }
+        billing_interval: { type: [string, "null"], enum: [none, month, year, null] }
+        product_id: { type: [string, "null"] }
+        store: { type: [string, "null"], enum: [app_store, play_store, stripe, promotional, other, null] }
+        period_type: { type: [string, "null"] }
+        is_trial: { type: boolean }
+        will_renew: { type: boolean }
+        started_at: { type: [string, "null"], format: date-time }
+        expires_at: { type: [string, "null"], format: date-time }
+        grace_period_expires_at: { type: [string, "null"], format: date-time }
+        cancelled_at: { type: [string, "null"], format: date-time }
+        billing_issue_at: { type: [string, "null"], format: date-time }
+        refunded_at: { type: [string, "null"], format: date-time }
+        environment: { type: [string, "null"], enum: [sandbox, production, null] }
+        management_url: { type: [string, "null"] }
+        last_synced_at: { type: [string, "null"], format: date-time }
+        entitlements:
+          type: array
+          items: { type: object, properties: { code: { type: string }, name: { type: string }, daily_limit: { type: [integer, "null"] } } }
+        usage:
+          type: object
+          additionalProperties: { type: object, properties: { used: { type: integer }, limit: { type: [integer, "null"] }, window: { type: string } } }
+        billing: { $ref: "#/components/schemas/SubscriptionBilling" }
+    SubscriptionOfferings:
+      type: object
+      properties:
+        current_plan_code: { type: string }
+        current_tier: { type: string }
+        billing: { $ref: "#/components/schemas/SubscriptionBilling" }
+        plans:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              tier: { type: string }
+              tier_name: { type: string }
+              tier_rank: { type: integer }
+              name: { type: string }
+              billing_interval: { type: string, enum: [none, month, year] }
+              ios_product_id: { type: [string, "null"] }
+              android_product_id: { type: [string, "null"], description: "subscription_id:base_plan_id" }
+              package_id: { type: [string, "null"] }
+              recommended: { type: boolean }
+              is_current: { type: boolean }
+              features:
+                type: array
+                items: { type: object, properties: { code: { type: string }, name: { type: string }, description: { type: string }, daily_limit: { type: [integer, "null"] } } }
     User:
       type: object
       properties:

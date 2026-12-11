@@ -1,0 +1,61 @@
+import { Pressable, View } from 'react-native';
+
+import { Pill } from '@/components/ui/Pill';
+import { Text } from '@/components/ui/Text';
+import { useTheme } from '@/theme';
+import type { PaywallPlan } from '../types';
+import { effectiveMonthly, pricePerInterval, trialLabel } from '../utils/priceFormatter';
+
+export function SubscriptionPlanCard({ item, selected, onPress }: { item: PaywallPlan; selected: boolean; onPress: () => void }) {
+  const { colors, spacing, radii } = useTheme();
+  const product = item.pkg?.product ?? null;
+  const intervalName = item.interval === 'year' ? 'Yearly' : 'Monthly';
+  const price = product ? pricePerInterval(product, item.interval) : null;
+  const monthly = product ? effectiveMonthly(product, item.interval) : null;
+  const trial = product ? trialLabel(product, item.trialEligible) : null;
+  const label = [
+    `${item.plan.tier_name} ${intervalName}`,
+    price ?? 'Not available in your store right now',
+    monthly ? `That's ${monthly}` : null,
+    item.savingsPercent ? `Save ${item.savingsPercent}%` : null,
+    trial,
+  ]
+    .filter(Boolean)
+    .join('. ');
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected, disabled: !product }}
+      accessibilityLabel={label}
+      disabled={!product}
+      onPress={onPress}
+      style={{
+        borderRadius: radii.lg,
+        borderWidth: selected ? 2 : 1,
+        borderColor: selected ? colors.primary : colors.border,
+        backgroundColor: selected ? colors.secondary : colors.surface,
+        padding: spacing.lg,
+        gap: spacing.xs,
+        opacity: product ? 1 : 0.6,
+      }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+        <Text variant="bodyStrong">{intervalName}</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          {item.plan.recommended ? <Pill label="Best value" tone="success" /> : null}
+          {item.savingsPercent ? <Pill label={`Save ${item.savingsPercent}%`} tone="info" /> : null}
+        </View>
+      </View>
+      {price ? <Text variant="h2">{price}</Text> : <Text tone="secondary">Not available in your store right now</Text>}
+      {monthly ? (
+        <Text variant="caption" tone="secondary">
+          {monthly}, billed yearly
+        </Text>
+      ) : null}
+      {trial ? (
+        <Text variant="caption" tone="primary">
+          {trial}, then {price}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}

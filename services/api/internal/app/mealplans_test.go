@@ -249,6 +249,8 @@ func TestMealPlanLifecycle(t *testing.T) {
 	if r := h.do("DELETE", "/api/v1/meal-plans/"+planID, s.access, nil); r.Status != 409 {
 		t.Fatalf("delete active: %d", r.Status)
 	}
+	// Monthly plans are a subscription feature (advanced_meal_plans).
+	h.grantTier(s.userID, "plus", time.Hour)
 	r = h.do("POST", "/api/v1/meal-plans/generate", s.access, map[string]any{"period": "monthly", "start_date": today, "use_ai": false, "confirmed": true})
 	if r.Status != 201 || !strings.Contains(r.data()["title"].(string), "7-day rotation") || len(list(r.data()["days"])) < 28 {
 		t.Fatalf("monthly: %d %v", r.Status, r.data()["title"])

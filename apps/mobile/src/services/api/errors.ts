@@ -23,6 +23,8 @@ const USER_MESSAGES: Record<AnyErrorCode, string> = {
   AI_NOT_CONFIGURED: 'The AI assistant is not configured on this server.',
   AI_UNAVAILABLE: 'The AI assistant is temporarily unavailable. Please try again shortly.',
   AI_OUTPUT_INVALID: 'The AI couldn’t produce a valid result this time. Please try again.',
+  PREMIUM_REQUIRED: 'This feature is part of a NutriQ subscription.',
+  AI_LIMIT_REACHED: 'You’ve used today’s AI messages. Try again later or upgrade for more.',
   INTERNAL: 'Something went wrong on our side. Please try again.',
   NETWORK_ERROR: 'We couldn’t reach NutriQ. Check your connection and try again.',
   TIMEOUT: 'This is taking longer than expected. Please try again.',

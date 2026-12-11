@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { errorMessage } from '@/services/api/errors';
+import { ApiError, errorMessage } from '@/services/api/errors';
 import { assistantApi } from '@/services/api/endpoints';
 import { queryKeys } from '@/services/query/client';
 import type { ChatMessage } from '@/types/api';
@@ -55,6 +55,8 @@ export interface PendingTurn {
   tool: string | null;
   proposalPlanId: string | null;
   error: string | null;
+  /** Server error code, so the screen can offer an upgrade for AI_LIMIT_REACHED instead of a retry. */
+  errorCode?: string | null;
   sending: boolean;
 }
 
@@ -109,7 +111,8 @@ export function useChat(conversationId: string) {
         void qc.invalidateQueries({ queryKey: queryKeys.conversations });
         if (res.assistantMessage?.attachments?.meal_plan_id) void qc.invalidateQueries({ queryKey: ['mealPlans'] });
       } catch (e) {
-        setTurn((t) => (t ? { ...t, sending: false, tool: null, error: errorMessage(e) } : t));
+        const code = e instanceof ApiError ? e.code : null;
+        setTurn((t) => (t ? { ...t, sending: false, tool: null, error: errorMessage(e), errorCode: code } : t));
       }
     },
     [conversationId, qc],

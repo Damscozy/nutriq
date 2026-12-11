@@ -1,6 +1,7 @@
 package assistant
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -20,6 +21,10 @@ import (
 type Handler struct {
 	Chat Chat
 	Q    *db.Queries
+	// Quota enforces the per-tier AI message allowance (subscriptions.Gate). Nil disables it (tests only).
+	Quota interface {
+		CheckAIChat(ctx context.Context, uid uuid.UUID) error
+	}
 }
 
 func (h Handler) Routes(r chi.Router) {
@@ -139,6 +144,12 @@ func (h Handler) send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid := middleware.MustUserID(r.Context())
+	if h.Quota != nil {
+		if err := h.Quota.CheckAIChat(r.Context(), uid); err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+	}
 	p, err := h.Chat.Prepare(r.Context(), uid, id, body)
 	if err != nil {
 		httpx.Fail(w, r, err)

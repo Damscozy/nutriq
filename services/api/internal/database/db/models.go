@@ -440,12 +440,123 @@ type ReminderSetting struct {
 }
 
 type Subscription struct {
-	UserID    uuid.UUID
-	Tier      string
-	Status    string
-	RenewsAt  *time.Time
-	Provider  *string
-	UpdatedAt time.Time
+	UserID                uuid.UUID
+	Tier                  string
+	Status                string
+	RenewsAt              *time.Time
+	Provider              *string
+	UpdatedAt             time.Time
+	BillingProvider       *string
+	PlanCode              *string
+	ProductID             *string
+	PeriodType            *string
+	WillRenew             bool
+	StartedAt             *time.Time
+	ExpiresAt             *time.Time
+	GracePeriodExpiresAt  *time.Time
+	CancelledAt           *time.Time
+	BillingIssueAt        *time.Time
+	RefundedAt            *time.Time
+	Environment           *string
+	OriginalTransactionID *string
+	ManagementUrl         *string
+	LastEventAt           *time.Time
+	LastSyncedAt          *time.Time
+}
+
+type SubscriptionEntitlement struct {
+	Code        string
+	Name        string
+	Description string
+	SortOrder   int32
+	Available   bool
+}
+
+type SubscriptionHistory struct {
+	ID             uuid.UUID
+	UserID         uuid.UUID
+	EventType      string
+	Source         string
+	PreviousTier   *string
+	NewTier        string
+	PreviousStatus *string
+	NewStatus      string
+	PlanCode       *string
+	EffectiveAt    time.Time
+	WebhookEventID *uuid.UUID
+	Metadata       json.RawMessage
+	CreatedAt      time.Time
+}
+
+type SubscriptionPlan struct {
+	Code             string
+	Tier             string
+	Name             string
+	BillingInterval  string
+	IosProductID     *string
+	AndroidProductID *string
+	RcPackageID      *string
+	Recommended      bool
+	SortOrder        int32
+	IsActive         bool
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+type SubscriptionProviderCustomer struct {
+	ID                 uuid.UUID
+	UserID             uuid.UUID
+	Provider           string
+	ProviderCustomerID string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type SubscriptionTier struct {
+	Code            string
+	Name            string
+	Rank            int32
+	RcEntitlementID *string
+}
+
+type SubscriptionTierEntitlement struct {
+	Tier        string
+	Entitlement string
+	DailyLimit  *int32
+}
+
+type SubscriptionTransaction struct {
+	ID                    uuid.UUID
+	UserID                uuid.UUID
+	Provider              string
+	ProviderTransactionID string
+	OriginalTransactionID *string
+	ProductID             string
+	TransactionType       string
+	Store                 *string
+	Environment           *string
+	Currency              *string
+	AmountMinor           *int64
+	PurchasedAt           *time.Time
+	ExpiresAt             *time.Time
+	Status                string
+	Metadata              json.RawMessage
+	CreatedAt             time.Time
+}
+
+type SubscriptionWebhookEvent struct {
+	ID               uuid.UUID
+	Provider         string
+	EventID          string
+	EventType        string
+	AppUserID        *string
+	EventAt          *time.Time
+	Payload          json.RawMessage
+	ProcessingStatus string
+	Attempts         int32
+	ProcessedAt      *time.Time
+	ErrorMessage     *string
+	ReceivedAt       time.Time
 }
 
 type User struct {

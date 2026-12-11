@@ -73,7 +73,7 @@ func (q *Queries) EnsureSubscription(ctx context.Context, userID uuid.UUID) erro
 }
 
 const getSubscription = `-- name: GetSubscription :one
-SELECT user_id, tier, status, renews_at, provider, updated_at FROM subscriptions WHERE user_id = $1
+SELECT user_id, tier, status, renews_at, provider, updated_at, billing_provider, plan_code, product_id, period_type, will_renew, started_at, expires_at, grace_period_expires_at, cancelled_at, billing_issue_at, refunded_at, environment, original_transaction_id, management_url, last_event_at, last_synced_at FROM subscriptions WHERE user_id = $1
 `
 
 func (q *Queries) GetSubscription(ctx context.Context, userID uuid.UUID) (Subscription, error) {
@@ -86,6 +86,22 @@ func (q *Queries) GetSubscription(ctx context.Context, userID uuid.UUID) (Subscr
 		&i.RenewsAt,
 		&i.Provider,
 		&i.UpdatedAt,
+		&i.BillingProvider,
+		&i.PlanCode,
+		&i.ProductID,
+		&i.PeriodType,
+		&i.WillRenew,
+		&i.StartedAt,
+		&i.ExpiresAt,
+		&i.GracePeriodExpiresAt,
+		&i.CancelledAt,
+		&i.BillingIssueAt,
+		&i.RefundedAt,
+		&i.Environment,
+		&i.OriginalTransactionID,
+		&i.ManagementUrl,
+		&i.LastEventAt,
+		&i.LastSyncedAt,
 	)
 	return i, err
 }

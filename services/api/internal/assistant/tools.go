@@ -28,7 +28,25 @@ type Deps struct {
 	Profiles profiles.Service
 	Prefs    preferences.Service
 	Plans    mealplans.Service
-	Now      func() time.Time
+	// Gate checks subscription entitlements (subscriptions.Gate). Nil disables the checks (tests only).
+	Gate mealplans.EntitlementGate
+	Now  func() time.Time
+}
+
+// planEntitlement refuses AI-built plans and meal swaps for users whose tier lacks advanced_meal_plans. The
+// model is told why, so it can explain and point to the rule-based planner instead.
+func (d Deps) planEntitlement(ctx context.Context, uid uuid.UUID) error {
+	if d.Gate == nil {
+		return nil
+	}
+	if err := d.Gate.Require(ctx, uid, mealplans.EntAdvancedPlans); err != nil {
+		var he *httpx.Error
+		if errors.As(err, &he) && he.Code == httpx.CodePremiumRequired {
+			return errTool{"The user's NutriQ plan does not include AI-built meal plans or AI meal swaps. Do not retry. Tell them this needs NutriQ Plus or Premium (they can upgrade from Profile), and that the rule-based planner in My Plan is free."}
+		}
+		return err
+	}
+	return nil
 }
 
 func (d Deps) now() time.Time {
@@ -318,6 +336,9 @@ func registry() map[string]Tool {
 				if err := decodeArgs(raw, &p); err != nil {
 					return nil, err
 				}
+				if err := d.planEntitlement(ctx, st.userID); err != nil {
+					return nil, err
+				}
 				plan, err := d.Plans.CreateFromProposal(ctx, st.userID, p)
 				var pe *mealplans.ProposalError
 				if errors.As(err, &pe) {
@@ -348,6 +369,9 @@ func registry() map[string]Tool {
 					Meal   mealplans.ProposalMeal `json:"meal"`
 				}
 				if err := decodeArgs(raw, &a); err != nil {
+					return nil, err
+				}
+				if err := d.planEntitlement(ctx, st.userID); err != nil {
 					return nil, err
 				}
 				m, err := d.Plans.ReplaceWithProposal(ctx, st.userID, a.PlanID, a.MealID, a.Meal)
