@@ -73,4 +73,10 @@ export const queryKeys = {
   conversations: ['assistant', 'conversations'] as const,
   chatMessages: (id: string) => ['assistant', 'messages', id] as const,
   suggestions: ['assistant', 'suggestions'] as const,
+  hydrationDay: (date: string) => ['hydration', 'day', date] as const,
+  hydrationHistory: (from: string, to: string) => ['hydration', 'history', from, to] as const,
+  hydrationRecommendation: ['hydration', 'recommendation'] as const,
+  progressSummary: (period: string, end: string) => ['progress', 'summary', period, end] as const,
+  weights: (from: string, to: string) => ['progress', 'weights', from, to] as const,
+  reminders: ['reminders', 'settings'] as const,
 };

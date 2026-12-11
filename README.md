@@ -11,7 +11,7 @@ REST contract: [`docs/api/contract.md`](docs/api/contract.md) (OpenAPI served at
 | 1. Foundations | Schema + migrations, auth, onboarding, profile, preferences, food catalogue, design system, navigation | ✅ |
 | 2. Meal planning | Rule-based planning engine, nutrition validator, plan review/activation, meals (complete/skip with offline outbox), substitutions, schedule, dashboard; Home, My Plan, plan review and meal detail screens | ✅ |
 | 3. AI assistant | OpenAI tool-calling orchestrator (10 tools), SSE chat with retry, AI planner producing validated draft plans; chat screens | ✅ (needs `OPENAI_API_KEY` to run) |
-| 4. Daily life | Reminders + voice, hydration, progress, data export/delete UI | ⏳ |
+| 4. Daily life | Water and weight logging (offline outbox), progress summary + charts, AI insights, local meal/water reminders with snooze, quiet hours and missed-meal check-ins, opt-in voice read-out, profile editing, data export and account deletion | ✅ |
 
 ## What needs credentials
 
@@ -19,7 +19,8 @@ REST contract: [`docs/api/contract.md`](docs/api/contract.md) (OpenAPI served at
 |---|---|---|
 | AI assistant | `OPENAI_API_KEY` (backend only) | `/assistant/status` returns `configured:false`; AI endpoints return `503 AI_NOT_CONFIGURED`. Nothing is mocked. |
 | Email delivery | `MAIL_DRIVER=smtp` + `SMTP_*` | **DEV MAILER**: verification and reset codes are printed in the API log. Refused when `APP_ENV=production`. |
-| Push notifications (later phase) | Expo project / `EXPO_PUSH_ACCESS_TOKEN` | Local meal reminders still work; server-side pushes are skipped. |
+| Server push notifications | `EAS_PROJECT_ID` (mobile build) + `EXPO_PUSH_ACCESS_TOKEN` (backend) | The app doesn't register a push token. Local meal and water reminders still work, since they're scheduled on the device. |
+| AI progress insights | `OPENAI_API_KEY` | `POST /progress/insights` returns `503 AI_NOT_CONFIGURED`; the Progress screen says so. |
 
 ## Run locally
 

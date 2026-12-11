@@ -6,6 +6,7 @@ import { ProgressRing } from '@/components/charts/ProgressRing';
 import { Button, Card, CardSkeleton, EmptyState, ErrorState, OfflineBanner, ProgressBar, Text } from '@/components/ui';
 import { GOALS, labelFor } from '@/constants/labels';
 import { MealCard, Pill } from '@/features/plans/components';
+import { WaterCard } from '@/features/hydration/WaterCard';
 import { useDashboard, useMealAction } from '@/features/plans/hooks';
 import { consumedFrom, hhmm, nextMeal } from '@/features/plans/model';
 import { useOutboxStore } from '@/services/outbox/outbox';
@@ -151,17 +152,7 @@ export default function Home() {
               </Card>
             )}
 
-            <Card style={{ gap: spacing.sm }}>
-              <Text variant="h2">Hydration</Text>
-              <Text tone="secondary">
-                {(d.hydration.total_ml / 1000).toFixed(1)} of {(d.hydration.target_ml / 1000).toFixed(1)} litres today
-              </Text>
-              <ProgressBar
-                value={d.hydration.target_ml > 0 ? d.hydration.total_ml / d.hydration.target_ml : 0}
-                color={colors.water}
-                label={`Water today: ${d.hydration.total_ml} of ${d.hydration.target_ml} millilitres`}
-              />
-            </Card>
+            <WaterCard date={date} totalMl={d.hydration.total_ml} targetMl={d.hydration.target_ml} />
 
             {d.week.days.some((x) => x.planned > 0) ? (
               <Card style={{ gap: spacing.sm }}>

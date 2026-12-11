@@ -1,8 +1,13 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
+import { FormError } from '@/components/forms/FormError';
 import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text } from '@/components/ui';
 import { ACTIVITY_LEVELS, DIETS, GOALS, labelFor } from '@/constants/labels';
+import { exportMyData } from '@/features/account/data';
 import { usePreferencesQuery, useProfile, useUpdateProfile } from '@/features/profile/hooks';
+import { errorMessage } from '@/services/api/errors';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { useSessionStore } from '@/stores/session-store';
 import { useTheme } from '@/theme';
@@ -32,6 +37,20 @@ export default function Profile() {
   const theme = usePreferencesStore((s) => s.theme);
   const setTheme = usePreferencesStore((s) => s.setTheme);
   const p = profile.data;
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const download = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      if ((await exportMyData()) === 'unavailable') setExportError('Sharing files isn’t available on this device.');
+    } catch (e) {
+      setExportError(errorMessage(e));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const chooseTheme = (t: ThemePreference) => {
     setTheme(t);
@@ -65,6 +84,7 @@ export default function Profile() {
           />
           <Row label="Allergies" value={prefs.data?.allergies.length ? prefs.data.allergies.join(', ') : 'None'} />
           <Row label="Avoiding" value={prefs.data?.excluded_ingredients.length ? prefs.data.excluded_ingredients.join(', ') : 'Nothing'} />
+          <Button title="Edit details" variant="ghost" onPress={() => router.push('/settings/profile')} />
         </Card>
       ) : null}
       <Card style={{ gap: spacing.sm }}>
@@ -79,6 +99,18 @@ export default function Profile() {
           <Chip label="Metric" selected={p?.unit_system === 'metric'} onPress={() => chooseUnits('metric')} />
           <Chip label="Imperial" selected={p?.unit_system === 'imperial'} onPress={() => chooseUnits('imperial')} />
         </View>
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
+        <Text variant="h2">Reminders</Text>
+        <Text tone="secondary">Meal and water reminders, quiet hours and read-aloud voice.</Text>
+        <Button title="Reminders & voice" variant="secondary" onPress={() => router.push('/settings/reminders')} />
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
+        <Text variant="h2">Your data</Text>
+        <Text tone="secondary">Download everything NutriQ stores about you, or delete your account.</Text>
+        <Button title="Download my data" variant="secondary" loading={exporting} onPress={() => void download()} />
+        <FormError message={exportError} />
+        <Button title="Delete account" variant="ghost" onPress={() => router.push('/settings/delete-account')} />
       </Card>
       <Button
         title="Sign out"

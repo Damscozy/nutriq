@@ -54,6 +54,10 @@ function RootNavigator() {
           <Stack.Screen name="plan/[id]" />
           <Stack.Screen name="meal/[id]" />
           <Stack.Screen name="assistant/[id]" />
+          <Stack.Screen name="hydration" />
+          <Stack.Screen name="settings/reminders" />
+          <Stack.Screen name="settings/profile" />
+          <Stack.Screen name="settings/delete-account" />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>
