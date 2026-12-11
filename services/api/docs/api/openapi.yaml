@@ -20,6 +20,7 @@ tags:
   - { name: subscription }
   - { name: regions }
   - { name: experiments }
+  - { name: analytics }
 paths:
   /:
     get:
@@ -1935,6 +1936,101 @@ paths:
       parameters: [{ name: key, in: path, required: true, schema: { type: string } }]
       responses:
         "200": { description: "{ entries }" }
+  /analytics/events:
+    post:
+      summary: Ingest product analytics events (business analytics only; per-event validation)
+      tags: [analytics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [id, name, platform]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      occurred_at: { type: string, format: date-time }
+                      properties: { type: object, additionalProperties: { type: [string, number, boolean] } }
+                      platform: { type: string, enum: [ios, android, web] }
+                      app_version: { type: string }
+      responses:
+        "202": { description: "{ accepted, duplicates, rejected: [{ index, reason }], opted_out }" }
+        "422": { $ref: "#/components/responses/Error" }
+  /analytics/consent:
+    get:
+      summary: Whether product analytics is on for the caller
+      tags: [analytics]
+      responses:
+        "200": { description: "{ enabled }" }
+    put:
+      summary: Turn product analytics on or off (off deletes collected events)
+      tags: [analytics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [enabled], additionalProperties: false, properties: { enabled: { type: boolean } } }
+      responses:
+        "200": { description: "{ enabled }" }
+  /admin/analytics/overview:
+    get:
+      summary: DAU, WAU, MAU, signups, paid starts, churn, paid subscribers, active by country (small groups suppressed)
+      tags: [admin, analytics]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: Overview }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/analytics/events:
+    get:
+      summary: Event and unique-user counts per event name
+      tags: [admin, analytics]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: "{ from, to, events: [{ event, events, users }] }" }
+  /admin/analytics/funnel:
+    get:
+      summary: Ordered funnel (2-8 known events) within window_hours of the first step
+      tags: [admin, analytics]
+      parameters:
+        - { name: steps, in: query, required: true, schema: { type: string }, description: Comma-separated event names }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: window_hours, in: query, schema: { type: integer, minimum: 1, maximum: 2160, default: 168 } }
+      responses:
+        "200": { description: "{ steps: [{ event, users, step_conversion }], window_hours, overall_conversion }" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/analytics/retention:
+    get:
+      summary: Weekly cohorts by first active week
+      tags: [admin, analytics]
+      parameters: [{ name: weeks, in: query, schema: { type: integer, minimum: 1, maximum: 52, default: 8 } }]
+      responses:
+        "200": { description: "{ cohorts: [{ cohort_week, size, retained[] }] }" }
+  /admin/analytics/export.csv:
+    get:
+      summary: Daily aggregates as CSV (no subject ids, no payloads)
+      tags: [admin, analytics]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: CSV
+          content:
+            text/csv: { schema: { type: string } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }

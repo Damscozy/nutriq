@@ -1035,3 +1035,25 @@ export interface ExperimentConversionInput {
 export interface RecordedResult {
   recorded: boolean;
 }
+
+// ---- Product analytics (Phase 11) ----
+export interface AnalyticsEventInput {
+  /** Client-generated UUID; the server ignores duplicates. */
+  id: string;
+  name: string;
+  occurred_at: string;
+  /** Allow-listed keys only; string values must be short identifiers (no spaces). */
+  properties: Record<string, string | number | boolean>;
+  platform: 'ios' | 'android' | 'web';
+  app_version?: string;
+}
+export interface AnalyticsIngestResult {
+  accepted: number;
+  duplicates: number;
+  rejected: { index: number; reason: string }[];
+  /** True when the user turned analytics off: nothing was stored. */
+  opted_out: boolean;
+}
+export interface AnalyticsConsent {
+  enabled: boolean;
+}

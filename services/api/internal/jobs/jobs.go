@@ -83,3 +83,14 @@ func CleanupAuth(q *db.Queries) Job {
 		return nil
 	}}
 }
+
+// PurgeAnalytics deletes raw product analytics older than the retention period.
+func PurgeAnalytics(purge func(ctx context.Context, retention time.Duration) (int64, error), retention time.Duration) Job {
+	return Job{Name: "purge_analytics", Interval: 24 * time.Hour, Run: func(ctx context.Context) error {
+		n, err := purge(ctx, retention)
+		if err == nil && n > 0 {
+			slog.InfoContext(ctx, "analytics purged", "rows", n)
+		}
+		return err
+	}}
+}

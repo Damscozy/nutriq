@@ -11,6 +11,37 @@ import (
 	"github.com/google/uuid"
 )
 
+type AnalyticsDailyActive struct {
+	Day         time.Time
+	SubjectID   uuid.UUID
+	CountryCode *string
+	Tier        *string
+	EventCount  int32
+}
+
+type AnalyticsEvent struct {
+	ID            int64
+	SubjectID     uuid.UUID
+	ClientEventID uuid.UUID
+	EventName     string
+	Properties    json.RawMessage
+	Platform      string
+	AppVersion    *string
+	CountryCode   *string
+	Tier          *string
+	OccurredAt    time.Time
+	ReceivedAt    time.Time
+}
+
+type AnalyticsSubject struct {
+	SubjectID   uuid.UUID
+	UserID      uuid.UUID
+	OptedOut    bool
+	FirstSeenAt *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type AuthCode struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID

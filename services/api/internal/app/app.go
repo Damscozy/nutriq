@@ -28,6 +28,7 @@ import (
 	"github.com/nutriq/backend/internal/onboarding"
 	"github.com/nutriq/backend/internal/platform/ratelimit"
 	"github.com/nutriq/backend/internal/preferences"
+	"github.com/nutriq/backend/internal/productanalytics"
 	"github.com/nutriq/backend/internal/profiles"
 	"github.com/nutriq/backend/internal/regions"
 	"github.com/nutriq/backend/internal/subscriptions"
@@ -85,6 +86,7 @@ func New(d Deps) *App {
 	}
 	gate := subscriptions.Gate{Q: q, AIEnabled: llm != nil}
 	expSvc := experiments.Service{Q: q, Tx: tx, Tiers: gate, Env: cfg.Env}
+	analyticsSvc := productanalytics.Service{Q: q, Tx: tx, Tiers: gate}
 	planSvc := mealplans.Service{Q: q, Tx: tx}
 	chat := assistant.Chat{Q: q}
 	if llm != nil {
@@ -141,6 +143,10 @@ func New(d Deps) *App {
 			onboarding.Handler{S: onboarding.Service{Q: q, Tx: tx, Profiles: profileSvc}}.Routes(r)
 			profiles.Handler{S: profileSvc}.Routes(r)
 			regions.Handler{S: regionSvc}.Routes(r)
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RateLimitByUser(d.Limiter, "analytics", 60, time.Minute))
+				productanalytics.Handler{S: analyticsSvc}.Routes(r)
+			})
 			preferences.Handler{S: prefSvc}.Routes(r)
 			foods.Handler{S: foodSvc}.Routes(r)
 			foods.Handler{S: foodSvc}.FavouriteRoutes(r)
@@ -168,6 +174,11 @@ func New(d Deps) *App {
 					experiments.Handler{S: expSvc}.AdminRoutes(r)
 				})
 				experiments.Handler{S: expSvc}.Routes(r)
+				r.Group(func(r chi.Router) {
+					// Aggregates only; analysts can read them without catalogue or config rights.
+					r.Use(foods.RequireRole(q, "admin", "analyst"))
+					productanalytics.Handler{S: analyticsSvc}.AdminRoutes(r)
+				})
 				mealplans.Handler{S: planSvc, Profiles: profileSvc, Gate: gate}.Routes(r)
 				trackingH := tracking.Handler{S: tracking.Service{Q: q, Profiles: profileSvc, Plans: planSvc}, Gate: gate}
 				if llm != nil {

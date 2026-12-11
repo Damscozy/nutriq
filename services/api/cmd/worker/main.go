@@ -17,6 +17,7 @@ import (
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/jobs"
 	"github.com/nutriq/backend/internal/logging"
+	"github.com/nutriq/backend/internal/productanalytics"
 	"github.com/nutriq/backend/internal/subscriptions"
 )
 
@@ -53,6 +54,8 @@ func main() {
 		subSvc.Customers = subscriptions.NewRevenueCatClient(cfg.RevenueCat.APIURL, cfg.RevenueCat.SecretAPIKey)
 	}
 	webhookRetry := jobs.Job{Name: "subscription_webhook_retry", Interval: time.Minute, Run: subSvc.RetryWebhooks}
-	jobs.Runner{Redis: rdb, Jobs: []jobs.Job{jobs.CleanupAuth(q), importJob, webhookRetry}}.Start(ctx)
+	analytics := productanalytics.Service{Q: q, Tx: database.PoolTx{Pool: pool}}
+	purge := jobs.PurgeAnalytics(analytics.Purge, cfg.AnalyticsRetention)
+	jobs.Runner{Redis: rdb, Jobs: []jobs.Job{jobs.CleanupAuth(q), importJob, webhookRetry, purge}}.Start(ctx)
 	slog.Info("worker stopped")
 }
