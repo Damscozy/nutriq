@@ -11,16 +11,18 @@ import (
 )
 
 type Config struct {
-	Env             string // development | test | production
-	HTTPAddr        string
-	DatabaseURL     string
-	RedisURL        string
-	JWTSecret       []byte
-	AccessTokenTTL  time.Duration
-	RefreshTokenTTL time.Duration
-	BcryptCost      int
-	AutoMigrate     bool
-	LogLevel        string
+	Env string // development | test | production
+	// AnalyticsRetention is how long raw product analytics events are kept (ANALYTICS_RETENTION_DAYS, default 395).
+	AnalyticsRetention time.Duration
+	HTTPAddr           string
+	DatabaseURL        string
+	RedisURL           string
+	JWTSecret          []byte
+	AccessTokenTTL     time.Duration
+	RefreshTokenTTL    time.Duration
+	BcryptCost         int
+	AutoMigrate        bool
+	LogLevel           string
 
 	MailDriver   string // log | smtp
 	SMTPHost     string
@@ -122,6 +124,7 @@ func Load() (Config, error) {
 			MaxLengthBytes: 72,
 		},
 		PasswordResetTTL:    getDuration("PASSWORD_RESET_TTL", 30*time.Minute),
+		AnalyticsRetention:  time.Duration(getInt("ANALYTICS_RETENTION_DAYS", 395)) * 24 * time.Hour,
 		PasswordResetURL:    get("PASSWORD_RESET_URL", "nutriq://reset-password"),
 		TermsVersion:        get("TERMS_VERSION", "2026-12-11"),
 		PrivacyVersion:      get("PRIVACY_VERSION", "2026-12-11"),

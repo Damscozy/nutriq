@@ -4,6 +4,9 @@
  */
 import { API_LONG_TIMEOUT_MS } from '@/config/env';
 import type {
+  AnalyticsConsent,
+  AnalyticsEventInput,
+  AnalyticsIngestResult,
   ExperimentConversionInput,
   FlagEvaluation,
   RecordedResult,
@@ -291,4 +294,10 @@ export const experimentsApi = {
   exposure: (key: string) => api.post<RecordedResult>(`/experiments/${encodeURIComponent(key)}/exposures`, undefined),
   conversion: (key: string, body: ExperimentConversionInput) =>
     api.post<RecordedResult>(`/experiments/${encodeURIComponent(key)}/conversions`, body),
+};
+
+export const analyticsApi = {
+  send: (events: AnalyticsEventInput[]) => api.post<AnalyticsIngestResult>('/analytics/events', { events }, { retries: 0 }),
+  consent: (o?: Opts) => api.get<AnalyticsConsent>('/analytics/consent', o),
+  setConsent: (enabled: boolean) => api.put<AnalyticsConsent>('/analytics/consent', { enabled }),
 };

@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Switch, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +15,7 @@ import { useSessionStore } from '@/features/auth/stores/session-store';
 import { SummaryCard } from '@/features/onboarding/components/Review';
 import { answersFromProfile } from '@/features/onboarding/services/steps';
 import { summarise } from '@/features/onboarding/services/summary';
+import { useAnalyticsConsent, useSetAnalyticsConsent } from '@/services/analytics/hooks';
 import { errorMessage } from '@/services/api/errors';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { SubscriptionSummary } from '@/features/subscriptions/components/SubscriptionSummary';
@@ -123,6 +124,7 @@ export function ProfileScreen() {
       <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Your data</Text>
         <Text tone="secondary">Download everything NutriQ stores about you, or delete your account.</Text>
+        <AnalyticsToggle />
         <Button title="Download my data" variant="secondary" loading={exporting} onPress={() => void download()} />
         <FormError message={exportError} />
         <Button title="Delete account" variant="ghost" onPress={() => router.push('/settings/delete-account')} />
@@ -142,5 +144,29 @@ export function ProfileScreen() {
         <FormError message={signOut.error ? errorMessage(signOut.error) : null} />
       </Card>
     </Screen>
+  );
+}
+
+/** Opt out of product analytics. Turning it off also deletes the usage events already collected. */
+function AnalyticsToggle() {
+  const { spacing } = useTheme();
+  const consent = useAnalyticsConsent();
+  const set = useSetAnalyticsConsent();
+  const enabled = set.isPending ? set.variables : (consent.data?.enabled ?? true);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+      <View style={{ flex: 1 }}>
+        <Text>Share usage data</Text>
+        <Text tone="secondary" variant="caption">
+          Which screens and features you use, never your health or food data. Turning it off deletes what was collected.
+        </Text>
+      </View>
+      <Switch
+        accessibilityLabel="Share usage data"
+        value={enabled}
+        disabled={consent.isPending || set.isPending}
+        onValueChange={(v) => set.mutate(v)}
+      />
+    </View>
   );
 }

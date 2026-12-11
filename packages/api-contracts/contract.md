@@ -434,6 +434,20 @@ tier come from the database, never from the client. Requires a verified email.
   `GET /admin/experiments/{key}/results` (per variant: assigned, exposed, per-metric converted users, total and
   conversion rate over exposed users; no significance test), `GET /admin/experiments/{key}/audit`.
 
+### Product analytics (Phase 11)
+Business analytics only (docs/product-analytics.md). Events are stored against a pseudonymous subject id, with the
+user's country and tier added on the server. Health, diet, allergy, weight, amounts and free text are never accepted.
+- `POST /analytics/events` `{ events: [{ id (uuid), name, occurred_at, properties, platform: ios|android|web, app_version? }] }`
+  (1–50, own 60/min limit, allowed before email verification) → `202 { accepted, duplicates, rejected: [{ index, reason }], opted_out }`.
+  Unknown events or properties, and string values that are not short identifiers (`^[A-Za-z0-9_.:-]{1,64}$`), are
+  rejected per event. Timestamps more than 7 days old or in the future become the receive time.
+- `GET /analytics/consent` → `{ enabled }` (default true); `PUT /analytics/consent` `{ enabled }`. Turning it off deletes
+  the user's collected events and stops collection. Deleting the account deletes everything.
+- Admin (role `admin` or `analyst`, aggregates only): `GET /admin/analytics/overview?from&to` (DAU series, WAU, MAU,
+  active in range, signups, paid starts, churn, paid subscribers, active by country with groups under 5 suppressed),
+  `GET /admin/analytics/events?from&to`, `GET /admin/analytics/funnel?steps=a,b,c&from&to&window_hours`,
+  `GET /admin/analytics/retention?weeks` (weekly cohorts), `GET /admin/analytics/export.csv?from&to` (daily aggregates).
+
 ### Subscription
 Native in-app subscriptions through RevenueCat (ADR-008, docs/subscriptions.md). The backend is authoritative:
 state changes only from authenticated RevenueCat webhooks or the RevenueCat REST API, never from the client.

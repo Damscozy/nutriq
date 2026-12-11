@@ -94,4 +94,5 @@ export const queryKeys = {
   trialEligibility: (ids: string) => ['subscriptions', 'trial-eligibility', ids] as const,
   regions: ['regions'] as const,
   flags: ['flags'] as const,
+  analyticsConsent: ['analytics', 'consent'] as const,
 };

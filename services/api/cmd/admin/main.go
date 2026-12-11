@@ -21,7 +21,7 @@ import (
 	"github.com/nutriq/backend/internal/database/db"
 )
 
-var roles = []string{"user", "admin", "nutrition_data_manager"}
+var roles = []string{"user", "admin", "nutrition_data_manager", "analyst"}
 
 func main() {
 	if len(os.Args) >= 2 && os.Args[1] == "create-user" {
@@ -29,7 +29,7 @@ func main() {
 		return
 	}
 	if len(os.Args) < 2 || os.Args[1] != "grant-role" {
-		fmt.Fprintln(os.Stderr, "usage: admin grant-role -email <email> -role <user|admin|nutrition_data_manager>")
+		fmt.Fprintln(os.Stderr, "usage: admin grant-role -email <email> -role <user|admin|nutrition_data_manager|analyst>")
 		fmt.Fprintln(os.Stderr, "       admin create-user -email <email> -password <password> [-name <full name>]   (APP_ENV=development only)")
 		os.Exit(2)
 	}

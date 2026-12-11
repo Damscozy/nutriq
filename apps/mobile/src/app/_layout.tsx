@@ -11,6 +11,7 @@ import { AuthLoading } from '@/features/auth/components/AuthLoading';
 import { SubscriptionLifecycle } from '@/features/subscriptions/hooks/useSubscriptionLifecycle';
 import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
+import { useAnalyticsSession } from '@/services/analytics/hooks';
 import { routeFor, useSessionStore } from '@/stores/session-store';
 import { AppThemeProvider, useTheme } from '@/theme';
 
@@ -21,6 +22,7 @@ function RootNavigator() {
   const status = useSessionStore((s) => s.status);
   const user = useSessionStore((s) => s.user);
   const route = routeFor(status, user);
+  useAnalyticsSession(route === 'app' || route === 'onboarding' || route === 'verify-email');
   const navTheme = useMemo(() => {
     const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
     return {
@@ -65,6 +67,7 @@ function RootNavigator() {
           <Stack.Screen name="foods/category/[slug]" />
           <Stack.Screen name="foods/[id]" />
           <Stack.Screen name="settings/reminders" />
+          <Stack.Screen name="settings/region" />
           <Stack.Screen name="profile/[section]" />
           <Stack.Screen name="settings/delete-account" />
           <Stack.Screen name="subscriptions/paywall" options={{ presentation: 'modal' }} />
