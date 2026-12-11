@@ -19,7 +19,7 @@ REST contract: [`docs/api/contract.md`](docs/api/contract.md) (OpenAPI served at
 |---|---|---|
 | AI assistant | `OPENAI_API_KEY` (backend only) | `/assistant/status` returns `configured:false`; AI endpoints return `503 AI_NOT_CONFIGURED`. Nothing is mocked. |
 | Email delivery | `MAIL_DRIVER=smtp` + `SMTP_*` | **DEV MAILER**: verification and reset codes are printed in the API log. Refused when `APP_ENV=production`. |
-| Server push notifications | `EAS_PROJECT_ID` (mobile build) + `EXPO_PUSH_ACCESS_TOKEN` (backend) | The app doesn't register a push token. Local meal and water reminders still work, since they're scheduled on the device. |
+| Server push notifications | `EAS_PROJECT_ID` (mobile build) | The app doesn't register a push token. Server push sending isn't built yet (see [deployment guide](docs/deployment.md#known-gaps)); local meal and water reminders work without it. |
 | AI progress insights | `OPENAI_API_KEY` | `POST /progress/insights` returns `503 AI_NOT_CONFIGURED`; the Progress screen says so. |
 
 ## Run locally
@@ -63,9 +63,16 @@ npm run typecheck && npm run lint && npm test
 The app uses native modules beyond Expo Go's set in later phases (notifications, secure store), so use a
 development build: `npx eas-cli@latest build --profile development`.
 
-## Deployment notes
+## End-to-end check
 
-- Build the API image from `backend/Dockerfile` (distroless, non-root). Run `api` and `worker` (same image, entrypoint `/usr/local/bin/worker`).
-- Set `APP_ENV=production`, a strong `JWT_SECRET`, `MAIL_DRIVER=smtp`, `DATABASE_URL` with TLS, and `TRUST_PROXY_HEADERS=true` only behind a trusted proxy.
-- In production the food catalogue is not auto-seeded; run `/usr/local/bin/seed` once (or import verified data).
-- Mobile: set `EXPO_PUBLIC_API_URL` per EAS environment (`eas.json` profiles). No secrets ship in the app.
+With the API running locally and its log in a file (for example `make run 2>&1 | tee /tmp/api.log`):
+
+```bash
+API_URL=http://localhost:8080/api/v1 API_LOG=/tmp/api.log ./scripts/smoke.sh
+```
+
+It signs up a throwaway user and walks the main journey with 27 checks, from email verification to account deletion.
+
+## Deployment
+
+See [docs/deployment.md](docs/deployment.md). It covers the container image, production configuration, first release, mobile builds, a security and privacy checklist, and known gaps.
