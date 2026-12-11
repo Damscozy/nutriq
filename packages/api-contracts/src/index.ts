@@ -1013,3 +1013,25 @@ export interface RegionCatalogue {
   regions: Region[];
   currencies: Currency[];
 }
+
+// ---- Feature flags and experiments (Phase 11) ----
+export type ExperimentStatus = 'draft' | 'running' | 'paused' | 'completed' | 'rolled_back';
+export interface ExperimentAssignment {
+  /** 'control' when the user is not enrolled, or the experiment was rolled back. */
+  variant: string;
+  enrolled: boolean;
+  status: ExperimentStatus;
+}
+/** GET /flags: evaluated on the server for the signed-in user. */
+export interface FlagEvaluation {
+  flags: Record<string, boolean>;
+  experiments: Record<string, ExperimentAssignment>;
+}
+export interface ExperimentConversionInput {
+  metric: string;
+  value?: number;
+  idempotency_key: string;
+}
+export interface RecordedResult {
+  recorded: boolean;
+}

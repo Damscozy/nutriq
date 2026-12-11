@@ -19,6 +19,7 @@ tags:
   - { name: assistant }
   - { name: subscription }
   - { name: regions }
+  - { name: experiments }
 paths:
   /:
     get:
@@ -1785,6 +1786,155 @@ paths:
       responses:
         "200": { description: "{ entries: [...] }" }
         "403": { $ref: "#/components/responses/Error" }
+  /flags:
+    get:
+      summary: Feature flags and experiment assignments evaluated for the caller
+      tags: [experiments]
+      responses:
+        "200":
+          description: Evaluation
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/FlagEvaluation" } } }
+  /experiments/{key}/exposures:
+    post:
+      summary: Record that the caller saw the experiment (enrolled users of running experiments only)
+      tags: [experiments]
+      parameters: [{ name: key, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "{ recorded: boolean }" }
+        "404": { $ref: "#/components/responses/Error" }
+  /experiments/{key}/conversions:
+    post:
+      summary: Record a conversion for a declared metric (idempotent per idempotency_key)
+      tags: [experiments]
+      parameters: [{ name: key, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [metric, idempotency_key]
+              additionalProperties: false
+              properties:
+                metric: { type: string }
+                value: { type: number, minimum: 0 }
+                idempotency_key: { type: string, maxLength: 100 }
+      responses:
+        "200": { description: "{ recorded: boolean }" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/flags:
+    get:
+      summary: All feature flags (admin)
+      tags: [admin, experiments]
+      responses:
+        "200": { description: "{ flags: FeatureFlag[] }" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a feature flag (audited)
+      tags: [admin, experiments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeatureFlagInput" }
+      responses:
+        "201": { description: FeatureFlag }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { description: Key already exists }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/flags/{key}:
+    patch:
+      summary: Update a flag (audited). enabled=false switches it off for everyone at once.
+      tags: [admin, experiments]
+      parameters: [{ name: key, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeatureFlagInput" }
+      responses:
+        "200": { description: FeatureFlag }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/flags/{key}/audit:
+    get:
+      summary: Latest 100 changes to a flag
+      tags: [admin, experiments]
+      parameters: [{ name: key, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "{ entries }" }
+  /admin/experiments:
+    get:
+      summary: All experiments (admin)
+      tags: [admin, experiments]
+      responses:
+        "200": { description: "{ experiments: Experiment[] }" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a draft experiment (audited)
+      tags: [admin, experiments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExperimentInput" }
+      responses:
+        "201": { description: Experiment }
+        "409": { description: Key already exists }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/experiments/{key}:
+    get:
+      summary: One experiment
+      tags: [admin, experiments]
+      parameters: [{ name: key, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: Experiment }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Edit an experiment; variants, allocation, targeting and metrics only while draft (409 otherwise)
+      tags: [admin, experiments]
+      parameters: [{ name: key, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExperimentInput" }
+      responses:
+        "200": { description: Experiment }
+        "409": { description: Structural change after start }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/experiments/{key}/{action}:
+    post:
+      summary: "Lifecycle: start (draft|paused), pause (running), complete with winning_variant, rollback (everyone sees control)"
+      tags: [admin, experiments]
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+        - { name: action, in: path, required: true, schema: { type: string, enum: [start, pause, complete, rollback] } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { winning_variant: { type: string } } }
+      responses:
+        "200": { description: Experiment }
+        "409": { description: Transition not allowed from the current status }
+  /admin/experiments/{key}/results:
+    get:
+      summary: Per-variant assignment, exposure and conversion counts (aggregates only, no significance test)
+      tags: [admin, experiments]
+      parameters: [{ name: key, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "{ experiment, variants: [{ variant, assigned, exposed, metrics: { [metric]: { converted_users, total_value, conversion_rate } } }] }" }
+  /admin/experiments/{key}/audit:
+    get:
+      summary: Latest 100 changes to an experiment
+      tags: [admin, experiments]
+      parameters: [{ name: key, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "{ entries }" }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -1889,6 +2039,50 @@ components:
                   plans_flagged: { type: array, items: { type: string, format: uuid } }
                   changed_sections: { type: array, items: { type: string } }
   schemas:
+    FlagEvaluation:
+      type: object
+      properties:
+        flags: { type: object, additionalProperties: { type: boolean } }
+        experiments:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              variant: { type: string }
+              enrolled: { type: boolean }
+              status: { type: string, enum: [running, paused, completed, rolled_back] }
+    FeatureFlagInput:
+      type: object
+      additionalProperties: false
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_.]{1,62}$" }
+        description: { type: string }
+        enabled: { type: boolean }
+        environments: { type: array, items: { type: string, enum: [development, test, staging, production] } }
+        countries: { type: array, items: { type: string } }
+        tiers: { type: array, items: { type: string, enum: [free, plus, premium] } }
+        rollout_percentage: { type: integer, minimum: 0, maximum: 100 }
+        allow_user_ids: { type: array, items: { type: string, format: uuid } }
+        deny_user_ids: { type: array, items: { type: string, format: uuid } }
+    ExperimentInput:
+      type: object
+      additionalProperties: false
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_.]{1,62}$" }
+        name: { type: string }
+        hypothesis: { type: string }
+        variants:
+          type: array
+          minItems: 2
+          maxItems: 5
+          description: Must include "control"; weights add up to 100
+          items: { type: object, properties: { key: { type: string }, weight: { type: integer, minimum: 1 } } }
+        allocation_percentage: { type: integer, minimum: 0, maximum: 100 }
+        environments: { type: array, items: { type: string } }
+        countries: { type: array, items: { type: string } }
+        tiers: { type: array, items: { type: string } }
+        primary_metric: { type: string }
+        guardrail_metrics: { type: array, items: { type: string } }
     Currency:
       type: object
       properties:

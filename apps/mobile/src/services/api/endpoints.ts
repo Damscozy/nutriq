@@ -4,6 +4,9 @@
  */
 import { API_LONG_TIMEOUT_MS } from '@/config/env';
 import type {
+  ExperimentConversionInput,
+  FlagEvaluation,
+  RecordedResult,
   RegionCatalogue,
   FavouriteFoodPage,
   FoodCategoryDetail,
@@ -280,4 +283,12 @@ export const subscriptionApi = {
 export const regionsApi = {
   /** Selectable regions and enabled currencies with their regional defaults. */
   list: (o?: Opts) => api.get<RegionCatalogue>('/regions', o),
+};
+
+export const experimentsApi = {
+  /** Flags and experiment variants, decided by the server for the signed-in user. */
+  evaluate: (o?: Opts) => api.get<FlagEvaluation>('/flags', o),
+  exposure: (key: string) => api.post<RecordedResult>(`/experiments/${encodeURIComponent(key)}/exposures`, undefined),
+  conversion: (key: string, body: ExperimentConversionInput) =>
+    api.post<RecordedResult>(`/experiments/${encodeURIComponent(key)}/conversions`, body),
 };

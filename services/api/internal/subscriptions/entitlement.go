@@ -247,3 +247,6 @@ func (g Gate) CheckAIChat(ctx context.Context, uid uuid.UUID) error {
 		WithDetails(map[string]string{"limit": strconv.Itoa(int(*lim)), "used": strconv.Itoa(int(used)), "window_hours": "24",
 			"current_tier": tier, "upgrade_tier": next})
 }
+
+// Tier returns the user's effective tier now (free when they have no subscription row).
+func (g Gate) Tier(ctx context.Context, uid uuid.UUID) (string, error) { return g.tier(ctx, uid) }

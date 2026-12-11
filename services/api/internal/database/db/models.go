@@ -74,6 +74,81 @@ type Device struct {
 	UpdatedAt time.Time
 }
 
+type Experiment struct {
+	ID                   uuid.UUID
+	Key                  string
+	Name                 string
+	Hypothesis           string
+	Status               string
+	Variants             json.RawMessage
+	AllocationPercentage int16
+	Environments         []string
+	Countries            []string
+	Tiers                []string
+	PrimaryMetric        string
+	GuardrailMetrics     []string
+	WinningVariant       *string
+	StartedAt            *time.Time
+	EndedAt              *time.Time
+	CreatedBy            *uuid.UUID
+	UpdatedBy            *uuid.UUID
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
+type ExperimentAssignment struct {
+	ExperimentID uuid.UUID
+	UserID       uuid.UUID
+	Variant      string
+	AssignedAt   time.Time
+}
+
+type ExperimentConversion struct {
+	ID             uuid.UUID
+	ExperimentID   uuid.UUID
+	UserID         uuid.UUID
+	Variant        string
+	Metric         string
+	Value          float64
+	IdempotencyKey string
+	OccurredAt     time.Time
+}
+
+type ExperimentExposure struct {
+	ExperimentID   uuid.UUID
+	UserID         uuid.UUID
+	Variant        string
+	FirstExposedAt time.Time
+	LastExposedAt  time.Time
+	ExposureCount  int32
+}
+
+type FeatureFlag struct {
+	Key               string
+	Description       string
+	Enabled           bool
+	Environments      []string
+	Countries         []string
+	Tiers             []string
+	RolloutPercentage int16
+	AllowUserIds      []uuid.UUID
+	DenyUserIds       []uuid.UUID
+	CreatedBy         *uuid.UUID
+	UpdatedBy         *uuid.UUID
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
+type FlagAuditLog struct {
+	ID          uuid.UUID
+	Entity      string
+	EntityKey   string
+	Action      string
+	ActorUserID *uuid.UUID
+	Changes     json.RawMessage
+	CreatedAt   time.Time
+}
+
 type Food struct {
 	ID                  uuid.UUID
 	Slug                string
