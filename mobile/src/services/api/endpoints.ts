@@ -188,6 +188,11 @@ export const assistantApi = {
   conversations: (o?: Opts) => api.get<Conversation[]>('/assistant/conversations', o),
   createConversation: (title?: string) => api.post<Conversation>('/assistant/conversations', title ? { title } : {}),
   deleteConversation: (id: string) => api.delete<void>(`/assistant/conversations/${id}`),
+  /** Non-streaming send; also the fallback when streaming is unavailable (same client_id = idempotent). */
+  send: (id: string, body: { client_id: string; content: string }) =>
+    api.post<{ user_message: ChatMessage; assistant_message: ChatMessage }>(`/assistant/conversations/${id}/messages`, body, {
+      timeoutMs: API_LONG_TIMEOUT_MS,
+    }),
   messages: (id: string, params: { before?: string; limit?: number } = {}, o?: Opts) =>
     api.get<ChatMessage[]>(`/assistant/conversations/${id}/messages`, { ...o, query: { limit: 50, ...params } }),
 };
