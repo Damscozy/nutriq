@@ -3,28 +3,72 @@
  * Do not edit field names/shapes here without changing the contract first.
  */
 
-export type UnitSystem = 'metric' | 'imperial';
-export type Gender = 'female' | 'male' | 'other' | 'prefer_not_to_say';
+export type BiologicalSex = 'female' | 'male' | 'prefer_not_to_say';
+export type WeightUnit = 'kg' | 'lb';
+export type HeightUnit = 'cm' | 'ft_in';
+/** healthier_habits = "General healthy eating"; improve_nutrition = "Balanced nutrition" */
 export type Goal =
   | 'lose_weight'
   | 'gain_weight'
   | 'maintain_weight'
   | 'build_muscle'
-  | 'improve_nutrition'
+  | 'healthier_habits'
+  | 'improve_nutrition';
+export type SecondaryGoal =
+  | 'meal_consistency'
+  | 'more_fruit_veg'
+  | 'more_protein'
+  | 'hydration'
+  | 'less_processed'
+  | 'manage_spending'
   | 'healthier_habits';
+/** Catalogue diet tags on foods. */
 export type DietType = 'omnivore' | 'vegetarian' | 'vegan' | 'pescatarian' | 'flexitarian' | 'other';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
 export type WorkRoutine = 'office_day' | 'remote' | 'shift_work' | 'physical_labour' | 'student' | 'not_working';
+export type FoodCategoryPreference =
+  | 'nigerian'
+  | 'african'
+  | 'continental'
+  | 'vegetarian'
+  | 'vegan'
+  | 'seafood'
+  | 'meat_poultry'
+  | 'dairy'
+  | 'fruits_vegetables'
+  | 'grains_cereals';
+export type RestrictionCode =
+  | 'vegetarian'
+  | 'vegan'
+  | 'pescatarian'
+  | 'halal'
+  | 'gluten_free'
+  | 'dairy_free'
+  | 'low_sodium'
+  | 'other';
+export type AllergenCode = 'peanut' | 'tree_nut' | 'milk' | 'egg' | 'fish' | 'shellfish' | 'soy' | 'wheat' | 'custom';
+export type AllergySeverity = 'unknown' | 'mild' | 'moderate' | 'severe';
+/** unknown = never answered. An empty allergy list is NOT proof of no allergies. */
+export type AllergyStatus = 'unknown' | 'none_known' | 'has_allergies';
+export type MealSize = 'skip' | 'light' | 'regular' | 'heavy';
+export type SnackPreference = 'none' | 'one' | 'two' | 'flexible';
 export type MealSlot = 'breakfast' | 'morning_snack' | 'lunch' | 'afternoon_snack' | 'dinner' | 'custom';
-export type BudgetPeriod = 'daily' | 'weekly';
+export type BudgetPeriod = 'daily' | 'weekly' | 'monthly';
 export type VerificationStatus = 'verified' | 'unverified' | 'pending_review';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export type AccountStatus = 'active' | 'suspended' | 'deactivated';
 export interface User {
   id: string;
   email: string;
   email_verified: boolean;
+  email_verified_at: string | null;
+  full_name: string;
+  /** derived from full_name */
   first_name: string;
+  status: AccountStatus;
+  /** false for Google-only accounts */
+  has_password: boolean;
   onboarding_completed: boolean;
   created_at: string;
 }
@@ -37,6 +81,38 @@ export interface AuthTokens {
 export interface AuthResponse {
   user: User;
   tokens: AuthTokens;
+  new_user: boolean;
+}
+export interface PasswordPolicy {
+  min_length: number;
+  require_letter: boolean;
+  require_number: boolean;
+  require_upper: boolean;
+  require_symbol: boolean;
+  max_length_bytes: number;
+}
+export interface AuthConfig {
+  password_policy: PasswordPolicy;
+  google_enabled: boolean;
+  terms_version: string;
+  privacy_version: string;
+  email_verification: boolean;
+}
+export interface RegisterRequest {
+  full_name: string;
+  email: string;
+  password: string;
+  confirm_password: string;
+  accept_terms: boolean;
+}
+export interface GoogleSignInRequest {
+  id_token: string;
+  accept_terms?: boolean;
+}
+export interface ResetPasswordRequest {
+  token: string;
+  new_password: string;
+  confirm_password: string;
 }
 
 /** numbers rounded to 1 dp */
@@ -55,38 +131,125 @@ export interface MealSlotConfig {
   enabled: boolean;
 }
 
-export interface Profile {
-  first_name: string;
+// ---- Profile sections (PATCH /profile/{section}) ----
+export interface ProfilePersonal {
+  full_name: string;
   date_of_birth: string | null;
-  gender: Gender | null;
-  /** ISO-3166 alpha-2 */
+  biological_sex: BiologicalSex | null;
+  /** ISO-3166 alpha-2, default NG */
   country_code: string;
+  /** NG: ISO 3166-2:NG code (36 states + FC); free text elsewhere */
+  region: string | null;
+  /** BCP-47, e.g. en-NG */
+  language: string;
+  weight_unit: WeightUnit;
+  height_unit: HeightUnit;
+}
+/** Always canonical kg / cm. */
+export interface ProfileMeasurements {
   height_cm: number | null;
   weight_kg: number | null;
   target_weight_kg: number | null;
-  unit_system: UnitSystem;
+}
+export interface ProfileGoals {
   goal: Goal | null;
-  diet_type: DietType | null;
-  diet_type_other: string | null;
+  secondary_goals: SecondaryGoal[];
+  goal_description: string | null;
+}
+export interface ProfileActivity {
   activity_level: ActivityLevel | null;
-  /** 0-7 */
   exercise_days_per_week: number | null;
+  work_routine: WorkRoutine | null;
+}
+export interface ProfileFoodPreferences {
+  food_categories: FoodCategoryPreference[];
+  cuisines: string[];
+  food_preference_notes: string | null;
+}
+export interface DietaryRestriction {
+  restriction: RestrictionCode;
+  details: string | null;
+}
+export interface ProfileRestrictions {
+  dietary_restrictions: DietaryRestriction[];
+}
+export interface Allergy {
+  allergen: AllergenCode;
+  custom_name: string | null;
+  severity: AllergySeverity;
+  notes: string | null;
+}
+export interface ProfileAllergies {
+  allergy_status: AllergyStatus;
+  allergies: Allergy[];
+}
+export interface MealPreferences {
+  breakfast?: MealSize;
+  lunch?: MealSize;
+  dinner?: MealSize;
+  snacks?: SnackPreference;
+}
+export interface ProfileMealRoutine {
+  /** null => custom schedule */
+  meal_frequency: 2 | 3 | 4 | 5 | null;
+  meal_slots: MealSlotConfig[];
+  meal_preferences: MealPreferences;
   wake_time: string | null;
   sleep_time: string | null;
-  work_routine: WorkRoutine | null;
-  /** null => custom slots */
-  meal_frequency: 3 | 4 | 5 | null;
-  meal_slots: MealSlotConfig[];
-  budget_amount: number | null;
-  budget_period: BudgetPeriod | null;
-  /** ISO-4217, e.g. NGN */
-  currency: string;
   timezone: string;
-  /** BCP-47, e.g. en-NG */
-  language: string;
+}
+/** An estimate; never shown as guaranteed prices. Range = budget_min_amount..budget_amount. */
+export interface ProfileBudget {
+  budget_period: BudgetPeriod | null;
+  budget_amount: number | null;
+  budget_min_amount: number | null;
+  /** ISO-4217, default NGN */
+  currency: string;
+}
+export interface ProfileSettings {
   theme: ThemePreference;
   hydration_target_ml: number | null;
+}
+export interface Profile
+  extends ProfilePersonal,
+    ProfileMeasurements,
+    ProfileGoals,
+    ProfileActivity,
+    ProfileFoodPreferences,
+    ProfileRestrictions,
+    ProfileAllergies,
+    ProfileMealRoutine,
+    ProfileBudget,
+    ProfileSettings {
+  first_name: string;
+  onboarding_completed_at: string | null;
   updated_at: string;
+}
+export type ProfileSection =
+  | 'personal'
+  | 'measurements'
+  | 'goals'
+  | 'activity'
+  | 'preferences'
+  | 'restrictions'
+  | 'allergies'
+  | 'meal-routine'
+  | 'budget';
+export interface ProfileSectionBodies {
+  personal: ProfilePersonal;
+  measurements: ProfileMeasurements;
+  goals: ProfileGoals;
+  activity: ProfileActivity;
+  preferences: ProfileFoodPreferences;
+  restrictions: ProfileRestrictions;
+  allergies: ProfileAllergies;
+  'meal-routine': ProfileMealRoutine;
+  budget: ProfileBudget;
+}
+export interface ProfileUpdateResponse {
+  profile: Profile;
+  plans_flagged: string[];
+  changed_sections: string[];
 }
 
 export interface Preferences {
@@ -94,10 +257,7 @@ export interface Preferences {
   disliked_food_ids: string[];
   /** free-text lowercase tokens, e.g. "beans", "pork" */
   excluded_ingredients: string[];
-  /** canonical allergen codes or free text */
-  allergies: string[];
   intolerances: string[];
-  preferred_cuisines: string[];
   updated_at: string;
 }
 
@@ -205,24 +365,32 @@ export interface MealPlan extends MealPlanSummary {
 // ---- Onboarding ----
 export interface OnboardingState<TData = Record<string, unknown>> {
   current_step: number;
-  data: TData;
+  completed_steps: number[];
   completed: boolean;
+  /** client draft of unsaved answers */
+  data: TData;
+  profile: Profile;
   updated_at: string;
 }
-export interface OnboardingSubmission {
-  profile: Omit<Profile, 'updated_at' | 'hydration_target_ml' | 'language' | 'theme'> & {
-    hydration_target_ml?: number | null;
-  };
-  preferences: Omit<Preferences, 'updated_at'>;
+/** Body of PUT /onboarding/step/{n}. Step 6 combines restrictions and allergies; step 9 is {}. */
+export interface OnboardingStepBodies {
+  1: Partial<ProfilePersonal>;
+  2: Partial<ProfileMeasurements>;
+  3: Partial<ProfileGoals>;
+  4: Partial<ProfileActivity>;
+  5: Partial<ProfileFoodPreferences>;
+  6: ProfileRestrictions & ProfileAllergies;
+  7: Partial<ProfileMealRoutine>;
+  8: Partial<ProfileBudget>;
+  9: Record<string, never>;
 }
 export interface OnboardingCompleteResponse {
   user: User;
   profile: Profile;
-  preferences: Preferences;
   targets: NutritionTargets;
 }
 
-export type ProfilePatch = Partial<Omit<Profile, 'updated_at'>>;
+export type ProfilePatch = Partial<ProfileSettings>;
 export type PreferencesInput = Omit<Preferences, 'updated_at'>;
 export interface PreferencesUpdateResponse {
   preferences: Preferences;
@@ -391,7 +559,9 @@ export interface DataExport {
   preferences: Preferences;
   meal_plans: unknown[];
   hydration_entries: unknown[];
-  weight_entries: unknown[];
+  body_measurements: unknown[];
+  consents: unknown[];
+  profile_changes: unknown[];
   conversations: unknown[];
   exported_at: string;
 }
@@ -407,12 +577,16 @@ export type ApiErrorCode =
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'EMAIL_TAKEN'
+  | 'ACCOUNT_DISABLED'
+  | 'NOT_CONFIGURED'
+  | 'SERVICE_UNAVAILABLE'
   | 'PLAN_NOT_READY'
   | 'PLAN_NEEDS_REVALIDATION'
   | 'RATE_LIMITED'
   | 'AI_NOT_CONFIGURED'
   | 'AI_UNAVAILABLE'
   | 'AI_OUTPUT_INVALID'
+  | 'NOT_IMPLEMENTED'
   | 'INTERNAL';
 
 export interface ApiEnvelope<T> {

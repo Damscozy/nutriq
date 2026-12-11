@@ -44,42 +44,54 @@ Redis-backed fixed window per IP + per user. Auth endpoints: 10/min/IP. Assistan
 ## Shared schemas
 
 ```ts
-type UnitSystem = "metric" | "imperial";
-type Gender = "female" | "male" | "other" | "prefer_not_to_say";
-type Goal = "lose_weight" | "gain_weight" | "maintain_weight" | "build_muscle" | "improve_nutrition" | "healthier_habits";
-type DietType = "omnivore" | "vegetarian" | "vegan" | "pescatarian" | "flexitarian" | "other";
-type ActivityLevel = "sedentary" | "light" | "moderate" | "active" | "very_active";
+type BiologicalSex = "female" | "male" | "prefer_not_to_say";
+type Goal = "lose_weight" | "gain_weight" | "maintain_weight" | "build_muscle" | "healthier_habits" /*general healthy eating*/ | "improve_nutrition" /*balanced nutrition*/;
+type SecondaryGoal = "meal_consistency" | "more_fruit_veg" | "more_protein" | "hydration" | "less_processed" | "manage_spending" | "healthier_habits";
+type DietType = "omnivore" | "vegetarian" | "vegan" | "pescatarian" | "flexitarian" | "other";   // catalogue diet tags on foods
+type ActivityLevel = "sedentary" | "light" | "moderate" | "active" | "very_active";      // sedentary, lightly, moderately, very, extremely active
 type WorkRoutine = "office_day" | "remote" | "shift_work" | "physical_labour" | "student" | "not_working";
+type FoodCategoryPreference = "nigerian" | "african" | "continental" | "vegetarian" | "vegan" | "seafood" | "meat_poultry" | "dairy" | "fruits_vegetables" | "grains_cereals";
+type RestrictionCode = "vegetarian" | "vegan" | "pescatarian" | "halal" | "gluten_free" | "dairy_free" | "low_sodium" | "other";
+type AllergenCode = "peanut" | "tree_nut" | "milk" | "egg" | "fish" | "shellfish" | "soy" | "wheat" | "custom";
+type AllergyStatus = "unknown" | "none_known" | "has_allergies";   // unknown = never answered; empty list ≠ allergy-free
 type MealSlot = "breakfast" | "morning_snack" | "lunch" | "afternoon_snack" | "dinner" | "custom";
-type BudgetPeriod = "daily" | "weekly";
+type BudgetPeriod = "daily" | "weekly" | "monthly";
 type VerificationStatus = "verified" | "unverified" | "pending_review";
 
-interface User { id: string; email: string; email_verified: boolean; first_name: string; onboarding_completed: boolean; created_at: string; }
+interface User { id: string; email: string; email_verified: boolean; email_verified_at: string | null; full_name: string;
+  first_name: string /*derived*/; status: "active" | "suspended" | "deactivated"; has_password: boolean;
+  onboarding_completed: boolean; created_at: string; }
 interface AuthTokens { access_token: string; refresh_token: string; access_expires_at: string; refresh_expires_at: string; }
-interface AuthResponse { user: User; tokens: AuthTokens; }
+interface AuthResponse { user: User; tokens: AuthTokens; new_user: boolean; }
 
 interface Macros { calories: number; protein_g: number; carbs_g: number; fat_g: number; }   // numbers rounded to 1 dp
 
 interface MealSlotConfig { slot: MealSlot; label: string; time: string /*HH:MM*/; enabled: boolean; }
 
-interface Profile {
-  first_name: string; date_of_birth: string | null; gender: Gender | null; country_code: string /*ISO-3166 alpha-2*/;
-  height_cm: number | null; weight_kg: number | null; target_weight_kg: number | null; unit_system: UnitSystem;
-  goal: Goal | null; diet_type: DietType | null; diet_type_other: string | null;
-  activity_level: ActivityLevel | null; exercise_days_per_week: number | null /*0-7*/;
-  wake_time: string | null; sleep_time: string | null; work_routine: WorkRoutine | null;
-  meal_frequency: 3 | 4 | 5 | null; meal_slots: MealSlotConfig[];      // meal_frequency null => custom slots
-  budget_amount: number | null; budget_period: BudgetPeriod | null; currency: string /*ISO-4217, e.g. NGN*/;
-  timezone: string; language: string /*BCP-47, e.g. en-NG*/; theme: "system" | "light" | "dark";
-  hydration_target_ml: number | null; updated_at: string;
-}
+// Profile sections — each is the body of PATCH /profile/{section}; GET /profile returns them flattened.
+interface ProfilePersonal { full_name: string; date_of_birth: string | null; biological_sex: BiologicalSex | null;
+  country_code: string /*ISO-3166 alpha-2, default NG*/; region: string | null /*NG: ISO 3166-2:NG code incl. FC*/;
+  language: string /*BCP-47*/; weight_unit: "kg" | "lb"; height_unit: "cm" | "ft_in"; }           // units = display only
+interface ProfileMeasurements { height_cm: number | null; weight_kg: number | null; target_weight_kg: number | null; } // canonical
+interface ProfileGoals { goal: Goal | null; secondary_goals: SecondaryGoal[]; goal_description: string | null; }
+interface ProfileActivity { activity_level: ActivityLevel | null; exercise_days_per_week: number | null; work_routine: WorkRoutine | null; }
+interface ProfileFoodPreferences { food_categories: FoodCategoryPreference[]; cuisines: string[]; food_preference_notes: string | null; }
+interface ProfileRestrictions { dietary_restrictions: { restriction: RestrictionCode; details: string | null }[]; }
+interface ProfileAllergies { allergy_status: AllergyStatus; allergies: { allergen: AllergenCode; custom_name: string | null;
+  severity: "unknown" | "mild" | "moderate" | "severe"; notes: string | null }[]; }
+interface ProfileMealRoutine { meal_frequency: 2 | 3 | 4 | 5 | null /*null => custom*/; meal_slots: MealSlotConfig[];
+  meal_preferences: { breakfast?: "skip"|"light"|"regular"|"heavy"; lunch?: …; dinner?: …; snacks?: "none"|"one"|"two"|"flexible" };
+  wake_time: string | null; sleep_time: string | null; timezone: string; }
+interface ProfileBudget { budget_period: BudgetPeriod | null; budget_amount: number | null; budget_min_amount: number | null; currency: string; }
+interface ProfileSettings { theme: "system" | "light" | "dark"; hydration_target_ml: number | null; }
+type Profile = ProfilePersonal & ProfileMeasurements & ProfileGoals & ProfileActivity & ProfileFoodPreferences &
+  ProfileRestrictions & ProfileAllergies & ProfileMealRoutine & ProfileBudget & ProfileSettings &
+  { first_name: string; onboarding_completed_at: string | null; updated_at: string };
 
 interface Preferences {
   favourite_food_ids: string[]; disliked_food_ids: string[];
   excluded_ingredients: string[];   // free-text lowercase tokens, e.g. "beans", "pork"
-  allergies: string[];              // canonical allergen codes: "peanut","tree_nut","egg","milk","fish","shellfish","soy","wheat_gluten","sesame", or free text
   intolerances: string[];           // e.g. "lactose","gluten"
-  preferred_cuisines: string[];     // e.g. "nigerian","west_african","continental","asian"
   updated_at: string;
 }
 
@@ -130,17 +142,23 @@ the AI provider is not configured or the user requests regeneration without AI).
 ### Auth
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | `/auth/signup` **public** | `{email, password, first_name}` (password ≥ 8 chars, ≥1 letter & ≥1 digit) | `201 AuthResponse` (email_verified=false; a 6-digit code is emailed) |
-| POST | `/auth/login` **public** | `{email, password}` | `200 AuthResponse` |
+| GET | `/auth/config` **public** | – | `200 { password_policy, google_enabled, terms_version, privacy_version, email_verification }` |
+| POST | `/auth/register` **public** | `{full_name, email, password, confirm_password, accept_terms: true}` (password policy from `PASSWORD_*` env, default ≥ 8 chars with a letter and a number) | `201 AuthResponse` (email_verified=false; a 6-digit code is emailed; Terms + Privacy acceptance recorded) |
+| POST | `/auth/login` **public** | `{email, password}` | `200 AuthResponse`; `401 INVALID_CREDENTIALS` (same for unknown email); `403 ACCOUNT_DISABLED` only after a correct password |
+| POST | `/auth/google` **public** | `{id_token, accept_terms?}` | `200/201 AuthResponse`. Token verified server-side (RS256 via Google JWKS, iss, aud ∈ `GOOGLE_CLIENT_IDS`, exp/iat, email_verified). New accounts need `accept_terms`. `503 NOT_CONFIGURED` without client IDs |
 | POST | `/auth/refresh` **public** | `{refresh_token}` | `200 AuthTokens` |
 | POST | `/auth/logout` | `{refresh_token}` | `204` (revokes that session) |
+| POST | `/auth/logout-all` | – | `204` (revokes every session of the user) |
+| GET | `/auth/me` | – | `200 User` (alias of `/me`) |
 | POST | `/auth/verify-email` | `{code}` | `200 User` |
 | POST | `/auth/resend-verification` | – | `204` |
 | POST | `/auth/forgot-password` **public** | `{email}` | `202` always (no user enumeration) |
-| POST | `/auth/reset-password` **public** | `{email, code, new_password}` | `204`; revokes all sessions |
-| POST | `/auth/oauth/{provider}` **public** | reserved for google/apple | `501` |
+| POST | `/auth/reset-password` **public** | `{token, new_password, confirm_password}` | `204`; single use; revokes all sessions |
 
-Verification and reset codes: 6 digits, 15 min expiry, max 5 attempts, stored hashed. Delivery is via the
+Verification codes: 6 digits, 15 min expiry, max 5 attempts, stored hashed. Password reset: a 256-bit random
+token (stored as SHA-256) in a link `PASSWORD_RESET_URL?token=…` (default `nutriq://reset-password`), valid for
+`PASSWORD_RESET_TTL` (30 min), single use; a new request invalidates older links. Inactive accounts
+(`status` ≠ active) cannot sign in or refresh and get `403 ACCOUNT_DISABLED` on gated endpoints. Delivery is via the
 `Mailer` interface: `smtp` implementation (prod) or `log` implementation (dev — prints the code to the server log,
 clearly labelled `DEV MAILER`). Selected by `MAIL_DRIVER`.
 
@@ -149,29 +167,33 @@ endpoints return `403 EMAIL_NOT_VERIFIED`.
 
 ### Account
 - `GET /me` → `User`
-- `DELETE /me` body `{password}` → `204` hard-deletes user and all owned rows (cascade).
-- `GET /me/export` → `200 { user, profile, preferences, meal_plans, hydration_entries, weight_entries, conversations, exported_at }` (NDPA data portability).
+- `DELETE /me` body `{password}` (or `{confirm:"DELETE"}` for accounts without a password) → `204` hard-deletes user and all owned rows (cascade).
+- `GET /me/export` → `200 { user, profile, preferences, meal_plans, hydration_entries, body_measurements, consents, profile_changes, conversations, exported_at }` (NDPA data portability).
 
 ### Onboarding
-- `GET /onboarding` → `{ current_step: number /*1-9*/, data: object /*client draft, opaque to server except validation on complete*/, completed: boolean, updated_at }`
-- `PUT /onboarding` body `{current_step, data}` → same shape (persists progress for resume).
-- `POST /onboarding/complete` body = full `OnboardingSubmission`:
-  ```ts
-  interface OnboardingSubmission {
-    profile: Omit<Profile, "updated_at" | "hydration_target_ml" | "language" | "theme"> & { hydration_target_ml?: number | null };
-    preferences: Omit<Preferences, "updated_at">;
-  }
-  ```
-  Validates everything (422 with per-field `details`), writes profile + preferences, computes targets,
-  marks `onboarding_completed=true`. → `200 { user: User, profile: Profile, preferences: Preferences, targets: NutritionTargets }`.
-  Does **not** generate a plan; plan generation requires the explicit confirmation call below.
+Nine steps: 1 personal, 2 measurements (optional), 3 goals, 4 activity, 5 food preferences, 6 restrictions + allergies,
+7 meal routine, 8 budget (optional), 9 review.
+- `GET /onboarding` → `{ current_step, completed_steps: number[], completed, data /*client draft*/, profile: Profile, updated_at }`
+- `PUT /onboarding/progress` body `{current_step, data?}` → same shape (resume point + draft, ≤ 32 KB).
+- `PUT /onboarding/step/{n}` body = that step's section (step 6: `ProfileRestrictions & ProfileAllergies`, allergy_status
+  required; step 9: `{}`) → same shape. Saves straight into the profile tables, marks the step done, moves to n+1.
+  Omitted fields keep their saved values, so `{}` skips the optional steps. 422 with per-field `details`.
+- `POST /onboarding/complete` (no body) → `200 { user, profile, targets }`. Requires full name, goal, activity level and
+  `allergy_status` ≠ unknown. Does **not** generate a plan; plan generation requires the explicit confirmation call below.
 
 ### Profile & preferences
-- `GET /profile` → `Profile`; `PATCH /profile` (any subset of Profile writable fields) → `Profile`
-- `GET /preferences` → `Preferences`; `PUT /preferences` (full object minus updated_at) → `{ preferences: Preferences, plans_flagged: string[] }`
-  If `allergies`, `intolerances`, `excluded_ingredients` change, or `PATCH /profile` changes `diet_type`, every
-  `active`/`draft` plan becomes `needs_revalidation` (ids returned in `plans_flagged`; profile PATCH returns them in header `X-Plans-Flagged`).
-- `GET /nutrition/targets` → `NutritionTargets`
+- `GET /profile` → `Profile` (all sections, allergies and restrictions included).
+- `PATCH /profile/{personal|measurements|goals|activity|preferences|restrictions|allergies|meal-routine|budget}` body =
+  that section (partial: omitted fields keep their values; unknown fields → 422) → `{ profile, plans_flagged, changed_sections }`.
+- `PUT /profile` body `{ personal, measurements, goals, activity, preferences, restrictions, allergies, meal_routine, budget, settings? }`
+  → same shape; all sections saved in one transaction.
+- `PATCH /profile` body `ProfileSettings` (theme, water target) → same shape.
+- Changing restrictions or allergies flags every `active`/`draft` plan `needs_revalidation` in the same transaction
+  (ids in `plans_flagged` and header `X-Plans-Flagged`). Measurement changes add a `body_measurements` row; important
+  changes are logged in `profile_change_log` (section + field names only, never values).
+- `GET /preferences` → `Preferences`; `PUT /preferences` (full object minus updated_at) → `{ preferences, plans_flagged }`
+  (changes to `intolerances` or `excluded_ingredients` flag plans).
+- `GET /nutrition/targets` → `NutritionTargets` (estimated maintenance energy; no automatic deficit or surplus for any goal).
 
 ### Foods (catalogue)
 - `GET /foods?q=&category=&diet=&country=&exclude_allergens=egg,peanut&ids=uuid,uuid&limit=20&cursor=` → paginated `Food[]` (q matches name + local_names, trigram/ILIKE)
@@ -195,8 +217,10 @@ endpoints return `403 EMAIL_NOT_VERIFIED`.
 
 Validation issue codes: errors `RESTRICTION_VIOLATION`, `CALORIES_OUT_OF_RANGE` (daily total outside ±15 % of target),
 `EMPTY_MEAL`, `EMPTY_PLAN`, `UNKNOWN_FOOD`; warnings `LOW_PROTEIN` (< 80 % of target), `OVER_BUDGET`, `DISLIKED_FOOD`,
-`REPETITIVE`, `UNVERIFIED_NUTRITION`. A plan is `valid` when it has no errors. Generation requires a complete profile
-(422 with `details.profile` otherwise).
+`REPETITIVE`, `UNVERIFIED_NUTRITION`. A plan is `valid` when it has no errors. Generation requires an answered allergy question
+(422 `details.allergy_status` while it is `unknown`) and a complete profile (422 with `details.profile` otherwise).
+Restrictions are loaded from `user_allergies`, `user_dietary_restrictions` and `preferences` on every request and
+enforced in code (engine, substitutions, validator, AI tool results), never by the AI prompt alone.
 
 ### Meals (instances of the active plan)
 - `GET /meals?from=YYYY-MM-DD&to=YYYY-MM-DD` → `Meal[]` from the active plan (max 62 days). Used by home, calendar, reminders, offline cache.
