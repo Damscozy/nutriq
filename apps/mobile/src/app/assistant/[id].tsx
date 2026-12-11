@@ -7,6 +7,7 @@ import { Button, ErrorState, OfflineBanner, Text } from '@/components/ui';
 import { useChat, type PendingTurn } from '@/features/assistant/hooks';
 import { useIsOnline } from '@/stores/network-store';
 import { MIN_TOUCH, useTheme } from '@/theme';
+import { contentFrame } from '@/utils/responsive';
 import type { ChatMessage } from '@/types/api';
 import { openPaywall } from '@/features/subscriptions/components/UpgradePrompt';
 
@@ -127,7 +128,7 @@ export default function Chat() {
             data={rows}
             keyExtractor={(r) => r.key}
             renderItem={render}
-            contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
+            contentContainerStyle={[contentFrame, { padding: spacing.lg, gap: spacing.md, flexGrow: 1 }]}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
             ListEmptyComponent={
               messages.isPending ? (

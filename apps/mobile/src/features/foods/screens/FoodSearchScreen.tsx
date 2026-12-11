@@ -9,6 +9,7 @@ import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
+import { contentFrame } from '@/utils/responsive';
 import type { Food } from '@/types/api';
 import { activeFilterCount, EMPTY_FILTERS, FoodCard, FoodFilterSheet, FoodSearchBar, filtersToQuery, type FoodFilters } from '../components';
 import { useClearRecentFoodSearches, useFoodCatalogue, useMyCatalogueAllergens, useRecentFoodSearches } from '../hooks';
@@ -134,7 +135,7 @@ export function FoodSearchScreen() {
         }}
         onEndReachedThreshold={0.4}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: spacing.xl }}
+        contentContainerStyle={[contentFrame, { padding: spacing.xl }]}
         initialNumToRender={12}
         windowSize={7}
       />

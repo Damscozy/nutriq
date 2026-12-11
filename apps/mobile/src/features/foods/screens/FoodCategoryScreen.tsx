@@ -9,6 +9,7 @@ import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
+import { contentFrame } from '@/utils/responsive';
 import type { Food } from '@/types/api';
 import { activeFilterCount, EMPTY_FILTERS, FoodCard, FoodFilterSheet, filtersToQuery, type FoodFilters } from '../components';
 import { useFoodCatalogue, useFoodCategory, useMyCatalogueAllergens } from '../hooks';
@@ -89,7 +90,7 @@ export function FoodCategoryScreen() {
           if (catalogue.hasNextPage && !catalogue.isFetchingNextPage) void catalogue.fetchNextPage();
         }}
         onEndReachedThreshold={0.4}
-        contentContainerStyle={{ padding: spacing.xl }}
+        contentContainerStyle={[contentFrame, { padding: spacing.xl }]}
       />
       <FoodFilterSheet visible={sheet} value={filters} onChange={setFilters} onClose={() => setSheet(false)} myAllergens={myAllergens} />
     </SafeAreaView>

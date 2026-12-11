@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { Pill } from '@/components/ui/Pill';
 import type { FoodVerificationStatus, Macros, Meal, MealPlanSummary, MealSlot, PlanValidation } from '@/types/api';
+import { useResponsive } from '@/hooks/useResponsive';
 import { onboardingDecor, useTheme } from '@/theme';
 import { formatKcal, formatMoney } from '@/utils/format';
 import { slotLabel } from './model';
@@ -88,6 +89,8 @@ export const MealCard = memo(function MealCard({
 }) {
   const { colors, spacing, radii, elevation } = useTheme();
   const status = mode === 'review' ? REVIEW[meal.review_status] : STATUS[meal.status];
+  // Small phones (e.g. 320 pt wide) give the text more room.
+  const narrow = useResponsive().width < 360;
   const actionable = mode === 'track' && (onComplete || onSkip) && meal.status === 'planned';
   return (
     <Pressable
@@ -135,7 +138,7 @@ export const MealCard = memo(function MealCard({
           </View>
         ) : null}
       </View>
-      <MealPhoto meal={meal} />
+      <MealPhoto meal={meal} size={narrow ? 72 : 104} />
     </Pressable>
   );
 });

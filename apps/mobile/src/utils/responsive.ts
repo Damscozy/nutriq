@@ -1,5 +1,11 @@
 import { breakpoints, sizes } from '@/theme/tokens';
 
+/**
+ * Centres a content column and caps it at `sizes.maxContentWidth`, so lists and forms stay readable on tablets and
+ * the web. Spread into a ScrollView/FlatList contentContainerStyle or a footer.
+ */
+export const contentFrame = { width: '100%', maxWidth: sizes.maxContentWidth, alignSelf: 'center' } as const;
+
 export type SizeClass = 'compact' | 'medium' | 'expanded';
 
 /** Phone portrait is `compact`; small tablets and phone landscape `medium`; large tablets and the web `expanded`. */

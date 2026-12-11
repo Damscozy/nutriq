@@ -10,6 +10,7 @@ import { CardSkeleton, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { useProfile } from '@/features/profile/hooks';
 import { MIN_TOUCH, useTheme } from '@/theme';
+import { contentFrame } from '@/utils/responsive';
 import type { Food } from '@/types/api';
 import { FoodCard, FoodCategoryCard } from '../components';
 import { useFavouriteFoods, useFeaturedNigerianFoods, useFoodCategories, usePopularCatalogueFoods, useRecentlyViewedFoods } from '../hooks';
@@ -68,7 +69,7 @@ export function FoodDiscoveryScreen() {
       <HeaderGlow variant="soft" height={320} />
       <Stack.Screen options={{ headerShown: false }} />
       <OfflineBanner />
-      <ScrollView contentContainerStyle={{ padding: spacing.xl, gap: spacing.xl }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[contentFrame, { padding: spacing.xl, gap: spacing.xl }]} keyboardShouldPersistTaps="handled">
         <View style={{ gap: spacing.md }}>
           <Text variant="h1" accessibilityRole="header">
             Foods

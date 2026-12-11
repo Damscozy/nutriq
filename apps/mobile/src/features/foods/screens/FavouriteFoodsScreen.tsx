@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderGlow } from '@/components/ui/Decor';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
 import { useTheme } from '@/theme';
+import { contentFrame } from '@/utils/responsive';
 import { FoodCard } from '../components';
 import { useFavouriteFoods } from '../hooks';
 
@@ -41,7 +42,7 @@ export function FavouriteFoodsScreen() {
           if (favs.hasNextPage && !favs.isFetchingNextPage) void favs.fetchNextPage();
         }}
         onEndReachedThreshold={0.4}
-        contentContainerStyle={{ padding: spacing.xl }}
+        contentContainerStyle={[contentFrame, { padding: spacing.xl }]}
       />
     </SafeAreaView>
   );

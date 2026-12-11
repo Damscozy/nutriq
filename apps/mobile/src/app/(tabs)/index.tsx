@@ -19,6 +19,7 @@ import { consumedFrom, hhmm, nextMeal } from '@/features/plans/model';
 import { useOutboxStore } from '@/services/outbox/outbox';
 import { useSessionStore } from '@/stores/session-store';
 import { onboardingDecor, useTheme } from '@/theme';
+import { contentFrame } from '@/utils/responsive';
 import { formatKcal, greetingFor, todayISO } from '@/utils/format';
 
 function MacroRow({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
@@ -59,7 +60,7 @@ export default function Home() {
       <HeaderGlow variant="soft" height={340} />
       <OfflineBanner />
       <ScrollView
-        contentContainerStyle={{ padding: spacing.xl, gap: spacing.lg }}
+        contentContainerStyle={[contentFrame, { padding: spacing.xl, gap: spacing.lg }]}
         refreshControl={<RefreshControl refreshing={dash.isRefetching} onRefresh={() => void dash.refetch()} />}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <View style={{ flex: 1, gap: spacing.xxs }}>
