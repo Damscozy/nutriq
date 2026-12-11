@@ -85,7 +85,7 @@ func (q *Queries) GetOnboardingProgress(ctx context.Context, userID uuid.UUID) (
 }
 
 const getPreferences = `-- name: GetPreferences :one
-SELECT user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, intolerances, updated_at FROM preferences WHERE user_id = $1
+SELECT user_id, disliked_food_ids, excluded_ingredients, intolerances, updated_at FROM preferences WHERE user_id = $1
 `
 
 func (q *Queries) GetPreferences(ctx context.Context, userID uuid.UUID) (Preference, error) {
@@ -93,7 +93,6 @@ func (q *Queries) GetPreferences(ctx context.Context, userID uuid.UUID) (Prefere
 	var i Preference
 	err := row.Scan(
 		&i.UserID,
-		&i.FavouriteFoodIds,
 		&i.DislikedFoodIds,
 		&i.ExcludedIngredients,
 		&i.Intolerances,
@@ -419,17 +418,16 @@ func (q *Queries) UpsertOnboardingProgress(ctx context.Context, arg UpsertOnboar
 }
 
 const upsertPreferences = `-- name: UpsertPreferences :one
-INSERT INTO preferences (user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, intolerances, updated_at)
-VALUES ($1, $2, $3, $4, $5, now())
+INSERT INTO preferences (user_id, disliked_food_ids, excluded_ingredients, intolerances, updated_at)
+VALUES ($1, $2, $3, $4, now())
 ON CONFLICT (user_id) DO UPDATE SET
-    favourite_food_ids = EXCLUDED.favourite_food_ids, disliked_food_ids = EXCLUDED.disliked_food_ids,
+    disliked_food_ids = EXCLUDED.disliked_food_ids,
     excluded_ingredients = EXCLUDED.excluded_ingredients, intolerances = EXCLUDED.intolerances, updated_at = now()
-RETURNING user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, intolerances, updated_at
+RETURNING user_id, disliked_food_ids, excluded_ingredients, intolerances, updated_at
 `
 
 type UpsertPreferencesParams struct {
 	UserID              uuid.UUID
-	FavouriteFoodIds    []uuid.UUID
 	DislikedFoodIds     []uuid.UUID
 	ExcludedIngredients []string
 	Intolerances        []string
@@ -438,7 +436,6 @@ type UpsertPreferencesParams struct {
 func (q *Queries) UpsertPreferences(ctx context.Context, arg UpsertPreferencesParams) (Preference, error) {
 	row := q.db.QueryRow(ctx, upsertPreferences,
 		arg.UserID,
-		arg.FavouriteFoodIds,
 		arg.DislikedFoodIds,
 		arg.ExcludedIngredients,
 		arg.Intolerances,
@@ -446,7 +443,6 @@ func (q *Queries) UpsertPreferences(ctx context.Context, arg UpsertPreferencesPa
 	var i Preference
 	err := row.Scan(
 		&i.UserID,
-		&i.FavouriteFoodIds,
 		&i.DislikedFoodIds,
 		&i.ExcludedIngredients,
 		&i.Intolerances,

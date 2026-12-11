@@ -56,7 +56,7 @@ Set these as secrets in your platform (never in the image or the repository):
    ```bash
    docker run --rm --env-file prod.env registry.example.com/nutriq-api:<tag> /usr/local/bin/seed
    ```
-   - Seed rows are marked `unverified` (transcribed from USDA FoodData Central) or `pending_review` (recipe estimates). The app shows that status.
+   - Seed rows are marked `unverified` (transcribed from USDA FoodData Central) or `estimated` (recipe estimates). The app shows that status.
    - Replace them with a verified, machine-imported dataset before you make nutrition claims.
 4. Deploy one worker.
 5. Point health checks at `GET /health` (liveness) and `GET /ready` (checks Postgres and Redis). Inside the container, `/usr/local/bin/api healthcheck` probes `/ready` without needing a shell.

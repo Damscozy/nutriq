@@ -54,7 +54,9 @@ export type MealSize = 'skip' | 'light' | 'regular' | 'heavy';
 export type SnackPreference = 'none' | 'one' | 'two' | 'flexible';
 export type MealSlot = 'breakfast' | 'morning_snack' | 'lunch' | 'afternoon_snack' | 'dinner' | 'custom';
 export type BudgetPeriod = 'daily' | 'weekly' | 'monthly';
-export type VerificationStatus = 'verified' | 'unverified' | 'pending_review';
+/** Value level: rejected values are ignored by the engine. Food level adds incomplete (core values missing). */
+export type VerificationStatus = 'verified' | 'estimated' | 'unverified' | 'rejected';
+export type FoodVerificationStatus = VerificationStatus | 'incomplete';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 export type AccountStatus = 'active' | 'suspended' | 'deactivated';
@@ -267,10 +269,26 @@ export interface NutritionTargets extends Macros {
   notes: string[];
 }
 
-export type FoodType = 'ingredient' | 'prepared_meal';
+export type FoodType = 'ingredient' | 'prepared_food' | 'recipe' | 'beverage';
 export type NutrientBasis = 'measured' | 'label' | 'calculated' | 'estimated';
 export type CatalogueAllergen = 'peanut' | 'tree_nut' | 'milk' | 'egg' | 'fish' | 'shellfish' | 'soy' | 'wheat_gluten' | 'sesame';
-export type FoodSort = 'name' | 'relevance' | 'popular' | 'energy_asc' | 'energy_desc' | 'protein_desc';
+/** popular uses real usage only; newest is recently added */
+export type FoodSort = 'name' | 'relevance' | 'popular' | 'newest' | 'energy_asc' | 'energy_desc' | 'protein_desc';
+export type AllergenDataStatus = 'complete' | 'derived' | 'incomplete';
+export type EligibilityStatus = 'eligible' | 'excluded' | 'requires_review' | 'insufficient_data';
+export interface EligibilityReason {
+  code: string;
+  message: string;
+  effect: 'exclude' | 'review' | 'insufficient' | 'info';
+}
+/** The caller's suitability result. Missing allergen data is never reported as eligible. */
+export interface Eligibility {
+  status: EligibilityStatus;
+  reasons: EligibilityReason[];
+}
+export interface FoodEligibility extends Eligibility {
+  food_id: string;
+}
 
 export interface Food {
   id: string;
@@ -280,9 +298,12 @@ export interface Food {
   local_names: string[];
   category: string;
   category_name: string;
+  /** top-level category of category */
+  root_category: string;
   food_type: FoodType;
   cuisine: string | null;
   country_code: string | null;
+  region: string | null;
   preparation_method: string | null;
   image_url: string | null;
   description: string;
@@ -294,17 +315,40 @@ export interface Food {
   per_100g: (Macros & { fiber_g: number | null }) | null;
   per_serving: Macros | null;
   diet_tags: DietType[];
+  /** own and ingredient-level allergens (contains or may_contain) */
   allergens: string[];
+  /** incomplete is never treated as allergen-free */
+  allergen_status: AllergenDataStatus;
   price_estimate: { amount: number; currency: string; per_g: number } | null;
-  source: { name: string; reference: string | null; verification_status: VerificationStatus };
+  source: { name: string; reference: string | null; verification_status: FoodVerificationStatus };
   status: 'active' | 'archived';
+  created_at: string;
+  /** present on detail, favourites and lists requested with for_me=true */
+  eligibility?: Eligibility;
+  is_favourite?: boolean;
 }
 export interface FoodCategory {
   slug: string;
   name: string;
   parent: string | null;
+  sort_order: number;
+  description: string;
+  image_url: string | null;
+  is_active: boolean;
   /** active foods in the category and its subcategories */
   count: number;
+}
+export interface FoodCategoryDetail extends FoodCategory {
+  path: { slug: string; name: string }[];
+  subcategories: FoodCategory[];
+}
+export interface FavouriteFood extends Food {
+  favourited_at: string;
+}
+export interface FavouriteFoodPage {
+  items: FavouriteFood[];
+  next_cursor: string | null;
+  total: number;
 }
 
 export interface NutrientDefinition {
@@ -330,6 +374,8 @@ export interface FoodServing {
   unit: string;
   grams: number;
   is_default: boolean;
+  description: string | null;
+  volume_ml: number | null;
   basis: 'measured' | 'label' | 'estimated';
   verification_status: VerificationStatus;
   source_id: string;
@@ -339,14 +385,17 @@ export interface DataSource {
   id: string;
   slug: string;
   name: string;
-  kind: 'composition_database' | 'food_label' | 'professional_review' | 'recipe_calculation' | 'estimate';
+  kind: 'composition_database' | 'research_database' | 'food_label' | 'professional_review' | 'recipe_calculation' | 'estimate';
   publisher: string | null;
   version: string | null;
   url: string | null;
+  licence: string | null;
+  attribution: string | null;
+  access_date: string | null;
 }
 export interface FoodVerification {
-  /** lowest status across energy and macros; "none" when there is no data */
-  status: VerificationStatus | 'none';
+  /** lowest status across energy and macros; incomplete when any is missing */
+  status: FoodVerificationStatus;
   basis: NutrientBasis | 'mixed' | 'none';
   reviewed_at: string | null;
   summary: string;
@@ -357,21 +406,55 @@ export interface FoodDetail extends Food {
   /** tracked nutrient codes with no value for this food */
   missing_nutrients: string[];
   servings: FoodServing[];
-  allergen_details: { allergen: CatalogueAllergen; presence: 'contains' | 'may_contain'; notes: string | null }[];
-  dietary_attributes: string[];
+  allergen_details: {
+    allergen: CatalogueAllergen;
+    name: string;
+    presence: 'contains' | 'may_contain';
+    notes: string | null;
+    verification_status: 'verified' | 'unverified';
+    /** the ingredient the allergen comes from; null for the food's own record */
+    via: string | null;
+  }[];
+  dietary_attributes: DietaryAttribute[];
+  translations: FoodTranslation[];
   ingredient_details: {
     position: number;
     name: string;
     food_id: string | null;
     food_slug: string | null;
     food_name: string | null;
+    quantity: number | null;
+    unit: string | null;
     grams_per_100g: number | null;
-    notes: string | null;
+    preparation_notes: string | null;
   }[];
-  images: { url: string; alt_text: string; attribution: string | null; licence: string | null; is_primary: boolean }[];
+  images: {
+    url: string;
+    alt_text: string;
+    image_type: 'photo' | 'illustration' | 'thumbnail';
+    source: string | null;
+    attribution: string | null;
+    licence: string | null;
+    is_primary: boolean;
+  }[];
   sources: DataSource[];
   verification: FoodVerification;
   nutrient_definitions: NutrientDefinition[];
+}
+/** value false: known not to apply. An attribute that is absent is unknown. */
+export interface DietaryAttribute {
+  code: string;
+  name: string;
+  value: boolean;
+  basis: 'derived' | 'reviewed' | 'label';
+  verification_status: 'verified' | 'unverified';
+}
+export interface FoodTranslation {
+  language_code: string;
+  region: string | null;
+  display_name: string;
+  alternative_names: string[];
+  notes: string | null;
 }
 export interface UnitConversion {
   unit: string;
@@ -444,13 +527,17 @@ export interface CalculationResult {
   complete: boolean;
   all_values_verified: boolean;
   warnings: CalculationWarning[];
+  /** describes how totals were computed */
+  calculation_method: string;
   sources: DataSource[];
 }
 export interface RecipeCalculationInput {
   items: CalculationItem[];
   /** servings the batch yields */
   servings: number;
+  /** give at most one of cooked_weight_g and yield_factor (cooked weight / raw weight) */
   cooked_weight_g?: number;
+  yield_factor?: number;
   scale_to_servings?: number;
 }
 export interface RecipeCalculationResult {
@@ -458,7 +545,9 @@ export interface RecipeCalculationResult {
   servings: number;
   per_serving: NutrientAmount[];
   per_100g: NutrientAmount[];
-  per_100g_basis: 'cooked_weight' | 'raw_ingredient_weight';
+  per_100g_basis: 'cooked_weight' | 'yield_factor' | 'raw_ingredient_weight';
+  finished_weight_g: number;
+  calculation_method: string;
   scaled?: {
     servings: number;
     factor: number;
@@ -477,7 +566,7 @@ export interface MealItem {
   household_measure: string | null;
   macros: Macros;
   price_estimate: number | null;
-  verification_status: VerificationStatus;
+  verification_status: FoodVerificationStatus;
 }
 export type MealStatus = 'planned' | 'completed' | 'skipped';
 export type MealReviewStatus = 'pending' | 'accepted' | 'rejected';

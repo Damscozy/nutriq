@@ -9,6 +9,7 @@ export const StorageKeys = {
   outbox: 'nutriq.outbox.v1',
   lastTimezone: 'nutriq.last-timezone.v1',
   notificationState: 'nutriq.notifications.v1',
+  recentlyViewedFoods: 'nutriq.foods.recently-viewed.v1',
 } as const;
 
 export const zustandStorage = createJSONStorage(() => AsyncStorage);

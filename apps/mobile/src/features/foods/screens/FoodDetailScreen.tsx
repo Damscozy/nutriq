@@ -7,17 +7,28 @@ import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { Pill } from '@/components/ui/Pill';
-import { useProfile } from '@/features/profile/hooks';
 import { useTheme } from '@/theme';
 import type { FoodDetail, FoodServings } from '@/types/api';
-import { FoodImage, MacroBar, NutrientTable, ServingSelector, VerificationBadge } from '../components';
-import { useFoodDetail, useFoodServings } from '../hooks';
-import { allergenLabel, catalogueAllergen, defaultSelection, gramsFor, scaleNutrients, type PortionSelection } from '../services/portion';
+import {
+  EligibilityCard,
+  FavouriteButton,
+  FoodImage,
+  FoodVerificationBadge,
+  MacroBreakdown,
+  NutrientTable,
+  NutritionSummary,
+  ServingSizeSelector,
+} from '../components';
+import { useFoodDetail, useFoodServings, useRecordFoodView, useToggleFavourite } from '../hooks';
+import { allergenLabel, defaultSelection, FOOD_TYPE_LABELS, gramsFor, scaleNutrients, type PortionSelection } from '../services/portion';
+
+const LANGUAGES: Record<string, string> = { en: 'English', yo: 'Yoruba', ig: 'Igbo', ha: 'Hausa', pcm: 'Nigerian Pidgin', fr: 'French' };
 
 export function FoodDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const detail = useFoodDetail(id ?? '');
   const servings = useFoodServings(id ?? '');
+  useRecordFoodView(detail.data);
   const title = detail.data?.name ?? 'Food';
   return (
     <>
@@ -51,9 +62,11 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
   const grams = gramsFor(selection, servings.servings, servings.conversions);
   const scaled = useMemo(() => (grams === null ? [] : scaleNutrients(food.nutrients, grams, servings.conversions)), [food.nutrients, grams, servings.conversions]);
   const names = useMemo(() => Object.fromEntries(food.nutrient_definitions.map((d) => [d.code, d.name])), [food.nutrient_definitions]);
-  const profile = useProfile();
-  const mine = new Set((profile.data?.allergies ?? []).filter((a) => a.allergen !== 'custom').map((a) => catalogueAllergen(a.allergen)));
-  const conflicts = food.allergen_details.filter((a) => mine.has(a.allergen));
+  const favourite = useToggleFavourite(food.id);
+  const isFav = food.is_favourite === true;
+  const suitable = food.dietary_attributes.filter((a) => a.value);
+  const notSuitable = food.dietary_attributes.filter((a) => !a.value && ['vegan', 'vegetarian', 'pescatarian', 'halal'].includes(a.code));
+  const otherNames = food.translations.filter((t) => t.language_code !== 'en' || t.region);
   const sourceName = (sid: string) => food.sources.find((s) => s.id === sid)?.name ?? 'Unknown source';
   const hasData = food.nutrients.length > 0;
 
@@ -62,9 +75,12 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
       <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
         <FoodImage uri={food.image_url} name={food.name} size={88} />
         <View style={{ flex: 1, gap: spacing.xxs }}>
-          <Text variant="h1" accessibilityRole="header">
-            {food.name}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs }}>
+            <Text variant="h1" accessibilityRole="header" style={{ flex: 1 }}>
+              {food.name}
+            </Text>
+            <FavouriteButton active={isFav} disabled={favourite.isPending} onPress={() => favourite.mutate(!isFav)} />
+          </View>
           {food.local_names.length > 0 ? (
             <Text variant="caption" tone="secondary">
               Also called {food.local_names.join(', ')}
@@ -74,43 +90,33 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
             <Pill label={food.category_name} />
             {food.cuisine ? <Pill label={food.cuisine} tone="info" /> : null}
             {food.preparation_method_detail ? <Pill label={food.preparation_method_detail.name} /> : null}
-            <Pill label={food.food_type === 'prepared_meal' ? 'Dish' : 'Ingredient'} />
+            <Pill label={FOOD_TYPE_LABELS[food.food_type] ?? food.food_type} />
+            {food.region ? <Pill label={food.region} /> : null}
           </View>
         </View>
       </View>
 
-      {conflicts.length > 0 ? (
-        <Card style={{ gap: spacing.xs }}>
-          <Text variant="bodyStrong" tone="error" accessibilityRole="alert">
-            Contains your allergen: {conflicts.map((c) => allergenLabel(c.allergen)).join(', ')}
-          </Text>
-          <Text variant="caption" tone="secondary">
-            Based on your profile. Recipes vary, so always check ingredients.
-          </Text>
-        </Card>
-      ) : null}
+      {food.eligibility ? <EligibilityCard eligibility={food.eligibility} /> : null}
 
       {food.description ? <Text>{food.description}</Text> : null}
 
       <Card style={{ gap: spacing.sm }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
           <Text variant="h2">Nutrition</Text>
-          <VerificationBadge verification={food.verification} />
+          <FoodVerificationBadge verification={food.verification} />
         </View>
         <Text variant="caption" tone="secondary">
           {food.verification.summary}
         </Text>
         {hasData ? (
           <>
-            <ServingSelector servings={servings.servings} conversions={servings.conversions} value={selection} onChange={setSelection} />
+            <ServingSizeSelector servings={servings.servings} conversions={servings.conversions} value={selection} onChange={setSelection} />
             {grams === null ? (
               <Text tone="error">Enter an amount greater than zero.</Text>
             ) : (
               <>
-                <Text variant="label" accessibilityLiveRegion="polite" testID="portion-grams">
-                  For {Math.round(grams * 10) / 10} g
-                </Text>
-                <MacroBar nutrients={scaled} />
+                <NutritionSummary nutrients={scaled} grams={grams} />
+                <MacroBreakdown nutrients={scaled} />
               </>
             )}
           </>
@@ -124,29 +130,62 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
 
       <Card style={{ gap: spacing.xs }}>
         <Text variant="h2">Allergens</Text>
+        {food.allergen_status === 'incomplete' ? (
+          <Text tone="warning" testID="allergen-incomplete">
+            Allergen information for this food is incomplete. Do not assume it is free of any allergen.
+          </Text>
+        ) : null}
         {food.allergen_details.length === 0 ? (
-          <Text tone="secondary">No common allergens are recorded for this food. Recipes and brands vary, so check labels if you have an allergy.</Text>
+          food.allergen_status !== 'incomplete' ? (
+            <Text tone="secondary">No common allergens are recorded for this food. Recipes and brands vary, so check labels if you have an allergy.</Text>
+          ) : null
         ) : (
           food.allergen_details.map((a) => (
-            <Text key={a.allergen}>
+            <Text key={`${a.allergen}-${a.via ?? ''}`}>
               {a.presence === 'contains' ? 'Contains' : 'May contain'} {allergenLabel(a.allergen).toLowerCase()}
-              {a.notes ? ` (${a.notes})` : ''}
+              {a.via ? ` (from ${a.via})` : ''}
+              {a.notes ? `. ${a.notes}` : ''}
             </Text>
           ))
         )}
+        {food.allergen_status === 'derived' && food.allergen_details.length > 0 ? (
+          <Text variant="caption" tone="secondary">
+            Based on the typical recipe, not a verified label.
+          </Text>
+        ) : null}
       </Card>
 
-      {food.dietary_attributes.length > 0 ? (
+      {suitable.length > 0 || notSuitable.length > 0 ? (
         <View style={{ gap: spacing.xs }}>
-          <Text variant="h2">Suitable for</Text>
+          {suitable.length > 0 ? <Text variant="h2">Suitable for</Text> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-            {food.dietary_attributes
-              .filter((d) => d !== 'other')
-              .map((d) => (
-                <Pill key={d} label={d.charAt(0).toUpperCase() + d.slice(1)} tone="success" />
-              ))}
+            {suitable.map((d) => (
+              <Pill key={d.code} label={d.name} tone="success" />
+            ))}
           </View>
+          {notSuitable.length > 0 ? (
+            <Text variant="caption" tone="secondary">
+              Not {notSuitable.map((d) => d.name.toLowerCase()).join(', ')}.
+            </Text>
+          ) : null}
+          {food.dietary_attributes.some((d) => d.basis === 'derived') ? (
+            <Text variant="caption" tone="secondary">
+              Worked out from the ingredients and allergens on record; not independently certified.
+            </Text>
+          ) : null}
         </View>
+      ) : null}
+
+      {otherNames.length > 0 ? (
+        <Card style={{ gap: spacing.xs }}>
+          <Text variant="h2">Other names</Text>
+          {otherNames.map((t) => (
+            <Text key={`${t.language_code}-${t.region ?? ''}`}>
+              {LANGUAGES[t.language_code] ?? t.language_code}
+              {t.region ? ` (${t.region})` : ''}: {[t.display_name, ...t.alternative_names].join(', ')}
+            </Text>
+          ))}
+        </Card>
       ) : null}
 
       {food.ingredient_details.length > 0 ? (
@@ -158,10 +197,16 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
                 key={i.position}
                 accessibilityRole="link"
                 onPress={() => router.push({ pathname: '/foods/[id]', params: { id: i.food_id as string } })}>
-                <Text tone="primary">• {i.name}</Text>
+                <Text tone="primary">
+                  • {i.name}
+                  {i.quantity !== null && i.unit ? ` · ${i.quantity} ${i.unit}` : ''}
+                </Text>
               </Pressable>
             ) : (
-              <Text key={i.position}>• {i.name}</Text>
+              <Text key={i.position}>
+                • {i.name}
+                {i.quantity !== null && i.unit ? ` · ${i.quantity} ${i.unit}` : ''}
+              </Text>
             ),
           )}
         </Card>
@@ -177,6 +222,16 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
               <Text variant="caption" tone="secondary">
                 {s.publisher}
                 {s.version ? ` · ${s.version}` : ''}
+              </Text>
+            ) : null}
+            {s.licence ? (
+              <Text variant="caption" tone="secondary">
+                Licence: {s.licence}
+              </Text>
+            ) : null}
+            {s.attribution ? (
+              <Text variant="caption" tone="secondary">
+                {s.attribution}
               </Text>
             ) : null}
             {s.url ? (

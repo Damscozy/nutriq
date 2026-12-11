@@ -44,6 +44,7 @@ export function startQueryEnvironment(): () => void {
   const unsubSignOut = onSignOut(() => {
     queryClient.clear();
     void AsyncStorage.removeItem(StorageKeys.queryCache);
+    void AsyncStorage.removeItem(StorageKeys.recentlyViewedFoods);
   });
   return () => {
     unsubNet();
@@ -64,6 +65,9 @@ export const queryKeys = {
   foodPopular: ['foods', 'popular'] as const,
   food: (id: string) => ['foods', 'detail', id] as const,
   foodServings: (id: string) => ['foods', 'servings', id] as const,
+  foodCategory: (slug: string) => ['foods', 'category', slug] as const,
+  foodFavourites: ['foods', 'favourites'] as const,
+  foodRecentlyViewed: ['foods', 'recently-viewed'] as const,
   assistantStatus: ['assistant', 'status'] as const,
   dashboard: (date: string) => ['dashboard', date] as const,
   plans: (status?: string) => ['mealPlans', 'list', status ?? 'all'] as const,

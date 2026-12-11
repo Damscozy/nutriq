@@ -3,7 +3,7 @@
 **Status:** Accepted
 
 ## Nutrition data provenance
-Every food row stores `source_name`, `source_reference`, `verification_status` (`verified | unverified | pending_review`),
+Every food row stores `source_name`, `source_reference`, `verification_status` (originally `verified | unverified | pending_review`; see ADR-007 for the current vocabulary),
 `serving_size_g` and macros **per 100 g**. Seed data rules:
 - Single-ingredient foods use published USDA FoodData Central SR Legacy values, cited by NDB number in
   `source_reference`. Because the seed values were transcribed rather than imported from the FDC API, they are marked

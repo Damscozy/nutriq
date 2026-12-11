@@ -29,12 +29,12 @@ labelled as estimates. The planner and assistant (Phases 1–2) already read sum
   JSON release and writes only the NDB numbers the seed references to `internal/foods/seeddata/fdc_sr_legacy.json`,
   with a unit check per nutrient. Nothing is hand-typed.
 - Exact FDC matches are `measured` / `verified`. When FDC has no exact match (e.g. plantain fried in palm oil, ofada
-  rice, egusi seeds), the closest record is used as `measured` / `pending_review`, and the reference says
+  rice, egusi seeds), the closest record is used as `measured` / `unverified`, and the reference says
   "Closest available record".
 - Nigerian composite dishes (jollof, moi moi, egusi soup, …) are NutriQ recipe estimates: `estimated` /
-  `pending_review`, source `nutriq-recipe-estimate`. They are shown with an "Estimated" badge in the app and raise
+  `estimated`, source `nutriq-recipe-estimate`. They are shown with an "Estimated" badge in the app and raise
   `ESTIMATED_VALUES` warnings in calculations until a professional review replaces them.
-- Foods with no defensible data (fufu, ogbono soup) are catalogued with no nutrient rows. The API reports
+- Foods with no defensible data (fufu, ogbono soup) are catalogued with no nutrient rows and food status `incomplete`. The API reports
   `has_nutrition: false`, and calculations return `NO_NUTRITION_DATA`. No zeros are stored.
 - FDC household portions become serving records with their measured gram weight. Local servings (a wrap of eba, a
   wrap of moi moi) are `estimated` and labelled so.
@@ -67,6 +67,23 @@ labelled as estimates. The planner and assistant (Phases 1–2) already read sum
   every admin request, not taken from the token. Admin writes go through the same `Save` path as the seed
   (validation, children replaced, summary refreshed) and are recorded in `food_audit_log`.
 - The admin UI is Phase 9. Phase 3 delivers the API and a CLI (`cmd/admin grant-role`).
+
+### Phase 3 extensions (migration 00004)
+- **Status vocabulary:** value level `verified | estimated | unverified | rejected`; food level adds `incomplete`
+  (no energy or macro). `pending_review` was migrated to `estimated` (estimates) or `unverified` (proxies).
+- **Food types:** `ingredient | prepared_food | recipe | beverage`. Foods carry `region`, so regional variants of one
+  dish stay separate records; raw and cooked forms are always separate foods.
+- **Category tree:** `food_categories.parent_slug`, editable by admins without code changes (cycle checks, no
+  deactivation while active foods remain). Lists and filters include subcategories.
+- **Eligibility (`internal/eligibility`):** a pure function over the user's structured restrictions and the food's
+  allergens, attributes and sodium. Results: eligible, excluded, requires_review, insufficient_data. Allergens are
+  matched at ingredient level; `allergen_status = incomplete` gives insufficient_data, never eligible. Results are
+  computed per request and not cached; the app invalidates food queries whenever the profile changes.
+- **Imports:** adapters (JSON, CSV) → normalise → validate → duplicate check → save, one transaction per record, run
+  by the worker. Failed records are stored with their reason. Imports never update curated foods.
+- **Engine:** recipes accept `cooked_weight_g` or `yield_factor`, and results state `calculation_method`.
+- **Favourites** moved to `user_favourite_foods`; `preferences.favourite_food_ids` remains as a compatible view.
+- **Not done:** an optional Redis cache for categories was not added (queries are fast at this size).
 
 ## Consequences
 - Two representations of nutrition exist (child rows and summary columns). Consistency depends on every write going

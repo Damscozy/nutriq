@@ -30,11 +30,28 @@ type Preferences struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-func FromRow(p db.Preference) Preferences {
+// FromRow builds the response; favourites live in user_favourite_foods and are passed in separately.
+func FromRow(p db.Preference, favourites []uuid.UUID) Preferences {
+	if favourites == nil {
+		favourites = []uuid.UUID{}
+	}
 	return Preferences{Input: Input{
-		FavouriteFoodIDs: p.FavouriteFoodIds, DislikedFoodIDs: p.DislikedFoodIds, ExcludedIngredients: p.ExcludedIngredients,
+		FavouriteFoodIDs: favourites, DislikedFoodIDs: p.DislikedFoodIds, ExcludedIngredients: p.ExcludedIngredients,
 		Intolerances: p.Intolerances,
 	}, UpdatedAt: p.UpdatedAt.UTC()}
+}
+
+// SetFavourites replaces a user's favourite foods (used by PUT /preferences and onboarding).
+func SetFavourites(ctx context.Context, q *db.Queries, userID uuid.UUID, ids []uuid.UUID) error {
+	if err := q.ClearFavouriteFoods(ctx, userID); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if _, err := q.AddFavouriteFood(ctx, db.AddFavouriteFoodParams{UserID: userID, FoodID: id}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func empty() Preferences {
@@ -100,7 +117,7 @@ func RestrictionsChanged(a, b Input) bool {
 }
 
 func (in Input) Params(userID uuid.UUID) db.UpsertPreferencesParams {
-	return db.UpsertPreferencesParams{UserID: userID, FavouriteFoodIds: in.FavouriteFoodIDs, DislikedFoodIds: in.DislikedFoodIDs,
+	return db.UpsertPreferencesParams{UserID: userID, DislikedFoodIds: in.DislikedFoodIDs,
 		ExcludedIngredients: in.ExcludedIngredients, Intolerances: in.Intolerances}
 }
 
@@ -110,14 +127,20 @@ type Service struct {
 }
 
 func (s Service) Get(ctx context.Context, userID uuid.UUID) (Preferences, error) {
+	favs, err := s.Q.ListFavouriteFoodIDs(ctx, userID)
+	if err != nil {
+		return Preferences{}, err
+	}
 	p, err := s.Q.GetPreferences(ctx, userID)
 	if err != nil {
 		if database.IsNotFound(err) {
-			return empty(), nil
+			out := empty()
+			out.FavouriteFoodIDs = append(out.FavouriteFoodIDs, favs...)
+			return out, nil
 		}
 		return Preferences{}, err
 	}
-	return FromRow(p), nil
+	return FromRow(p, favs), nil
 }
 
 type UpdateResult struct {
@@ -144,7 +167,10 @@ func (s Service) Put(ctx context.Context, userID uuid.UUID, in Input) (UpdateRes
 		if err != nil {
 			return err
 		}
-		res.Preferences = FromRow(row)
+		if err := SetFavourites(ctx, q, userID, in.FavouriteFoodIDs); err != nil {
+			return err
+		}
+		res.Preferences = FromRow(row, in.FavouriteFoodIDs)
 		if RestrictionsChanged(current.Input, in) {
 			ids, err := q.FlagPlansForRevalidation(ctx, userID)
 			if err != nil {

@@ -12,15 +12,23 @@
     "energy_kcal": 61,
     "fat": 3.25,
     "fibre": 0,
+    "folate": 5,
     "iron": 0.03,
+    "magnesium": 10,
+    "monounsaturated_fat": 0.812,
+    "phosphorus": 84,
+    "polyunsaturated_fat": 0.195,
     "potassium": 132,
     "protein": 3.15,
     "saturated_fat": 1.86,
     "sodium": 43,
     "sugars": 5.05,
     "vitamin_a": 46,
+    "vitamin_b12": 0.45,
     "vitamin_c": 0,
-    "vitamin_d": 1.3
+    "vitamin_d": 1.3,
+    "vitamin_e": 0.07,
+    "zinc": 0.37
    },
    "portions": [
     {
@@ -61,15 +69,23 @@
     "energy_kcal": 61,
     "fat": 3.25,
     "fibre": 0,
+    "folate": 7,
     "iron": 0.05,
+    "magnesium": 12,
+    "monounsaturated_fat": 0.893,
+    "phosphorus": 95,
+    "polyunsaturated_fat": 0.092,
     "potassium": 155,
     "protein": 3.47,
     "saturated_fat": 2.1,
     "sodium": 46,
     "sugars": 4.66,
     "vitamin_a": 27,
+    "vitamin_b12": 0.37,
     "vitamin_c": 0.5,
-    "vitamin_d": 0.1
+    "vitamin_d": 0.1,
+    "vitamin_e": 0.06,
+    "zinc": 0.59
    },
    "portions": [
     {
@@ -110,15 +126,23 @@
     "energy_kcal": 155,
     "fat": 10.6,
     "fibre": 0,
+    "folate": 44,
     "iron": 1.19,
+    "magnesium": 10,
+    "monounsaturated_fat": 4.08,
+    "phosphorus": 172,
+    "polyunsaturated_fat": 1.41,
     "potassium": 126,
     "protein": 12.6,
     "saturated_fat": 3.27,
     "sodium": 124,
     "sugars": 1.12,
     "vitamin_a": 149,
+    "vitamin_b12": 1.11,
     "vitamin_c": 0,
-    "vitamin_d": 2.2
+    "vitamin_d": 2.2,
+    "vitamin_e": 1.03,
+    "zinc": 1.05
    },
    "portions": [
     {
@@ -153,15 +177,23 @@
     "energy_kcal": 884,
     "fat": 100,
     "fibre": 0,
+    "folate": 0,
     "iron": 0.03,
+    "magnesium": 0,
+    "monounsaturated_fat": 46.2,
+    "phosphorus": 0,
+    "polyunsaturated_fat": 32,
     "potassium": 0,
     "protein": 0,
     "saturated_fat": 16.9,
     "sodium": 0,
     "sugars": 0,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 15.7,
+    "zinc": 0.01
    },
    "portions": [
     {
@@ -185,6 +217,57 @@
    ]
   },
   {
+   "fdc_id": 171411,
+   "ndb_number": 4044,
+   "description": "Oil, soybean, salad or cooking",
+   "food_category": "Fats and Oils",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 0,
+    "carbohydrate": 0,
+    "energy_kcal": 884,
+    "fat": 100,
+    "fibre": 0,
+    "folate": 0,
+    "iron": 0.05,
+    "magnesium": 0,
+    "monounsaturated_fat": 22.8,
+    "phosphorus": 0,
+    "polyunsaturated_fat": 57.7,
+    "potassium": 0,
+    "protein": 0,
+    "saturated_fat": 15.6,
+    "sodium": 0,
+    "sugars": 0,
+    "vitamin_a": 0,
+    "vitamin_b12": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0,
+    "vitamin_e": 8.18,
+    "zinc": 0.01
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "tbsp",
+     "gram_weight": 13.6,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 218,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "tsp",
+     "gram_weight": 4.5,
+     "sequence": 3
+    }
+   ]
+  },
+  {
    "fdc_id": 171015,
    "ndb_number": 4055,
    "description": "Oil, palm",
@@ -196,14 +279,22 @@
     "energy_kcal": 884,
     "fat": 100,
     "fibre": 0,
+    "folate": 0,
     "iron": 0.01,
+    "magnesium": 0,
+    "monounsaturated_fat": 37,
+    "phosphorus": 0,
+    "polyunsaturated_fat": 9.3,
     "potassium": 0,
     "protein": 0,
     "saturated_fat": 49.3,
     "sodium": 0,
     "sugars": 0,
     "vitamin_a": 0,
-    "vitamin_c": 0
+    "vitamin_b12": 0,
+    "vitamin_c": 0,
+    "vitamin_e": 15.9,
+    "zinc": 0
    },
    "portions": [
     {
@@ -238,15 +329,23 @@
     "energy_kcal": 165,
     "fat": 3.57,
     "fibre": 0,
+    "folate": 4,
     "iron": 1.04,
+    "magnesium": 29,
+    "monounsaturated_fat": 1.24,
+    "phosphorus": 228,
+    "polyunsaturated_fat": 0.77,
     "potassium": 256,
     "protein": 31,
     "saturated_fat": 1.01,
     "sodium": 74,
     "sugars": 0,
     "vitamin_a": 6,
+    "vitamin_b12": 0.34,
     "vitamin_c": 0,
-    "vitamin_d": 0.1
+    "vitamin_d": 0.1,
+    "vitamin_e": 0.27,
+    "zinc": 1
    },
    "portions": [
     {
@@ -281,15 +380,23 @@
     "energy_kcal": 232,
     "fat": 14.7,
     "fibre": 0,
+    "folate": 4,
     "iron": 1.08,
+    "magnesium": 22,
+    "monounsaturated_fat": 6.26,
+    "phosphorus": 216,
+    "polyunsaturated_fat": 2.99,
     "potassium": 253,
     "protein": 23.3,
     "saturated_fat": 4.11,
     "sodium": 102,
     "sugars": 0,
     "vitamin_a": 16,
+    "vitamin_b12": 0.44,
     "vitamin_c": 0,
-    "vitamin_d": 0.2
+    "vitamin_d": 0.2,
+    "vitamin_e": 0.19,
+    "zinc": 1.73
    },
    "portions": [
     {
@@ -313,6 +420,45 @@
    ]
   },
   {
+   "fdc_id": 171089,
+   "ndb_number": 5182,
+   "description": "Turkey, whole, light meat, meat and skin, cooked, roasted",
+   "food_category": "Poultry Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 11,
+    "carbohydrate": 0.05,
+    "energy_kcal": 177,
+    "fat": 5.57,
+    "fibre": 0,
+    "folate": 9,
+    "iron": 0.8,
+    "magnesium": 32,
+    "monounsaturated_fat": 1.98,
+    "phosphorus": 230,
+    "polyunsaturated_fat": 1.6,
+    "potassium": 248,
+    "protein": 29.6,
+    "saturated_fat": 1.6,
+    "sodium": 101,
+    "sugars": 0,
+    "vitamin_a": 10,
+    "vitamin_b12": 0.5,
+    "vitamin_c": 0,
+    "vitamin_d": 0.4,
+    "vitamin_e": 0.07,
+    "zinc": 1.76
+   },
+   "portions": [
+    {
+     "amount": 3,
+     "modifier": "oz",
+     "gram_weight": 85,
+     "sequence": 1
+    }
+   ]
+  },
+  {
    "fdc_id": 173905,
    "ndb_number": 8121,
    "description": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
@@ -324,15 +470,23 @@
     "energy_kcal": 71,
     "fat": 1.52,
     "fibre": 1.7,
+    "folate": 6,
     "iron": 0.9,
+    "magnesium": 27,
+    "monounsaturated_fat": 0.435,
+    "phosphorus": 77,
+    "polyunsaturated_fat": 0.559,
     "potassium": 70,
     "protein": 2.54,
     "saturated_fat": 0.31,
     "sodium": 4,
     "sugars": 0.27,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.08,
+    "zinc": 1
    },
    "portions": [
     {
@@ -367,15 +521,23 @@
     "energy_kcal": 52,
     "fat": 0.17,
     "fibre": 2.4,
+    "folate": 3,
     "iron": 0.12,
+    "magnesium": 5,
+    "monounsaturated_fat": 0.007,
+    "phosphorus": 11,
+    "polyunsaturated_fat": 0.051,
     "potassium": 107,
     "protein": 0.26,
     "saturated_fat": 0.028,
     "sodium": 1,
     "sugars": 10.4,
     "vitamin_a": 3,
+    "vitamin_b12": 0,
     "vitamin_c": 4.6,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.18,
+    "zinc": 0.04
    },
    "portions": [
     {
@@ -434,15 +596,23 @@
     "energy_kcal": 160,
     "fat": 14.7,
     "fibre": 6.7,
+    "folate": 81,
     "iron": 0.55,
+    "magnesium": 29,
+    "monounsaturated_fat": 9.8,
+    "phosphorus": 52,
+    "polyunsaturated_fat": 1.82,
     "potassium": 485,
     "protein": 2,
     "saturated_fat": 2.13,
     "sodium": 7,
     "sugars": 0.66,
     "vitamin_a": 7,
+    "vitamin_b12": 0,
     "vitamin_c": 10,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 2.07,
+    "zinc": 0.64
    },
    "portions": [
     {
@@ -489,15 +659,23 @@
     "energy_kcal": 89,
     "fat": 0.33,
     "fibre": 2.6,
+    "folate": 20,
     "iron": 0.26,
+    "magnesium": 27,
+    "monounsaturated_fat": 0.032,
+    "phosphorus": 22,
+    "polyunsaturated_fat": 0.073,
     "potassium": 358,
     "protein": 1.09,
     "saturated_fat": 0.112,
     "sodium": 1,
     "sugars": 12.2,
     "vitamin_a": 3,
+    "vitamin_b12": 0,
     "vitamin_c": 8.7,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.1,
+    "zinc": 0.15
    },
    "portions": [
     {
@@ -562,15 +740,23 @@
     "energy_kcal": 60,
     "fat": 0.38,
     "fibre": 1.6,
+    "folate": 43,
     "iron": 0.16,
+    "magnesium": 10,
+    "monounsaturated_fat": 0.14,
+    "phosphorus": 14,
+    "polyunsaturated_fat": 0.071,
     "potassium": 168,
     "protein": 0.82,
     "saturated_fat": 0.092,
     "sodium": 1,
     "sugars": 13.7,
     "vitamin_a": 54,
+    "vitamin_b12": 0,
     "vitamin_c": 36.4,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.9,
+    "zinc": 0.09
    },
    "portions": [
     {
@@ -599,15 +785,23 @@
     "energy_kcal": 47,
     "fat": 0.12,
     "fibre": 2.4,
+    "folate": 30,
     "iron": 0.1,
+    "magnesium": 10,
+    "monounsaturated_fat": 0.023,
+    "phosphorus": 14,
+    "polyunsaturated_fat": 0.025,
     "potassium": 181,
     "protein": 0.94,
     "saturated_fat": 0.015,
     "sodium": 0,
     "sugars": 9.35,
     "vitamin_a": 11,
+    "vitamin_b12": 0,
     "vitamin_c": 53.2,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.18,
+    "zinc": 0.07
    },
    "portions": [
     {
@@ -648,15 +842,23 @@
     "energy_kcal": 45,
     "fat": 0.2,
     "fibre": 0.2,
+    "folate": 30,
     "iron": 0.2,
+    "magnesium": 11,
+    "monounsaturated_fat": 0.036,
+    "phosphorus": 17,
+    "polyunsaturated_fat": 0.04,
     "potassium": 200,
     "protein": 0.7,
     "saturated_fat": 0.024,
     "sodium": 1,
     "sugars": 8.4,
     "vitamin_a": 10,
+    "vitamin_b12": 0,
     "vitamin_c": 50,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.04,
+    "zinc": 0.05
    },
    "portions": [
     {
@@ -691,15 +893,23 @@
     "energy_kcal": 43,
     "fat": 0.26,
     "fibre": 1.7,
+    "folate": 37,
     "iron": 0.25,
+    "magnesium": 21,
+    "monounsaturated_fat": 0.072,
+    "phosphorus": 10,
+    "polyunsaturated_fat": 0.058,
     "potassium": 182,
     "protein": 0.47,
     "saturated_fat": 0.081,
     "sodium": 8,
     "sugars": 7.82,
     "vitamin_a": 47,
+    "vitamin_b12": 0,
     "vitamin_c": 60.9,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.3,
+    "zinc": 0.08
    },
    "portions": [
     {
@@ -740,15 +950,23 @@
     "energy_kcal": 50,
     "fat": 0.12,
     "fibre": 1.4,
+    "folate": 18,
     "iron": 0.29,
+    "magnesium": 12,
+    "monounsaturated_fat": 0.013,
+    "phosphorus": 8,
+    "polyunsaturated_fat": 0.04,
     "potassium": 109,
     "protein": 0.54,
     "saturated_fat": 0.009,
     "sodium": 1,
     "sugars": 9.85,
     "vitamin_a": 3,
+    "vitamin_b12": 0,
     "vitamin_c": 47.8,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.02,
+    "zinc": 0.12
    },
    "portions": [
     {
@@ -795,15 +1013,23 @@
     "energy_kcal": 122,
     "fat": 0.35,
     "fibre": 1.7,
+    "folate": 22,
     "iron": 0.55,
+    "magnesium": 36,
+    "monounsaturated_fat": 0,
+    "phosphorus": 32,
+    "polyunsaturated_fat": 0,
     "potassium": 487,
     "protein": 1.3,
     "saturated_fat": 0,
     "sodium": 4,
     "sugars": 17.5,
     "vitamin_a": 56,
+    "vitamin_b12": 0,
     "vitamin_c": 18.4,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0,
+    "zinc": 0.19
    },
    "portions": [
     {
@@ -832,15 +1058,23 @@
     "energy_kcal": 155,
     "fat": 0.16,
     "fibre": 2.2,
+    "folate": 53,
     "iron": 0.28,
+    "magnesium": 41,
+    "monounsaturated_fat": 0,
+    "phosphorus": 37,
+    "polyunsaturated_fat": 0,
     "potassium": 477,
     "protein": 1.52,
     "saturated_fat": 0,
     "sodium": 2,
     "sugars": 21.3,
     "vitamin_a": 45,
+    "vitamin_b12": 0,
     "vitamin_c": 16.4,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0,
+    "zinc": 0.21
    },
    "portions": [
     {
@@ -869,15 +1103,23 @@
     "energy_kcal": 30,
     "fat": 0.15,
     "fibre": 0.4,
+    "folate": 3,
     "iron": 0.24,
+    "magnesium": 10,
+    "monounsaturated_fat": 0.037,
+    "phosphorus": 11,
+    "polyunsaturated_fat": 0.05,
     "potassium": 112,
     "protein": 0.61,
     "saturated_fat": 0.016,
     "sodium": 1,
     "sugars": 6.2,
     "vitamin_a": 28,
+    "vitamin_b12": 0,
     "vitamin_c": 8.1,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.05,
+    "zinc": 0.1
    },
    "portions": [
     {
@@ -931,12 +1173,18 @@
     "fat": 7.51,
     "fibre": 3.2,
     "iron": 0.62,
+    "magnesium": 45,
+    "monounsaturated_fat": 2.32,
+    "phosphorus": 43,
+    "polyunsaturated_fat": 2.28,
     "potassium": 507,
     "protein": 1.42,
     "saturated_fat": 1.82,
     "sodium": 6,
     "sugars": 21.8,
-    "vitamin_a": 66
+    "vitamin_a": 66,
+    "vitamin_e": 1.1,
+    "zinc": 0.24
    },
    "portions": [
     {
@@ -958,14 +1206,21 @@
     "carbohydrate": 4.11,
     "energy_kcal": 21,
     "fat": 0.18,
+    "folate": 57,
     "iron": 2.26,
+    "magnesium": 55,
+    "monounsaturated_fat": 0.041,
+    "phosphorus": 72,
+    "polyunsaturated_fat": 0.08,
     "potassium": 641,
     "protein": 2.11,
     "saturated_fat": 0.05,
     "sodium": 21,
     "vitamin_a": 139,
+    "vitamin_b12": 0,
     "vitamin_c": 41.1,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "zinc": 0.88
    },
    "portions": [
     {
@@ -988,15 +1243,23 @@
     "energy_kcal": 25,
     "fat": 0.1,
     "fibre": 2.5,
+    "folate": 43,
     "iron": 0.47,
+    "magnesium": 12,
+    "monounsaturated_fat": 0.017,
+    "phosphorus": 26,
+    "polyunsaturated_fat": 0.017,
     "potassium": 170,
     "protein": 1.28,
     "saturated_fat": 0.034,
     "sodium": 18,
     "sugars": 3.2,
     "vitamin_a": 5,
+    "vitamin_b12": 0,
     "vitamin_c": 36.6,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.15,
+    "zinc": 0.18
    },
    "portions": [
     {
@@ -1061,15 +1324,23 @@
     "energy_kcal": 41,
     "fat": 0.24,
     "fibre": 2.8,
+    "folate": 19,
     "iron": 0.3,
+    "magnesium": 12,
+    "monounsaturated_fat": 0.012,
+    "phosphorus": 35,
+    "polyunsaturated_fat": 0.102,
     "potassium": 320,
     "protein": 0.93,
     "saturated_fat": 0.032,
     "sodium": 69,
     "sugars": 4.74,
     "vitamin_a": 835,
+    "vitamin_b12": 0,
     "vitamin_c": 5.9,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.66,
+    "zinc": 0.24
    },
    "portions": [
     {
@@ -1140,15 +1411,23 @@
     "energy_kcal": 160,
     "fat": 0.28,
     "fibre": 1.8,
+    "folate": 27,
     "iron": 0.27,
+    "magnesium": 21,
+    "monounsaturated_fat": 0.075,
+    "phosphorus": 27,
+    "polyunsaturated_fat": 0.048,
     "potassium": 271,
     "protein": 1.36,
     "saturated_fat": 0.074,
     "sodium": 14,
     "sugars": 1.7,
     "vitamin_a": 1,
+    "vitamin_b12": 0,
     "vitamin_c": 20.6,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.19,
+    "zinc": 0.34
    },
    "portions": [
     {
@@ -1177,15 +1456,23 @@
     "energy_kcal": 96,
     "fat": 1.5,
     "fibre": 2.4,
+    "folate": 23,
     "iron": 0.45,
+    "magnesium": 26,
+    "monounsaturated_fat": 0.374,
+    "phosphorus": 77,
+    "polyunsaturated_fat": 0.603,
     "potassium": 218,
     "protein": 3.41,
     "saturated_fat": 0.197,
     "sodium": 1,
     "sugars": 4.54,
     "vitamin_a": 13,
+    "vitamin_b12": 0,
     "vitamin_c": 5.5,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.09,
+    "zinc": 0.62
    },
    "portions": [
     {
@@ -1232,15 +1519,23 @@
     "energy_kcal": 15,
     "fat": 0.11,
     "fibre": 0.5,
+    "folate": 7,
     "iron": 0.28,
+    "magnesium": 13,
+    "monounsaturated_fat": 0.005,
+    "phosphorus": 24,
+    "polyunsaturated_fat": 0.032,
     "potassium": 147,
     "protein": 0.65,
     "saturated_fat": 0.037,
     "sodium": 2,
     "sugars": 1.67,
     "vitamin_a": 5,
+    "vitamin_b12": 0,
     "vitamin_c": 2.8,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.03,
+    "zinc": 0.2
    },
    "portions": [
     {
@@ -1258,6 +1553,69 @@
    ]
   },
   {
+   "fdc_id": 169247,
+   "ndb_number": 11251,
+   "description": "Lettuce, cos or romaine, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 33,
+    "carbohydrate": 3.29,
+    "energy_kcal": 17,
+    "fat": 0.3,
+    "fibre": 2.1,
+    "folate": 136,
+    "iron": 0.97,
+    "magnesium": 14,
+    "monounsaturated_fat": 0.012,
+    "phosphorus": 30,
+    "polyunsaturated_fat": 0.16,
+    "potassium": 247,
+    "protein": 1.23,
+    "saturated_fat": 0.039,
+    "sodium": 8,
+    "sugars": 1.19,
+    "vitamin_a": 436,
+    "vitamin_b12": 0,
+    "vitamin_c": 4,
+    "vitamin_d": 0,
+    "vitamin_e": 0.13,
+    "zinc": 0.23
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup shredded",
+     "gram_weight": 47,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "leaf inner",
+     "gram_weight": 6,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "leaf outer",
+     "gram_weight": 28,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "head",
+     "gram_weight": 626,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "NLEA serving",
+     "gram_weight": 85,
+     "sequence": 5
+    }
+   ]
+  },
+  {
    "fdc_id": 169260,
    "ndb_number": 11278,
    "description": "Okra, raw",
@@ -1269,15 +1627,23 @@
     "energy_kcal": 33,
     "fat": 0.19,
     "fibre": 3.2,
+    "folate": 60,
     "iron": 0.62,
+    "magnesium": 57,
+    "monounsaturated_fat": 0.017,
+    "phosphorus": 61,
+    "polyunsaturated_fat": 0.027,
     "potassium": 299,
     "protein": 1.93,
     "saturated_fat": 0.026,
     "sodium": 7,
     "sugars": 1.48,
     "vitamin_a": 36,
+    "vitamin_b12": 0,
     "vitamin_c": 23,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.27,
+    "zinc": 0.58
    },
    "portions": [
     {
@@ -1306,15 +1672,23 @@
     "energy_kcal": 22,
     "fat": 0.21,
     "fibre": 2.5,
+    "folate": 46,
     "iron": 0.28,
+    "magnesium": 36,
+    "monounsaturated_fat": 0.028,
+    "phosphorus": 32,
+    "polyunsaturated_fat": 0.046,
     "potassium": 135,
     "protein": 1.87,
     "saturated_fat": 0.045,
     "sodium": 6,
     "sugars": 2.4,
     "vitamin_a": 14,
+    "vitamin_b12": 0,
     "vitamin_c": 16.3,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.27,
+    "zinc": 0.43
    },
    "portions": [
     {
@@ -1343,15 +1717,23 @@
     "energy_kcal": 40,
     "fat": 0.1,
     "fibre": 1.7,
+    "folate": 19,
     "iron": 0.21,
+    "magnesium": 10,
+    "monounsaturated_fat": 0.013,
+    "phosphorus": 29,
+    "polyunsaturated_fat": 0.017,
     "potassium": 146,
     "protein": 1.1,
     "saturated_fat": 0.042,
     "sodium": 4,
     "sugars": 4.24,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 7.4,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.02,
+    "zinc": 0.17
    },
    "portions": [
     {
@@ -1428,15 +1810,23 @@
     "energy_kcal": 86,
     "fat": 0.1,
     "fibre": 1.8,
+    "folate": 9,
     "iron": 0.31,
+    "magnesium": 20,
+    "monounsaturated_fat": 0.002,
+    "phosphorus": 40,
+    "polyunsaturated_fat": 0.043,
     "potassium": 328,
     "protein": 1.71,
     "saturated_fat": 0.026,
     "sodium": 5,
     "sugars": 0.89,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 7.4,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.01,
+    "zinc": 0.27
    },
    "portions": [
     {
@@ -1477,15 +1867,23 @@
     "energy_kcal": 23,
     "fat": 0.39,
     "fibre": 2.2,
+    "folate": 194,
     "iron": 2.71,
+    "magnesium": 79,
+    "monounsaturated_fat": 0.01,
+    "phosphorus": 49,
+    "polyunsaturated_fat": 0.165,
     "potassium": 558,
     "protein": 2.86,
     "saturated_fat": 0.063,
     "sodium": 79,
     "sugars": 0.42,
     "vitamin_a": 469,
+    "vitamin_b12": 0,
     "vitamin_c": 28.1,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 2.03,
+    "zinc": 0.53
    },
    "portions": [
     {
@@ -1526,15 +1924,23 @@
     "energy_kcal": 23,
     "fat": 0.26,
     "fibre": 2.4,
+    "folate": 146,
     "iron": 3.57,
+    "magnesium": 87,
+    "monounsaturated_fat": 0.006,
+    "phosphorus": 56,
+    "polyunsaturated_fat": 0.109,
     "potassium": 466,
     "protein": 2.97,
     "saturated_fat": 0.043,
     "sodium": 70,
     "sugars": 0.43,
     "vitamin_a": 524,
+    "vitamin_b12": 0,
     "vitamin_c": 9.8,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 2.08,
+    "zinc": 0.76
    },
    "portions": [
     {
@@ -1557,15 +1963,23 @@
     "energy_kcal": 76,
     "fat": 0.14,
     "fibre": 2.5,
+    "folate": 6,
     "iron": 0.72,
+    "magnesium": 18,
+    "monounsaturated_fat": 0,
+    "phosphorus": 32,
+    "polyunsaturated_fat": 0.061,
     "potassium": 230,
     "protein": 1.37,
     "saturated_fat": 0.031,
     "sodium": 27,
     "sugars": 5.74,
     "vitamin_a": 787,
+    "vitamin_b12": 0,
     "vitamin_c": 12.8,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.94,
+    "zinc": 0.2
    },
    "portions": [
     {
@@ -1594,15 +2008,23 @@
     "energy_kcal": 18,
     "fat": 0.2,
     "fibre": 1.2,
+    "folate": 15,
     "iron": 0.27,
+    "magnesium": 11,
+    "monounsaturated_fat": 0.031,
+    "phosphorus": 24,
+    "polyunsaturated_fat": 0.083,
     "potassium": 237,
     "protein": 0.88,
     "saturated_fat": 0.028,
     "sodium": 5,
     "sugars": 2.63,
     "vitamin_a": 42,
+    "vitamin_b12": 0,
     "vitamin_c": 13.7,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.54,
+    "zinc": 0.17
    },
    "portions": [
     {
@@ -1697,15 +2119,23 @@
     "energy_kcal": 118,
     "fat": 0.17,
     "fibre": 4.1,
+    "folate": 23,
     "iron": 0.54,
+    "magnesium": 21,
+    "monounsaturated_fat": 0.006,
+    "phosphorus": 55,
+    "polyunsaturated_fat": 0.076,
     "potassium": 816,
     "protein": 1.53,
     "saturated_fat": 0.037,
     "sodium": 9,
     "sugars": 0.5,
     "vitamin_a": 7,
+    "vitamin_b12": 0,
     "vitamin_c": 17.1,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.35,
+    "zinc": 0.24
    },
    "portions": [
     {
@@ -1728,15 +2158,23 @@
     "energy_kcal": 116,
     "fat": 0.14,
     "fibre": 3.9,
+    "folate": 16,
     "iron": 0.52,
+    "magnesium": 18,
+    "monounsaturated_fat": 0.005,
+    "phosphorus": 49,
+    "polyunsaturated_fat": 0.06,
     "potassium": 670,
     "protein": 1.49,
     "saturated_fat": 0.029,
     "sodium": 8,
     "sugars": 0.49,
     "vitamin_a": 6,
+    "vitamin_b12": 0,
     "vitamin_c": 12.1,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.34,
+    "zinc": 0.2
    },
    "portions": [
     {
@@ -1765,15 +2203,23 @@
     "energy_kcal": 40,
     "fat": 0.44,
     "fibre": 1.5,
+    "folate": 23,
     "iron": 1.03,
+    "magnesium": 23,
+    "monounsaturated_fat": 0.024,
+    "phosphorus": 43,
+    "polyunsaturated_fat": 0.239,
     "potassium": 322,
     "protein": 1.87,
     "saturated_fat": 0.042,
     "sodium": 9,
     "sugars": 5.3,
     "vitamin_a": 48,
+    "vitamin_b12": 0,
     "vitamin_c": 144,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.69,
+    "zinc": 0.26
    },
    "portions": [
     {
@@ -1802,15 +2248,23 @@
     "energy_kcal": 26,
     "fat": 0.3,
     "fibre": 2.1,
+    "folate": 46,
     "iron": 0.43,
+    "magnesium": 12,
+    "monounsaturated_fat": 0.007,
+    "phosphorus": 26,
+    "polyunsaturated_fat": 0.156,
     "potassium": 211,
     "protein": 0.99,
     "saturated_fat": 0.059,
     "sodium": 4,
     "sugars": 4.2,
     "vitamin_a": 157,
+    "vitamin_b12": 0,
     "vitamin_c": 128,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 1.58,
+    "zinc": 0.25
    },
    "portions": [
     {
@@ -1869,15 +2323,23 @@
     "energy_kcal": 553,
     "fat": 43.8,
     "fibre": 3.3,
+    "folate": 25,
     "iron": 6.68,
+    "magnesium": 292,
+    "monounsaturated_fat": 23.8,
+    "phosphorus": 593,
+    "polyunsaturated_fat": 7.84,
     "potassium": 660,
     "protein": 18.2,
     "saturated_fat": 7.78,
     "sodium": 12,
     "sugars": 5.91,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0.5,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.9,
+    "zinc": 5.78
    },
    "portions": [
     {
@@ -1900,15 +2362,23 @@
     "energy_kcal": 354,
     "fat": 33.5,
     "fibre": 9,
+    "folate": 26,
     "iron": 2.43,
+    "magnesium": 32,
+    "monounsaturated_fat": 1.42,
+    "phosphorus": 113,
+    "polyunsaturated_fat": 0.366,
     "potassium": 356,
     "protein": 3.33,
     "saturated_fat": 29.7,
     "sodium": 20,
     "sugars": 6.23,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 3.3,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.24,
+    "zinc": 1.1
    },
    "portions": [
     {
@@ -1942,14 +2412,21 @@
     "carbohydrate": 15.3,
     "energy_kcal": 557,
     "fat": 47.4,
+    "folate": 58,
     "iron": 7.28,
+    "magnesium": 515,
+    "monounsaturated_fat": 7.41,
+    "phosphorus": 755,
+    "polyunsaturated_fat": 28.1,
     "potassium": 648,
     "protein": 28.3,
     "saturated_fat": 9.78,
     "sodium": 99,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "zinc": 10.2
    },
    "portions": [
     {
@@ -1978,15 +2455,23 @@
     "energy_kcal": 1,
     "fat": 0.02,
     "fibre": 0,
+    "folate": 2,
     "iron": 0.01,
+    "magnesium": 3,
+    "monounsaturated_fat": 0.015,
+    "phosphorus": 3,
+    "polyunsaturated_fat": 0.001,
     "potassium": 49,
     "protein": 0.12,
     "saturated_fat": 0.002,
     "sodium": 2,
     "sugars": 0,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.01,
+    "zinc": 0.02
    },
    "portions": [
     {
@@ -2021,15 +2506,23 @@
     "energy_kcal": 1,
     "fat": 0,
     "fibre": 0,
+    "folate": 5,
     "iron": 0.02,
+    "magnesium": 3,
+    "monounsaturated_fat": 0.001,
+    "phosphorus": 1,
+    "polyunsaturated_fat": 0.004,
     "potassium": 37,
     "protein": 0,
     "saturated_fat": 0.002,
     "sodium": 3,
     "sugars": 0,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0,
+    "zinc": 0.02
    },
    "portions": [
     {
@@ -2064,15 +2557,23 @@
     "energy_kcal": 0,
     "fat": 0,
     "fibre": 0,
+    "folate": 0,
     "iron": 0,
+    "magnesium": 1,
+    "monounsaturated_fat": 0,
+    "phosphorus": 0,
+    "polyunsaturated_fat": 0,
     "potassium": 0,
     "protein": 0,
     "saturated_fat": 0,
     "sodium": 4,
     "sugars": 0,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0,
+    "zinc": 0.01
    },
    "portions": [
     {
@@ -2096,6 +2597,69 @@
    ]
   },
   {
+   "fdc_id": 173668,
+   "ndb_number": 15042,
+   "description": "Fish, herring, Atlantic, kippered",
+   "food_category": "Finfish and Shellfish Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 84,
+    "carbohydrate": 0,
+    "energy_kcal": 217,
+    "fat": 12.4,
+    "fibre": 0,
+    "folate": 14,
+    "iron": 1.51,
+    "magnesium": 46,
+    "monounsaturated_fat": 5.11,
+    "phosphorus": 325,
+    "polyunsaturated_fat": 2.92,
+    "potassium": 447,
+    "protein": 24.6,
+    "saturated_fat": 2.79,
+    "sodium": 918,
+    "sugars": 0,
+    "vitamin_a": 40,
+    "vitamin_b12": 18.7,
+    "vitamin_c": 1,
+    "vitamin_d": 2.2,
+    "vitamin_e": 1.54,
+    "zinc": 1.36
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "oz, boneless",
+     "gram_weight": 28.35,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cubic inch, boneless",
+     "gram_weight": 17,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "fillet, large (7\" x 2-1/4\" x 1/4\")",
+     "gram_weight": 65,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "fillet, medium (5\" x 1-3/4\" x 1/4\")",
+     "gram_weight": 40,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "fillet, small (2-3/8\" x 1-3/8\" x 1/4\")",
+     "gram_weight": 20,
+     "sequence": 5
+    }
+   ]
+  },
+  {
    "fdc_id": 175120,
    "ndb_number": 15047,
    "description": "Fish, mackerel, Atlantic, cooked, dry heat",
@@ -2107,13 +2671,20 @@
     "energy_kcal": 262,
     "fat": 17.8,
     "fibre": 0,
+    "folate": 2,
     "iron": 1.57,
+    "magnesium": 97,
+    "monounsaturated_fat": 7.01,
+    "phosphorus": 278,
+    "polyunsaturated_fat": 4.3,
     "potassium": 401,
     "protein": 23.8,
     "saturated_fat": 4.18,
     "sodium": 83,
     "vitamin_a": 54,
-    "vitamin_c": 0.4
+    "vitamin_b12": 19,
+    "vitamin_c": 0.4,
+    "zinc": 0.94
    },
    "portions": [
     {
@@ -2142,15 +2713,23 @@
     "energy_kcal": 208,
     "fat": 11.4,
     "fibre": 0,
+    "folate": 10,
     "iron": 2.92,
+    "magnesium": 39,
+    "monounsaturated_fat": 3.87,
+    "phosphorus": 490,
+    "polyunsaturated_fat": 5.15,
     "potassium": 397,
     "protein": 24.6,
     "saturated_fat": 1.53,
     "sodium": 307,
     "sugars": 0,
     "vitamin_a": 32,
+    "vitamin_b12": 8.94,
     "vitamin_c": 0,
-    "vitamin_d": 4.8
+    "vitamin_d": 4.8,
+    "vitamin_e": 2.04,
+    "zinc": 1.31
    },
    "portions": [
     {
@@ -2192,6 +2771,51 @@
    ]
   },
   {
+   "fdc_id": 171971,
+   "ndb_number": 15151,
+   "description": "Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture)",
+   "food_category": "Finfish and Shellfish Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 91,
+    "carbohydrate": 1.52,
+    "energy_kcal": 119,
+    "fat": 1.7,
+    "fibre": 0,
+    "folate": 24,
+    "iron": 0.32,
+    "magnesium": 37,
+    "monounsaturated_fat": 0.361,
+    "phosphorus": 306,
+    "polyunsaturated_fat": 0.59,
+    "potassium": 170,
+    "protein": 22.8,
+    "saturated_fat": 0.521,
+    "sodium": 947,
+    "sugars": 0,
+    "vitamin_a": 90,
+    "vitamin_b12": 1.66,
+    "vitamin_c": 0,
+    "vitamin_d": 0.1,
+    "vitamin_e": 2.2,
+    "zinc": 1.63
+   },
+   "portions": [
+    {
+     "amount": 3,
+     "modifier": "oz",
+     "gram_weight": 85,
+     "sequence": 1
+    },
+    {
+     "amount": 4,
+     "modifier": "large",
+     "gram_weight": 22,
+     "sequence": 2
+    }
+   ]
+  },
+  {
    "fdc_id": 173714,
    "ndb_number": 15233,
    "description": "Fish, catfish, channel, wild, cooked, dry heat",
@@ -2203,13 +2827,20 @@
     "energy_kcal": 105,
     "fat": 2.85,
     "fibre": 0,
+    "folate": 10,
     "iron": 0.35,
+    "magnesium": 28,
+    "monounsaturated_fat": 1.1,
+    "phosphorus": 304,
+    "polyunsaturated_fat": 0.636,
     "potassium": 419,
     "protein": 18.5,
     "saturated_fat": 0.744,
     "sodium": 50,
     "vitamin_a": 15,
-    "vitamin_c": 0.8
+    "vitamin_b12": 2.9,
+    "vitamin_c": 0.8,
+    "zinc": 0.61
    },
    "portions": [
     {
@@ -2227,6 +2858,51 @@
    ]
   },
   {
+   "fdc_id": 175168,
+   "ndb_number": 15237,
+   "description": "Fish, salmon, Atlantic, farmed, cooked, dry heat",
+   "food_category": "Finfish and Shellfish Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 15,
+    "carbohydrate": 0,
+    "energy_kcal": 206,
+    "fat": 12.4,
+    "fibre": 0,
+    "folate": 34,
+    "iron": 0.34,
+    "magnesium": 30,
+    "monounsaturated_fat": 4.18,
+    "phosphorus": 252,
+    "polyunsaturated_fat": 4.55,
+    "potassium": 384,
+    "protein": 22.1,
+    "saturated_fat": 2.4,
+    "sodium": 61,
+    "sugars": 0,
+    "vitamin_a": 69,
+    "vitamin_b12": 2.8,
+    "vitamin_c": 3.7,
+    "vitamin_d": 13.1,
+    "vitamin_e": 1.14,
+    "zinc": 0.43
+   },
+   "portions": [
+    {
+     "amount": 3,
+     "modifier": "oz",
+     "gram_weight": 85,
+     "sequence": 1
+    },
+    {
+     "amount": 0.5,
+     "modifier": "fillet",
+     "gram_weight": 178,
+     "sequence": 2
+    }
+   ]
+  },
+  {
    "fdc_id": 175177,
    "ndb_number": 15262,
    "description": "Fish, tilapia, cooked, dry heat",
@@ -2238,15 +2914,23 @@
     "energy_kcal": 128,
     "fat": 2.65,
     "fibre": 0,
+    "folate": 6,
     "iron": 0.69,
+    "magnesium": 34,
+    "monounsaturated_fat": 0.955,
+    "phosphorus": 204,
+    "polyunsaturated_fat": 0.6,
     "potassium": 380,
     "protein": 26.2,
     "saturated_fat": 0.94,
     "sodium": 56,
     "sugars": 0,
     "vitamin_a": 0,
+    "vitamin_b12": 1.86,
     "vitamin_c": 0,
-    "vitamin_d": 3.7
+    "vitamin_d": 3.7,
+    "vitamin_e": 0.79,
+    "zinc": 0.41
    },
    "portions": [
     {
@@ -2269,15 +2953,23 @@
     "energy_kcal": 164,
     "fat": 2.59,
     "fibre": 7.6,
+    "folate": 172,
     "iron": 2.89,
+    "magnesium": 48,
+    "monounsaturated_fat": 0.583,
+    "phosphorus": 168,
+    "polyunsaturated_fat": 1.16,
     "potassium": 291,
     "protein": 8.86,
     "saturated_fat": 0.269,
     "sodium": 7,
     "sugars": 4.8,
     "vitamin_a": 1,
+    "vitamin_b12": 0,
     "vitamin_c": 1.3,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.35,
+    "zinc": 1.53
    },
    "portions": [
     {
@@ -2300,15 +2992,23 @@
     "energy_kcal": 336,
     "fat": 1.26,
     "fibre": 10.6,
+    "folate": 633,
     "iron": 8.27,
+    "magnesium": 184,
+    "monounsaturated_fat": 0.106,
+    "phosphorus": 424,
+    "polyunsaturated_fat": 0.542,
     "potassium": 1110,
     "protein": 23.5,
     "saturated_fat": 0.331,
     "sodium": 16,
     "sugars": 6.9,
     "vitamin_a": 3,
+    "vitamin_b12": 0,
     "vitamin_c": 1.5,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.39,
+    "zinc": 3.37
    },
    "portions": [
     {
@@ -2337,15 +3037,23 @@
     "energy_kcal": 116,
     "fat": 0.53,
     "fibre": 6.5,
+    "folate": 208,
     "iron": 2.51,
+    "magnesium": 53,
+    "monounsaturated_fat": 0.044,
+    "phosphorus": 156,
+    "polyunsaturated_fat": 0.225,
     "potassium": 278,
     "protein": 7.73,
     "saturated_fat": 0.138,
     "sodium": 4,
     "sugars": 3.3,
     "vitamin_a": 1,
+    "vitamin_b12": 0,
     "vitamin_c": 0.4,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.28,
+    "zinc": 1.29
    },
    "portions": [
     {
@@ -2368,15 +3076,23 @@
     "energy_kcal": 116,
     "fat": 0.38,
     "fibre": 7.9,
+    "folate": 181,
     "iron": 3.33,
+    "magnesium": 36,
+    "monounsaturated_fat": 0.064,
+    "phosphorus": 180,
+    "polyunsaturated_fat": 0.175,
     "potassium": 369,
     "protein": 9.02,
     "saturated_fat": 0.053,
     "sodium": 2,
     "sugars": 1.8,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 1.5,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.11,
+    "zinc": 1.27
    },
    "portions": [
     {
@@ -2405,15 +3121,23 @@
     "energy_kcal": 567,
     "fat": 49.2,
     "fibre": 8.5,
+    "folate": 240,
     "iron": 4.58,
+    "magnesium": 168,
+    "monounsaturated_fat": 24.4,
+    "phosphorus": 376,
+    "polyunsaturated_fat": 15.6,
     "potassium": 705,
     "protein": 25.8,
     "saturated_fat": 6.28,
     "sodium": 18,
     "sugars": 4.72,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 8.33,
+    "zinc": 3.27
    },
    "portions": [
     {
@@ -2442,15 +3166,23 @@
     "energy_kcal": 43,
     "fat": 1.47,
     "fibre": 0.2,
+    "folate": 9,
     "iron": 0.42,
+    "magnesium": 15,
+    "monounsaturated_fat": 0.382,
+    "phosphorus": 43,
+    "polyunsaturated_fat": 0.858,
     "potassium": 122,
     "protein": 2.6,
     "saturated_fat": 0.205,
     "sodium": 47,
     "sugars": 3.65,
     "vitamin_a": 55,
+    "vitamin_b12": 0.85,
     "vitamin_c": 0,
-    "vitamin_d": 1.1
+    "vitamin_d": 1.1,
+    "vitamin_e": 0.11,
+    "zinc": 0.26
    },
    "portions": [
     {
@@ -2468,6 +3200,51 @@
    ]
   },
   {
+   "fdc_id": 174289,
+   "ndb_number": 16158,
+   "description": "Hummus, commercial",
+   "food_category": "Legumes and Legume Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 47,
+    "carbohydrate": 15,
+    "energy_kcal": 237,
+    "fat": 17.8,
+    "fibre": 5.5,
+    "folate": 48,
+    "iron": 2.54,
+    "magnesium": 75,
+    "monounsaturated_fat": 5.34,
+    "phosphorus": 181,
+    "polyunsaturated_fat": 8.81,
+    "potassium": 312,
+    "protein": 7.78,
+    "saturated_fat": 2.56,
+    "sodium": 426,
+    "sugars": 0.62,
+    "vitamin_a": 1,
+    "vitamin_b12": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0,
+    "vitamin_e": 1.54,
+    "zinc": 1.44
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "tbsp",
+     "gram_weight": 15,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 246,
+     "sequence": 2
+    }
+   ]
+  },
+  {
    "fdc_id": 173806,
    "ndb_number": 16390,
    "description": "Peanuts, all types, dry-roasted, without salt",
@@ -2479,15 +3256,23 @@
     "energy_kcal": 587,
     "fat": 49.7,
     "fibre": 8.4,
+    "folate": 97,
     "iron": 1.58,
+    "magnesium": 178,
+    "monounsaturated_fat": 26.2,
+    "phosphorus": 363,
+    "polyunsaturated_fat": 9.77,
     "potassium": 634,
     "protein": 24.4,
     "saturated_fat": 7.72,
     "sodium": 6,
     "sugars": 4.9,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 4.93,
+    "zinc": 2.77
    },
    "portions": [
     {
@@ -2522,15 +3307,23 @@
     "energy_kcal": 266,
     "fat": 3.33,
     "fibre": 2.7,
+    "folate": 171,
     "iron": 3.61,
+    "magnesium": 23,
+    "monounsaturated_fat": 0.599,
+    "phosphorus": 98,
+    "polyunsaturated_fat": 1.6,
     "potassium": 126,
     "protein": 8.85,
     "saturated_fat": 0.698,
     "sodium": 490,
     "sugars": 5.67,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.22,
+    "zinc": 0.74
    },
    "portions": [
     {
@@ -2596,6 +3389,206 @@
    ]
   },
   {
+   "fdc_id": 174987,
+   "ndb_number": 18239,
+   "description": "Croissants, butter",
+   "food_category": "Baked Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 37,
+    "carbohydrate": 45.8,
+    "energy_kcal": 406,
+    "fat": 21,
+    "fibre": 2.6,
+    "folate": 130,
+    "iron": 2.03,
+    "magnesium": 16,
+    "monounsaturated_fat": 5.52,
+    "phosphorus": 105,
+    "polyunsaturated_fat": 1.09,
+    "potassium": 118,
+    "protein": 8.2,
+    "saturated_fat": 11.7,
+    "sodium": 384,
+    "sugars": 11.3,
+    "vitamin_a": 206,
+    "vitamin_b12": 0.16,
+    "vitamin_c": 0.2,
+    "vitamin_d": 0,
+    "vitamin_e": 0.84,
+    "zinc": 0.75
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "oz",
+     "gram_weight": 28.35,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "croissant, mini",
+     "gram_weight": 28,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "croissant, small",
+     "gram_weight": 42,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "croissant, medium",
+     "gram_weight": 57,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "croissant, large",
+     "gram_weight": 67,
+     "sequence": 5
+    }
+   ]
+  },
+  {
+   "fdc_id": 175009,
+   "ndb_number": 18293,
+   "description": "Pancakes, plain, prepared from recipe",
+   "food_category": "Baked Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 219,
+    "carbohydrate": 28.3,
+    "energy_kcal": 227,
+    "fat": 9.7,
+    "folate": 56,
+    "iron": 1.8,
+    "magnesium": 16,
+    "monounsaturated_fat": 2.47,
+    "phosphorus": 159,
+    "polyunsaturated_fat": 4.45,
+    "potassium": 132,
+    "protein": 6.4,
+    "saturated_fat": 2.12,
+    "sodium": 439,
+    "vitamin_a": 54,
+    "vitamin_b12": 0.22,
+    "vitamin_c": 0.3,
+    "zinc": 0.56
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "oz",
+     "gram_weight": 28.35,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "pancake (4\" dia)",
+     "gram_weight": 38,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "pancake (6\" dia)",
+     "gram_weight": 77,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 167575,
+   "ndb_number": 19095,
+   "description": "Ice creams, vanilla",
+   "food_category": "Sweets",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 128,
+    "carbohydrate": 23.6,
+    "energy_kcal": 207,
+    "fat": 11,
+    "fibre": 0.7,
+    "folate": 5,
+    "iron": 0.09,
+    "magnesium": 14,
+    "monounsaturated_fat": 2.97,
+    "phosphorus": 105,
+    "polyunsaturated_fat": 0.452,
+    "potassium": 199,
+    "protein": 3.5,
+    "saturated_fat": 6.79,
+    "sodium": 80,
+    "sugars": 21.2,
+    "vitamin_a": 118,
+    "vitamin_b12": 0.39,
+    "vitamin_c": 0.6,
+    "vitamin_d": 0.2,
+    "vitamin_e": 0.3,
+    "zinc": 0.69
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "serving 1/2 cup",
+     "gram_weight": 66,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 169700,
+   "ndb_number": 20029,
+   "description": "Couscous, cooked",
+   "food_category": "Cereal Grains and Pasta",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 8,
+    "carbohydrate": 23.2,
+    "energy_kcal": 112,
+    "fat": 0.16,
+    "fibre": 1.4,
+    "folate": 15,
+    "iron": 0.38,
+    "magnesium": 8,
+    "monounsaturated_fat": 0.022,
+    "phosphorus": 22,
+    "polyunsaturated_fat": 0.064,
+    "potassium": 58,
+    "protein": 3.79,
+    "saturated_fat": 0.029,
+    "sodium": 5,
+    "sugars": 0.1,
+    "vitamin_a": 0,
+    "vitamin_b12": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0,
+    "vitamin_e": 0.13,
+    "zinc": 0.26
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, cooked",
+     "gram_weight": 157,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, dry, yields",
+     "gram_weight": 528,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "oz, dry, yields",
+     "gram_weight": 86,
+     "sequence": 3
+    }
+   ]
+  },
+  {
    "fdc_id": 169704,
    "ndb_number": 20037,
    "description": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
@@ -2607,15 +3600,23 @@
     "energy_kcal": 123,
     "fat": 0.97,
     "fibre": 1.6,
+    "folate": 9,
     "iron": 0.56,
+    "magnesium": 39,
+    "monounsaturated_fat": 0.369,
+    "phosphorus": 103,
+    "polyunsaturated_fat": 0.366,
     "potassium": 86,
     "protein": 2.74,
     "saturated_fat": 0.26,
     "sodium": 4,
     "sugars": 0.24,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.17,
+    "zinc": 0.71
    },
    "portions": [
     {
@@ -2638,15 +3639,23 @@
     "energy_kcal": 365,
     "fat": 0.66,
     "fibre": 1.3,
+    "folate": 387,
     "iron": 4.31,
+    "magnesium": 25,
+    "monounsaturated_fat": 0.206,
+    "phosphorus": 115,
+    "polyunsaturated_fat": 0.177,
     "potassium": 115,
     "protein": 7.13,
     "saturated_fat": 0.18,
     "sodium": 5,
     "sugars": 0.12,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.11,
+    "zinc": 1.09
    },
    "portions": [
     {
@@ -2669,15 +3678,23 @@
     "energy_kcal": 130,
     "fat": 0.28,
     "fibre": 0.4,
+    "folate": 97,
     "iron": 1.2,
+    "magnesium": 12,
+    "monounsaturated_fat": 0.088,
+    "phosphorus": 43,
+    "polyunsaturated_fat": 0.076,
     "potassium": 35,
     "protein": 2.69,
     "saturated_fat": 0.077,
     "sodium": 1,
     "sugars": 0.05,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.04,
+    "zinc": 0.49
    },
    "portions": [
     {
@@ -2700,15 +3717,23 @@
     "energy_kcal": 158,
     "fat": 0.93,
     "fibre": 1.8,
+    "folate": 119,
     "iron": 1.28,
+    "magnesium": 18,
+    "monounsaturated_fat": 0.131,
+    "phosphorus": 58,
+    "polyunsaturated_fat": 0.326,
     "potassium": 44,
     "protein": 5.8,
     "saturated_fat": 0.176,
     "sodium": 1,
     "sugars": 0.56,
     "vitamin_a": 0,
+    "vitamin_b12": 0,
     "vitamin_c": 0,
-    "vitamin_d": 0
+    "vitamin_d": 0,
+    "vitamin_e": 0.06,
+    "zinc": 0.51
    },
    "portions": [
     {
@@ -2764,6 +3789,171 @@
      "modifier": "cup lasagne",
      "gram_weight": 116,
      "sequence": 9
+    }
+   ]
+  },
+  {
+   "fdc_id": 170317,
+   "ndb_number": 21224,
+   "description": "Pizza, cheese topping, regular crust, frozen, cooked",
+   "food_category": "Fast Foods",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 179,
+    "carbohydrate": 29,
+    "energy_kcal": 268,
+    "fat": 12.3,
+    "fibre": 2.2,
+    "folate": 65,
+    "iron": 2.27,
+    "magnesium": 23,
+    "monounsaturated_fat": 4.25,
+    "phosphorus": 179,
+    "polyunsaturated_fat": 1.9,
+    "potassium": 152,
+    "protein": 10.4,
+    "saturated_fat": 4.27,
+    "sodium": 447,
+    "sugars": 3.57,
+    "vitamin_a": 66,
+    "vitamin_b12": 0.78,
+    "vitamin_c": 1.2,
+    "vitamin_d": 0,
+    "vitamin_e": 1.01,
+    "zinc": 1.32
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "serving 9 servings per 24 oz package",
+     "gram_weight": 81,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "serving 3 servings per 15.1 oz package",
+     "gram_weight": 151,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "serving 2 servings per 9.8 oz package",
+     "gram_weight": 146,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "serving 1 serving per 8 oz box",
+     "gram_weight": 199,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "package 24 oz pizza",
+     "gram_weight": 727,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "package 15.1 oz pizza",
+     "gram_weight": 452,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "package 9.8 oz pizza",
+     "gram_weight": 293,
+     "sequence": 7
+    },
+    {
+     "amount": 1,
+     "modifier": "package 8 oz pizza",
+     "gram_weight": 199,
+     "sequence": 8
+    }
+   ]
+  },
+  {
+   "fdc_id": 171203,
+   "ndb_number": 23090,
+   "description": "Beef, chuck for stew, separable lean and fat, all grades, cooked, braised",
+   "food_category": "Beef Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 16,
+    "carbohydrate": 0,
+    "energy_kcal": 191,
+    "fat": 6.82,
+    "fibre": 0,
+    "folate": 8,
+    "iron": 2.96,
+    "magnesium": 23,
+    "monounsaturated_fat": 3.5,
+    "phosphorus": 228,
+    "polyunsaturated_fat": 0.45,
+    "potassium": 319,
+    "protein": 32.4,
+    "saturated_fat": 2.8,
+    "sodium": 67,
+    "sugars": 0,
+    "vitamin_a": 2,
+    "vitamin_b12": 2.73,
+    "vitamin_c": 0,
+    "vitamin_d": 0.1,
+    "vitamin_e": 0.11,
+    "zinc": 8.32
+   },
+   "portions": [
+    {
+     "amount": 3,
+     "modifier": "oz",
+     "gram_weight": 85,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "lb",
+     "gram_weight": 453.6,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 167668,
+   "ndb_number": 36602,
+   "description": "Restaurant, Chinese, fried rice, without meat",
+   "food_category": "Restaurant Foods",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 12,
+    "carbohydrate": 32.8,
+    "energy_kcal": 174,
+    "fat": 2.96,
+    "fibre": 1.1,
+    "folate": 6,
+    "iron": 0.66,
+    "magnesium": 10,
+    "monounsaturated_fat": 0.649,
+    "phosphorus": 51,
+    "polyunsaturated_fat": 1.11,
+    "potassium": 76,
+    "protein": 4.05,
+    "saturated_fat": 0.54,
+    "sodium": 387,
+    "sugars": 0.56,
+    "vitamin_a": 22,
+    "vitamin_b12": 0,
+    "vitamin_c": 3.8,
+    "vitamin_d": 0,
+    "vitamin_e": 0.13,
+    "zinc": 0.72
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 137,
+     "sequence": 1
     }
    ]
   }

@@ -31,15 +31,23 @@ var DefaultNutrients = []NutrientDef{
 	{"carbohydrate", "Carbohydrate", "g", 30, true, 1005},
 	{"fat", "Total fat", "g", 40, true, 1004},
 	{"saturated_fat", "Saturated fat", "g", 50, false, 1258},
+	{"monounsaturated_fat", "Monounsaturated fat", "g", 52, false, 1292},
+	{"polyunsaturated_fat", "Polyunsaturated fat", "g", 54, false, 1293},
 	{"fibre", "Fibre", "g", 60, false, 1079},
 	{"sugars", "Sugars", "g", 70, false, 2000},
 	{"sodium", "Sodium", "mg", 80, false, 1093},
 	{"potassium", "Potassium", "mg", 90, false, 1092},
 	{"calcium", "Calcium", "mg", 100, false, 1087},
 	{"iron", "Iron", "mg", 110, false, 1089},
+	{"magnesium", "Magnesium", "mg", 112, false, 1090},
+	{"zinc", "Zinc", "mg", 114, false, 1095},
+	{"phosphorus", "Phosphorus", "mg", 116, false, 1091},
 	{"vitamin_a", "Vitamin A (RAE)", "µg", 120, false, 1106},
 	{"vitamin_c", "Vitamin C", "mg", 130, false, 1162},
 	{"vitamin_d", "Vitamin D", "µg", 140, false, 1114},
+	{"vitamin_e", "Vitamin E (alpha-tocopherol)", "mg", 145, false, 1109},
+	{"vitamin_b12", "Vitamin B12", "µg", 150, false, 1178},
+	{"folate", "Folate (DFE)", "µg", 155, false, 1190},
 }
 
 // Value is one nutrient amount per reference quantity, with its provenance.
@@ -48,7 +56,7 @@ type Value struct {
 	PerQuantity        float64 // usually 100
 	PerUnit            string  // "g" or "ml"
 	Basis              string  // measured | label | calculated | estimated
-	VerificationStatus string  // verified | unverified | pending_review
+	VerificationStatus string  // verified | estimated | unverified (rejected values are never passed in)
 	SourceID           uuid.UUID
 	SourceReference    *string
 }
@@ -65,13 +73,16 @@ type Serving struct {
 
 // Source is the attribution carried through to results.
 type Source struct {
-	ID        uuid.UUID `json:"id"`
-	Slug      string    `json:"slug"`
-	Name      string    `json:"name"`
-	Kind      string    `json:"kind"`
-	Publisher *string   `json:"publisher"`
-	Version   *string   `json:"version"`
-	URL       *string   `json:"url"`
+	ID          uuid.UUID `json:"id"`
+	Slug        string    `json:"slug"`
+	Name        string    `json:"name"`
+	Kind        string    `json:"kind"`
+	Publisher   *string   `json:"publisher"`
+	Version     *string   `json:"version"`
+	URL         *string   `json:"url"`
+	Licence     *string   `json:"licence"`
+	Attribution *string   `json:"attribution"`
+	AccessDate  *string   `json:"access_date"`
 }
 
 // FoodData is everything the engine needs about one food.
@@ -104,6 +115,15 @@ type Amount struct {
 	contributions int
 }
 
+// Raw is the unrounded amount (for storing calculated values; display uses Amount).
+func (a Amount) Raw() float64 { return a.raw }
+
+// CalculationMethod documents how every result is produced; it is returned with each calculation.
+const CalculationMethod = "Each nutrient for an item = value per 100 g × portion grams ÷ 100, using the food's stored values. " +
+	"Portions convert to grams with universal mass factors or the food's own serving and volume records. Totals are " +
+	"summed from unrounded item values and rounded once (energy to 1 kcal, everything else to 0.1). Missing values are " +
+	"reported, never counted as zero."
+
 type ItemResult struct {
 	FoodID     uuid.UUID   `json:"food_id"`
 	Name       string      `json:"name"`
@@ -132,11 +152,12 @@ type Result struct {
 	Complete   bool         `json:"complete"`
 	Verified   bool         `json:"all_values_verified"`
 	Warnings   []Warning    `json:"warnings"`
+	Method     string       `json:"calculation_method"`
 }
 
 // Unit families. Mass and volume conversions inside a family are universal; crossing from volume to mass needs a
 // food-specific density, and count units (piece, slice, bowl, ...) need a food-specific serving record.
-var massUnits = map[string]float64{"g": 1, "kg": 1000, "oz": 28.349523125, "lb": 453.59237}
+var massUnits = map[string]float64{"mg": 0.001, "g": 1, "kg": 1000, "oz": 28.349523125, "lb": 453.59237}
 var volumeUnits = map[string]float64{"ml": 1, "l": 1000, "cup": 236.5882365, "tbsp": 14.78676478125, "tsp": 4.92892159375, "fl_oz": 29.5735295625}
 var countUnits = []string{"piece", "slice", "serving", "bowl", "plate", "wrap", "ball", "stick", "handful", "fillet", "tin", "wedge"}
 
@@ -310,7 +331,7 @@ func (e *ItemError) Error() string { return fmt.Sprintf("items[%d]: %s", e.Index
 // given order, which is itself deterministic for a request).
 func CalculateItems(defs []NutrientDef, items []Item, foods map[uuid.UUID]FoodData) (Result, error) {
 	defs = sortedDefs(defs)
-	res := Result{Items: make([]ItemResult, 0, len(items)), Warnings: []Warning{}, Complete: true, Verified: true}
+	res := Result{Items: make([]ItemResult, 0, len(items)), Warnings: []Warning{}, Complete: true, Verified: true, Method: CalculationMethod}
 	totals := make([]Amount, len(defs))
 	for i, d := range defs {
 		totals[i] = Amount{Code: d.Code, Name: d.Name, Unit: d.Unit}
@@ -341,7 +362,7 @@ func CalculateItems(defs []NutrientDef, items []Item, foods map[uuid.UUID]FoodDa
 			Grams: math.Round(grams*10) / 10, Conversion: how, Nutrients: []Amount{}, Missing: []string{}, Verified: true, SourceIDs: []uuid.UUID{}}
 		for i, d := range defs {
 			v, ok := f.Nutrients[d.Code]
-			if !ok {
+			if !ok || v.VerificationStatus == "rejected" {
 				ir.Missing = append(ir.Missing, d.Code)
 				totals[i].MissingItems++
 				continue
@@ -441,14 +462,22 @@ func sortedDefs(defs []NutrientDef) []NutrientDef {
 	return out
 }
 
-// RecipeInput describes a recipe batch: its ingredients, how many servings it yields, and optionally its cooked
-// weight (to express values per 100 g of the finished dish) and a serving count to scale to.
+// RecipeInput describes a recipe batch: its ingredients, how many servings it yields, and optionally the finished
+// weight (cooked_weight_g, measured) or a documented yield factor (finished weight ÷ raw ingredient weight) to
+// express values per 100 g of the finished dish, and a serving count to scale to. Cooking changes water content,
+// so without either one per-100 g values are based on raw weight and flagged.
 type RecipeInput struct {
 	Items           []Item   `json:"items"`
 	Servings        float64  `json:"servings"`
 	CookedWeightG   *float64 `json:"cooked_weight_g,omitempty"`
+	YieldFactor     *float64 `json:"yield_factor,omitempty"`
 	ScaleToServings *float64 `json:"scale_to_servings,omitempty"`
 }
+
+// RecipeMethod documents recipe calculations.
+const RecipeMethod = "Recipe total = sum of each ingredient's contribution (see calculation_method). Per serving = total ÷ servings. " +
+	"Per 100 g = total × 100 ÷ finished weight, where finished weight is the measured cooked weight, or raw ingredient " +
+	"weight × yield factor, or (flagged) the raw ingredient weight."
 
 type ScaledItem struct {
 	Index     int        `json:"index"`
@@ -464,9 +493,11 @@ type RecipeResult struct {
 	Servings    float64      `json:"servings"`
 	PerServing  []Amount     `json:"per_serving"`
 	Per100g     []Amount     `json:"per_100g"`
-	Per100gBase string       `json:"per_100g_basis"` // cooked_weight | raw_ingredient_weight
+	Per100gBase string       `json:"per_100g_basis"` // cooked_weight | yield_factor | raw_ingredient_weight
+	FinishedG   float64      `json:"finished_weight_g"`
 	Scaled      *RecipeScale `json:"scaled,omitempty"`
 	Warnings    []Warning    `json:"warnings"`
+	Method      string       `json:"calculation_method"`
 }
 
 type RecipeScale struct {
@@ -485,20 +516,30 @@ func CalculateRecipe(defs []NutrientDef, in RecipeInput, foods map[uuid.UUID]Foo
 	if err != nil {
 		return RecipeResult{}, err
 	}
-	out := RecipeResult{Batch: batch, Servings: in.Servings, Warnings: slices.Clone(batch.Warnings)}
+	out := RecipeResult{Batch: batch, Servings: in.Servings, Warnings: slices.Clone(batch.Warnings), Method: RecipeMethod}
 	out.PerServing = scaleTotals(batch.Totals, 1/in.Servings)
 	weight := batch.TotalGrams
 	out.Per100gBase = "raw_ingredient_weight"
+	if in.CookedWeightG != nil && in.YieldFactor != nil {
+		return RecipeResult{}, &ItemError{-1, "give cooked_weight_g or yield_factor, not both"}
+	}
 	if in.CookedWeightG != nil {
-		if *in.CookedWeightG <= 0 {
+		if *in.CookedWeightG <= 0 || math.IsNaN(*in.CookedWeightG) || math.IsInf(*in.CookedWeightG, 0) {
 			return RecipeResult{}, &ItemError{-1, "cooked_weight_g must be greater than 0"}
 		}
 		weight = *in.CookedWeightG
 		out.Per100gBase = "cooked_weight"
+	} else if in.YieldFactor != nil {
+		if *in.YieldFactor <= 0 || *in.YieldFactor > 10 || math.IsNaN(*in.YieldFactor) {
+			return RecipeResult{}, &ItemError{-1, "yield_factor must be between 0 and 10"}
+		}
+		weight = batch.TotalGrams * *in.YieldFactor
+		out.Per100gBase = "yield_factor"
 	} else {
 		out.Warnings = append(out.Warnings, Warning{Code: "RAW_WEIGHT_BASIS",
 			Message: "Per-100 g values use the raw ingredient weight because no cooked weight was given; water lost or absorbed in cooking is not accounted for."})
 	}
+	out.FinishedG = math.Round(weight*10) / 10
 	if weight > 0 {
 		out.Per100g = scaleTotals(batch.Totals, 100/weight)
 	} else {

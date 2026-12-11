@@ -44,10 +44,10 @@ UPDATE profiles SET onboarding_completed_at = COALESCE(onboarding_completed_at, 
 SELECT * FROM preferences WHERE user_id = $1;
 
 -- name: UpsertPreferences :one
-INSERT INTO preferences (user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, intolerances, updated_at)
-VALUES ($1, $2, $3, $4, $5, now())
+INSERT INTO preferences (user_id, disliked_food_ids, excluded_ingredients, intolerances, updated_at)
+VALUES ($1, $2, $3, $4, now())
 ON CONFLICT (user_id) DO UPDATE SET
-    favourite_food_ids = EXCLUDED.favourite_food_ids, disliked_food_ids = EXCLUDED.disliked_food_ids,
+    disliked_food_ids = EXCLUDED.disliked_food_ids,
     excluded_ingredients = EXCLUDED.excluded_ingredients, intolerances = EXCLUDED.intolerances, updated_at = now()
 RETURNING *;
 

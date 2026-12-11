@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -21,15 +22,22 @@ import (
 )
 
 var (
-	FoodTypes          = []string{"ingredient", "prepared_meal"}
-	Bases              = []string{"measured", "label", "calculated", "estimated"}
-	ServingBases       = []string{"measured", "label", "estimated"}
-	VerificationStates = []string{"verified", "unverified", "pending_review"}
+	FoodTypes    = []string{"ingredient", "prepared_food", "recipe", "beverage"}
+	Bases        = []string{"measured", "label", "calculated", "estimated"}
+	ServingBases = []string{"measured", "label", "estimated"}
+	// VerificationStates apply to individual values. Food-level summaries add "incomplete" (core values missing).
+	VerificationStates = []string{"verified", "estimated", "unverified", "rejected"}
+	FoodStates         = []string{"verified", "estimated", "unverified", "incomplete", "rejected"}
 	Allergens          = []string{"peanut", "tree_nut", "milk", "egg", "fish", "shellfish", "soy", "wheat_gluten", "sesame"}
-	Presences          = []string{"contains", "may_contain"}
-	MealRoles          = []string{"base", "protein", "side", "soup", "snack", "breakfast"}
-	slugRe             = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
-	attrRe             = regexp.MustCompile(`^[a-z][a-z0-9_]{1,39}$`)
+	AllergenNames      = map[string]string{"peanut": "Peanut (groundnut)", "tree_nut": "Tree nuts", "milk": "Milk", "egg": "Egg",
+		"fish": "Fish", "shellfish": "Shellfish (incl. crayfish)", "soy": "Soy", "wheat_gluten": "Wheat / gluten", "sesame": "Sesame"}
+	AllergenStates = []string{"complete", "derived", "incomplete"}
+	Presences      = []string{"contains", "may_contain"}
+	AttributeBases = []string{"derived", "reviewed", "label"}
+	langRe         = regexp.MustCompile(`^[a-z]{2,3}$`)
+	MealRoles      = []string{"base", "protein", "side", "soup", "snack", "breakfast"}
+	slugRe         = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	attrRe         = regexp.MustCompile(`^[a-z][a-z0-9_]{1,39}$`)
 )
 
 type NutrientInput struct {
@@ -46,6 +54,7 @@ type NutrientInput struct {
 
 type ServingInput struct {
 	Label              string  `json:"label"`
+	Description        *string `json:"description,omitempty"`
 	Quantity           float64 `json:"quantity"`
 	Unit               string  `json:"unit"`
 	Grams              float64 `json:"grams"`
@@ -56,22 +65,49 @@ type ServingInput struct {
 	SourceReference    *string `json:"source_reference,omitempty"`
 }
 
+// IngredientInput links a prepared food to an ingredient. Quantity and unit are the recipe amount (for example
+// 300 g of rice in the batch); grams_per_100g is the share of 100 g of the finished food when it is known.
 type IngredientInput struct {
 	Name         string     `json:"name"`
 	FoodID       *uuid.UUID `json:"food_id,omitempty"`
+	Quantity     *float64   `json:"quantity,omitempty"`
+	Unit         *string    `json:"unit,omitempty"`
 	GramsPer100g *float64   `json:"grams_per_100g,omitempty"`
-	Notes        *string    `json:"notes,omitempty"`
+	Notes        *string    `json:"preparation_notes,omitempty"`
 }
 
 type AllergenInput struct {
-	Allergen string  `json:"allergen"`
-	Presence string  `json:"presence"`
-	Notes    *string `json:"notes,omitempty"`
+	Allergen           string  `json:"allergen"`
+	Presence           string  `json:"presence"`
+	Notes              *string `json:"notes,omitempty"`
+	VerificationStatus string  `json:"verification_status,omitempty"`
+	Source             *string `json:"source,omitempty"`
+}
+
+// AttributeInput is a dietary attribute (vegan, gluten_free, high_protein, ...). Value false records that the food
+// is known not to have the attribute; a missing attribute means "not known".
+type AttributeInput struct {
+	Code               string `json:"code"`
+	Value              *bool  `json:"value,omitempty"`
+	Basis              string `json:"basis,omitempty"`
+	VerificationStatus string `json:"verification_status,omitempty"`
+}
+
+// TranslationInput holds a food's name in one language (and optionally region) plus its alternative names there.
+// Alternative names are search aliases for this food only.
+type TranslationInput struct {
+	LanguageCode     string   `json:"language_code"`
+	Region           *string  `json:"region,omitempty"`
+	DisplayName      string   `json:"display_name"`
+	AlternativeNames []string `json:"alternative_names"`
+	Notes            *string  `json:"notes,omitempty"`
 }
 
 type ImageInput struct {
 	URL         string  `json:"url"`
 	AltText     string  `json:"alt_text"`
+	ImageType   string  `json:"image_type,omitempty"`
+	Source      *string `json:"source,omitempty"`
 	Attribution *string `json:"attribution,omitempty"`
 	Licence     *string `json:"licence,omitempty"`
 	IsPrimary   bool    `json:"is_primary"`
@@ -85,24 +121,28 @@ type PriceInput struct {
 
 // FoodInput is a complete catalogue record. Child lists replace what is stored.
 type FoodInput struct {
-	Slug              string            `json:"slug"`
-	Name              string            `json:"name"`
-	AltNames          []string          `json:"alternative_names"`
-	Category          string            `json:"category"`
-	FoodType          string            `json:"food_type"`
-	Cuisine           *string           `json:"cuisine"`
-	CountryCode       *string           `json:"country_code"`
-	PreparationMethod *string           `json:"preparation_method"`
-	Description       string            `json:"description"`
-	Ingredients       []IngredientInput `json:"ingredients"`
-	Nutrients         []NutrientInput   `json:"nutrients"`
-	Servings          []ServingInput    `json:"servings"`
-	Allergens         []AllergenInput   `json:"allergens"`
-	DietaryAttributes []string          `json:"dietary_attributes"`
-	Images            []ImageInput      `json:"images"`
-	MealRoles         []string          `json:"meal_roles"`
-	Price             *PriceInput       `json:"price_estimate"`
-	Status            string            `json:"status"`
+	Slug string `json:"slug"`
+	Name string `json:"name"`
+	// AltNames is shorthand for English alternative names; it is merged into Translations.
+	AltNames          []string           `json:"alternative_names,omitempty"`
+	Translations      []TranslationInput `json:"translations"`
+	Category          string             `json:"category"`
+	FoodType          string             `json:"food_type"`
+	Cuisine           *string            `json:"cuisine"`
+	CountryCode       *string            `json:"country_code"`
+	Region            *string            `json:"region,omitempty"`
+	PreparationMethod *string            `json:"preparation_method"`
+	Description       string             `json:"description"`
+	Ingredients       []IngredientInput  `json:"ingredients"`
+	Nutrients         []NutrientInput    `json:"nutrients"`
+	Servings          []ServingInput     `json:"servings"`
+	AllergenStatus    string             `json:"allergen_status"`
+	Allergens         []AllergenInput    `json:"allergens"`
+	DietaryAttributes []AttributeInput   `json:"dietary_attributes"`
+	Images            []ImageInput       `json:"images"`
+	MealRoles         []string           `json:"meal_roles"`
+	Price             *PriceInput        `json:"price_estimate"`
+	Status            string             `json:"status"`
 }
 
 // Lookups the validator needs from the database.
@@ -115,12 +155,13 @@ type Lookups struct {
 
 func LoadLookups(ctx context.Context, q *db.Queries) (Lookups, error) {
 	l := Lookups{Categories: map[string]bool{}, Methods: map[string]bool{}, Nutrients: map[string]nutrition.NutrientDef{}, Sources: map[string]db.FoodDataSource{}}
-	cats, err := q.ListFoodCategories(ctx)
+	cats, err := q.ListCategoryNames(ctx)
 	if err != nil {
 		return l, err
 	}
 	for _, c := range cats {
-		l.Categories[c.Slug] = true
+		// Inactive categories stay valid for foods already in them, but take no new foods (see Validate).
+		l.Categories[c.Slug] = c.IsActive
 	}
 	ms, err := q.ListPreparationMethods(ctx)
 	if err != nil {
@@ -163,6 +204,55 @@ func (in *FoodInput) Normalise() {
 	if in.FoodType == "" {
 		in.FoodType = "ingredient"
 	}
+	if in.AllergenStatus == "" {
+		in.AllergenStatus = "incomplete"
+	}
+	if in.Region != nil {
+		r := httpx.CleanText(*in.Region, 80)
+		in.Region = &r
+	}
+	// The English entry carries the shorthand alternative names.
+	en := slices.IndexFunc(in.Translations, func(t TranslationInput) bool { return t.LanguageCode == "en" })
+	if len(in.AltNames) > 0 || en < 0 {
+		if en < 0 {
+			in.Translations = append([]TranslationInput{{LanguageCode: "en", Region: in.CountryCode, DisplayName: in.Name}}, in.Translations...)
+			en = 0
+		}
+		in.Translations[en].AlternativeNames = append(in.Translations[en].AlternativeNames, in.AltNames...)
+		in.AltNames = nil
+	}
+	for i := range in.Translations {
+		t := &in.Translations[i]
+		t.LanguageCode = strings.ToLower(strings.TrimSpace(t.LanguageCode))
+		t.DisplayName = httpx.CleanText(t.DisplayName, 120)
+		t.AlternativeNames = httpx.CleanTokens(t.AlternativeNames, 80, 30)
+		t.AlternativeNames = slices.DeleteFunc(t.AlternativeNames, func(n string) bool { return strings.EqualFold(n, in.Name) })
+	}
+	for i := range in.Allergens {
+		if in.Allergens[i].VerificationStatus == "" {
+			in.Allergens[i].VerificationStatus = "unverified"
+		}
+	}
+	for i := range in.DietaryAttributes {
+		a := &in.DietaryAttributes[i]
+		a.Code = strings.ToLower(strings.TrimSpace(a.Code))
+		if a.Value == nil {
+			t := true
+			a.Value = &t
+		}
+		if a.Basis == "" {
+			// Supplied by a person or an import, not computed here.
+			a.Basis = "reviewed"
+		}
+		if a.VerificationStatus == "" {
+			a.VerificationStatus = "unverified"
+		}
+	}
+	for i := range in.Images {
+		if in.Images[i].ImageType == "" {
+			in.Images[i].ImageType = "photo"
+		}
+	}
 	if in.Status == "" {
 		in.Status = "active"
 	}
@@ -183,8 +273,11 @@ func (in *FoodInput) Normalise() {
 	if !hasDefault && len(in.Servings) > 0 {
 		in.Servings[0].IsDefault = true
 	}
-	slices.Sort(in.DietaryAttributes)
-	in.DietaryAttributes = slices.Compact(in.DietaryAttributes)
+	// Computed attributes are always recomputed from the current data; reviewed or label ones are kept.
+	in.DietaryAttributes = slices.DeleteFunc(in.DietaryAttributes, func(a AttributeInput) bool {
+		return a.Basis == "derived" && slices.Contains(derivedCodes, a.Code)
+	})
+	in.DietaryAttributes = MergeAttributes(in.DietaryAttributes, DeriveAttributes(*in))
 	if in.MealRoles == nil {
 		in.MealRoles = []string{}
 	}
@@ -195,8 +288,21 @@ func (in FoodInput) Validate(l Lookups) error {
 	v := httpx.NewValidator()
 	v.Check(slugRe.MatchString(in.Slug) && len(in.Slug) <= 80, "slug", "must be lowercase words separated by hyphens")
 	v.Check(in.Name != "", "name", "is required")
-	v.Check(l.Categories[in.Category], "category", "is not a known category")
-	v.Check(slices.Contains(FoodTypes, in.FoodType), "food_type", "must be ingredient or prepared_meal")
+	v.Check(l.Categories[in.Category], "category", "is not a known, active category")
+	v.Check(slices.Contains(FoodTypes, in.FoodType), "food_type", "must be ingredient, prepared_food, recipe or beverage")
+	v.Check(slices.Contains(AllergenStates, in.AllergenStatus), "allergen_status", "must be complete, derived or incomplete")
+	langs := map[string]bool{}
+	for i, t := range in.Translations {
+		f := fmt.Sprintf("translations[%d]", i)
+		v.Check(langRe.MatchString(t.LanguageCode), f+".language_code", "must be an ISO 639 language code such as en or yo")
+		v.Check(t.DisplayName != "", f+".display_name", "is required")
+		key := t.LanguageCode + "/"
+		if t.Region != nil {
+			key += *t.Region
+		}
+		v.Check(!langs[key], f+".language_code", "is listed twice for the same region")
+		langs[key] = true
+	}
 	v.Check(in.Status == "active" || in.Status == "archived", "status", "must be active or archived")
 	if in.PreparationMethod != nil {
 		v.Check(l.Methods[*in.PreparationMethod], "preparation_method", "is not a known preparation method")
@@ -216,8 +322,8 @@ func (in FoodInput) Validate(l Lookups) error {
 		v.Check(n.PerQuantity > 0, f+".per_quantity", "must be greater than 0")
 		v.Check(n.PerUnit == "g" || n.PerUnit == "ml", f+".per_unit", "must be g or ml")
 		v.Check(slices.Contains(Bases, n.Basis), f+".basis", "must be measured, label, calculated or estimated")
-		v.Check(slices.Contains(VerificationStates, n.VerificationStatus), f+".verification_status", "is not a valid status")
-		v.Check(!(n.Basis == "estimated" && n.VerificationStatus == "verified"), f+".verification_status", "an estimate cannot be verified")
+		v.Check(slices.Contains(VerificationStates, n.VerificationStatus), f+".verification_status", "must be verified, estimated, unverified or rejected")
+		v.Check(statusMatchesBasis(n.Basis, n.VerificationStatus), f+".verification_status", "estimated values must have status estimated, and only estimates can")
 		_, srcOK := l.Sources[n.Source]
 		v.Check(srcOK, f+".source", "is not a known data source")
 		if ok && n.PerQuantity > 0 {
@@ -251,8 +357,8 @@ func (in FoodInput) Validate(l Lookups) error {
 		v.Check(slices.Contains(nutrition.ServingUnits(), s.Unit), f+".unit", "is not a supported serving unit")
 		v.Check(s.Grams > 0 && s.Grams <= nutrition.MaxItemGrams, f+".grams", "must be between 0 and 20000")
 		v.Check(slices.Contains(ServingBases, s.Basis), f+".basis", "must be measured, label or estimated")
-		v.Check(slices.Contains(VerificationStates, s.VerificationStatus), f+".verification_status", "is not a valid status")
-		v.Check(!(s.Basis == "estimated" && s.VerificationStatus == "verified"), f+".verification_status", "an estimate cannot be verified")
+		v.Check(slices.Contains(VerificationStates, s.VerificationStatus), f+".verification_status", "must be verified, estimated, unverified or rejected")
+		v.Check(statusMatchesBasis(s.Basis, s.VerificationStatus), f+".verification_status", "estimated values must have status estimated, and only estimates can")
 		_, srcOK := l.Sources[s.Source]
 		v.Check(srcOK, f+".source", "is not a known data source")
 		if s.Unit == "g" {
@@ -269,10 +375,26 @@ func (in FoodInput) Validate(l Lookups) error {
 		v.Check(slices.Contains(Allergens, a.Allergen), f+".allergen", "is not a known allergen")
 		v.Check(slices.Contains(Presences, a.Presence), f+".presence", "must be contains or may_contain")
 		v.Check(!al[a.Allergen], f+".allergen", "is listed twice")
+		v.Check(a.VerificationStatus == "verified" || a.VerificationStatus == "unverified", f+".verification_status", "must be verified or unverified")
+		if a.Source != nil {
+			_, ok := l.Sources[*a.Source]
+			v.Check(ok, f+".source", "is not a known data source")
+		}
 		al[a.Allergen] = true
 	}
+	attrs := map[string]bool{}
 	for i, a := range in.DietaryAttributes {
-		v.Check(attrRe.MatchString(a), fmt.Sprintf("dietary_attributes[%d]", i), "must be a lowercase code")
+		f := fmt.Sprintf("dietary_attributes[%d]", i)
+		v.Check(attrRe.MatchString(a.Code), f+".code", "must be a lowercase code")
+		v.Check(!attrs[a.Code], f+".code", "is listed twice")
+		attrs[a.Code] = true
+		v.Check(slices.Contains(AttributeBases, a.Basis), f+".basis", "must be derived, reviewed or label")
+		v.Check(a.VerificationStatus == "verified" || a.VerificationStatus == "unverified", f+".verification_status", "must be verified or unverified")
+		if a.Value != nil && *a.Value {
+			if msg := AttributeConflict(in, a.Code); msg != "" {
+				v.Check(false, f+".code", msg)
+			}
+		}
 	}
 	for i, r := range in.MealRoles {
 		v.Check(slices.Contains(MealRoles, r), fmt.Sprintf("meal_roles[%d]", i), "is not a known meal role")
@@ -280,6 +402,13 @@ func (in FoodInput) Validate(l Lookups) error {
 	for i, ing := range in.Ingredients {
 		f := fmt.Sprintf("ingredients[%d]", i)
 		v.Check(strings.TrimSpace(ing.Name) != "", f+".name", "is required")
+		v.Check((ing.Quantity == nil) == (ing.Unit == nil), f+".unit", "quantity and unit go together")
+		if ing.Quantity != nil {
+			v.Check(*ing.Quantity > 0, f+".quantity", "must be greater than 0")
+		}
+		if ing.Unit != nil {
+			v.Check(slices.Contains(nutrition.RequestUnits(), *ing.Unit), f+".unit", "is not a supported unit")
+		}
 		if ing.GramsPer100g != nil {
 			v.Check(*ing.GramsPer100g > 0, f+".grams_per_100g", "must be greater than 0")
 		}
@@ -288,6 +417,7 @@ func (in FoodInput) Validate(l Lookups) error {
 	for i, im := range in.Images {
 		f := fmt.Sprintf("images[%d]", i)
 		v.Check(strings.HasPrefix(im.URL, "https://"), f+".url", "must be an https URL")
+		v.Check(slices.Contains([]string{"photo", "illustration", "thumbnail"}, im.ImageType), f+".image_type", "must be photo, illustration or thumbnail")
 		if im.IsPrimary {
 			primaries++
 		}
@@ -297,6 +427,11 @@ func (in FoodInput) Validate(l Lookups) error {
 		v.Check(in.Price.Amount >= 0 && in.Price.PerG > 0 && len(in.Price.Currency) == 3, "price_estimate", "needs amount, a 3-letter currency and per_g")
 	}
 	return v.Err()
+}
+
+// statusMatchesBasis: estimates are always labelled "estimated" and nothing else is; any value can be rejected.
+func statusMatchesBasis(basis, status string) bool {
+	return status == "rejected" || (basis == "estimated") == (status == "estimated")
 }
 
 func amountOf(ns []NutrientInput, code string) float64 {
@@ -316,23 +451,20 @@ func abs(f float64) float64 {
 }
 
 // Save creates (id == nil) or replaces a food and all of its child records, refreshes the summary columns and
-// search document, and writes an audit entry. Run it inside a transaction.
+// search document (its own and those of foods that use it as an ingredient), and writes an audit entry. Run it
+// inside a transaction.
 func Save(ctx context.Context, q *db.Queries, l Lookups, id *uuid.UUID, in FoodInput, actor *uuid.UUID, action string) (uuid.UUID, error) {
 	var price, perG *float64
 	var currency *string
 	if in.Price != nil {
 		price, perG, currency = &in.Price.Amount, &in.Price.PerG, &in.Price.Currency
 	}
-	altNames := in.AltNames
-	if altNames == nil {
-		altNames = []string{}
-	}
 	var foodID uuid.UUID
 	if id == nil {
-		newID, err := q.InsertFoodCore(ctx, db.InsertFoodCoreParams{Slug: in.Slug, Name: in.Name, LocalNames: altNames, Category: in.Category,
+		newID, err := q.InsertFoodCore(ctx, db.InsertFoodCoreParams{Slug: in.Slug, Name: in.Name, LocalNames: []string{}, Category: in.Category,
 			CountryCode: in.CountryCode, Description: in.Description, FoodType: in.FoodType, Cuisine: in.Cuisine,
 			PreparationMethod: in.PreparationMethod, MealRoles: in.MealRoles, PriceAmount: price, PriceCurrency: currency, PricePerG: perG,
-			Status: in.Status})
+			Status: in.Status, Region: in.Region, AllergenStatus: in.AllergenStatus})
 		if err != nil {
 			if database.IsUniqueViolation(err) {
 				return uuid.Nil, httpx.Validation(map[string]string{"slug": "is already used by another food"})
@@ -342,14 +474,27 @@ func Save(ctx context.Context, q *db.Queries, l Lookups, id *uuid.UUID, in FoodI
 		foodID = newID
 	} else {
 		foodID = *id
-		err := q.UpdateFoodCore(ctx, db.UpdateFoodCoreParams{ID: foodID, Slug: in.Slug, Name: in.Name, LocalNames: altNames, Category: in.Category,
+		err := q.UpdateFoodCore(ctx, db.UpdateFoodCoreParams{ID: foodID, Slug: in.Slug, Name: in.Name, LocalNames: []string{}, Category: in.Category,
 			CountryCode: in.CountryCode, Description: in.Description, FoodType: in.FoodType, Cuisine: in.Cuisine,
 			PreparationMethod: in.PreparationMethod, MealRoles: in.MealRoles, PriceAmount: price, PriceCurrency: currency, PricePerG: perG,
-			Status: in.Status})
+			Status: in.Status, Region: in.Region, AllergenStatus: in.AllergenStatus})
 		if err != nil {
 			if database.IsUniqueViolation(err) {
 				return uuid.Nil, httpx.Validation(map[string]string{"slug": "is already used by another food"})
 			}
+			return uuid.Nil, err
+		}
+	}
+	if err := q.DeleteFoodTranslations(ctx, foodID); err != nil {
+		return uuid.Nil, err
+	}
+	for _, t := range in.Translations {
+		names := t.AlternativeNames
+		if names == nil {
+			names = []string{}
+		}
+		if err := q.InsertFoodTranslation(ctx, db.InsertFoodTranslationParams{FoodID: foodID, LanguageCode: t.LanguageCode, Region: t.Region,
+			DisplayName: t.DisplayName, AlternativeNames: names, Notes: t.Notes}); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -367,9 +512,15 @@ func Save(ctx context.Context, q *db.Queries, l Lookups, id *uuid.UUID, in FoodI
 		return uuid.Nil, err
 	}
 	for i, s := range in.Servings {
+		var volume *float64
+		if ml, ok := nutrition.MlPerUnit(s.Unit); ok {
+			v := math.Round(s.Quantity*ml*100) / 100
+			volume = &v
+		}
 		if err := q.InsertFoodServing(ctx, db.InsertFoodServingParams{FoodID: foodID, Label: s.Label, Quantity: s.Quantity, Unit: s.Unit,
 			Grams: s.Grams, IsDefault: s.IsDefault, Basis: s.Basis, VerificationStatus: s.VerificationStatus,
-			DataSourceID: l.Sources[s.Source].ID, SourceReference: s.SourceReference, SortOrder: int32(i)}); err != nil {
+			DataSourceID: l.Sources[s.Source].ID, SourceReference: s.SourceReference, SortOrder: int32(i),
+			Description: s.Description, VolumeMl: volume}); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -377,7 +528,13 @@ func Save(ctx context.Context, q *db.Queries, l Lookups, id *uuid.UUID, in FoodI
 		return uuid.Nil, err
 	}
 	for _, a := range in.Allergens {
-		if err := q.InsertFoodAllergen(ctx, db.InsertFoodAllergenParams{FoodID: foodID, Allergen: a.Allergen, Presence: a.Presence, Notes: a.Notes}); err != nil {
+		var src *uuid.UUID
+		if a.Source != nil {
+			id := l.Sources[*a.Source].ID
+			src = &id
+		}
+		if err := q.InsertFoodAllergen(ctx, db.InsertFoodAllergenParams{FoodID: foodID, Allergen: a.Allergen, Presence: a.Presence, Notes: a.Notes,
+			VerificationStatus: a.VerificationStatus, DataSourceID: src}); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -385,23 +542,46 @@ func Save(ctx context.Context, q *db.Queries, l Lookups, id *uuid.UUID, in FoodI
 		return uuid.Nil, err
 	}
 	for _, a := range in.DietaryAttributes {
-		if err := q.InsertFoodDietaryAttribute(ctx, db.InsertFoodDietaryAttributeParams{FoodID: foodID, Attribute: a}); err != nil {
+		if err := q.InsertFoodDietaryAttribute(ctx, db.InsertFoodDietaryAttributeParams{FoodID: foodID, Attribute: a.Code, Value: *a.Value,
+			Basis: a.Basis, VerificationStatus: a.VerificationStatus}); err != nil {
 			return uuid.Nil, err
 		}
 	}
 	if err := q.DeleteFoodIngredients(ctx, foodID); err != nil {
 		return uuid.Nil, err
 	}
+	var linked []uuid.UUID
 	for i, ing := range in.Ingredients {
 		if ing.FoodID != nil && *ing.FoodID == foodID {
 			return uuid.Nil, httpx.Validation(map[string]string{fmt.Sprintf("ingredients[%d].food_id", i): "a food cannot be its own ingredient"})
 		}
+		if ing.FoodID != nil {
+			linked = append(linked, *ing.FoodID)
+		}
 		if err := q.InsertFoodIngredient(ctx, db.InsertFoodIngredientParams{FoodID: foodID, Position: int32(i + 1), Name: strings.TrimSpace(ing.Name),
-			IngredientFoodID: ing.FoodID, GramsPer100g: ing.GramsPer100g, Notes: ing.Notes}); err != nil {
+			IngredientFoodID: ing.FoodID, GramsPer100g: ing.GramsPer100g, Notes: ing.Notes, Quantity: ing.Quantity, Unit: ing.Unit}); err != nil {
 			if database.IsForeignKeyViolation(err) {
 				return uuid.Nil, httpx.Validation(map[string]string{fmt.Sprintf("ingredients[%d].food_id", i): "is not a known food"})
 			}
 			return uuid.Nil, err
+		}
+	}
+	// A diet claim must hold for every linked ingredient: a "vegetarian" dish cannot use an ingredient that is
+	// recorded as not vegetarian.
+	if len(linked) > 0 {
+		ingAttrs, err := q.ListFoodDietaryAttributes(ctx, linked)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		for i, a := range in.DietaryAttributes {
+			if !*a.Value || !slices.Contains(inheritedAttributes, a.Code) {
+				continue
+			}
+			for _, ia := range ingAttrs {
+				if ia.Attribute == a.Code && !ia.Value {
+					return uuid.Nil, httpx.Validation(map[string]string{fmt.Sprintf("dietary_attributes[%d].code", i): "an ingredient of this food is recorded as not " + a.Code})
+				}
+			}
 		}
 	}
 	if err := q.DeleteFoodImages(ctx, foodID); err != nil {
@@ -409,21 +589,44 @@ func Save(ctx context.Context, q *db.Queries, l Lookups, id *uuid.UUID, in FoodI
 	}
 	for i, im := range in.Images {
 		if err := q.InsertFoodImage(ctx, db.InsertFoodImageParams{FoodID: foodID, Url: im.URL, AltText: im.AltText, Attribution: im.Attribution,
-			Licence: im.Licence, IsPrimary: im.IsPrimary, SortOrder: int32(i)}); err != nil {
+			Licence: im.Licence, IsPrimary: im.IsPrimary, SortOrder: int32(i), ImageType: im.ImageType, Source: im.Source}); err != nil {
 			return uuid.Nil, err
 		}
 	}
-	if err := q.RefreshFoodSummary(ctx, foodID); err != nil {
-		return uuid.Nil, err
-	}
-	if err := q.RefreshFoodSearch(ctx, foodID); err != nil {
+	if err := RefreshFood(ctx, q, foodID); err != nil {
 		return uuid.Nil, err
 	}
 	if action != "" {
 		changes, _ := json.Marshal(in)
-		if err := q.InsertFoodAudit(ctx, db.InsertFoodAuditParams{FoodID: foodID, ActorUserID: actor, Action: action, Changes: changes}); err != nil {
+		key := foodID.String()
+		if err := q.InsertFoodAudit(ctx, db.InsertFoodAuditParams{FoodID: &foodID, ActorUserID: actor, Action: action, Changes: changes,
+			Entity: "food", EntityKey: &key}); err != nil {
 			return uuid.Nil, err
 		}
 	}
 	return foodID, nil
+}
+
+// RefreshFood recomputes a food's summary and search document, then those of the foods that list it as an
+// ingredient (their allergen summary includes ingredient allergens).
+func RefreshFood(ctx context.Context, q *db.Queries, foodID uuid.UUID) error {
+	if err := q.RefreshFoodSummary(ctx, foodID); err != nil {
+		return err
+	}
+	if err := q.RefreshFoodSearch(ctx, foodID); err != nil {
+		return err
+	}
+	deps, err := q.ListDependentFoods(ctx, &foodID)
+	if err != nil {
+		return err
+	}
+	for _, d := range deps {
+		if err := q.RefreshFoodSummary(ctx, d); err != nil {
+			return err
+		}
+		if err := q.RefreshFoodSearch(ctx, d); err != nil {
+			return err
+		}
+	}
+	return nil
 }

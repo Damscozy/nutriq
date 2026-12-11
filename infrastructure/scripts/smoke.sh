@@ -87,8 +87,11 @@ call POST /nutrition/calculate "{\"items\":[{\"food_id\":\"$RICE\",\"quantity\":
 expect 200 "calculate 250 g rice ($(jqb '.data.totals[] | select(.code == "energy_kcal") | .amount') kcal)"
 call POST /nutrition/calculate "{\"items\":[{\"food_id\":\"$RICE\",\"quantity\":1,\"unit\":\"piece\"}]}"
 expect 422 "no universal weight for a piece of rice"
-call POST /recipes/calculate "{\"items\":[{\"food_id\":\"$RICE\",\"quantity\":500,\"unit\":\"g\"}],\"servings\":4,\"scale_to_servings\":2}"
-expect 200 "recipe per serving ($(jqb '.data.per_serving[] | select(.code == "energy_kcal") | .amount') kcal, scaled x$(jqb .data.scaled.factor))"
+call POST /nutrition/calculate-recipe "{\"items\":[{\"food_id\":\"$RICE\",\"quantity\":500,\"unit\":\"g\"}],\"servings\":4,\"yield_factor\":0.9,\"scale_to_servings\":2}"
+expect 200 "recipe per serving ($(jqb '.data.per_serving[] | select(.code == "energy_kcal") | .amount') kcal, per 100 g basis $(jqb .data.per_100g_basis), $(jqb .data.finished_weight_g) g finished, scaled x$(jqb .data.scaled.factor))"
+call GET /foods/categories/fish_seafood; expect 200 "category tree ($(jqb '[.data.subcategories[].slug] | join(",")'))"
+call GET "/foods/search?q=efo-riro"; expect 200 "hyphenated search (efo-riro → $(jqb '.data.items[0].slug'))"
+call GET "/foods?min_protein=15&sort=newest&limit=3"; expect 200 "nutrition filter and newest sort ($(jqb '.data.total') foods)"
 call GET /admin/foods; expect 403 "catalogue admin needs a role"
 TZ_NAME=Africa/Lagos
 TODAY=$(TZ=$TZ_NAME date +%Y-%m-%d)
@@ -111,6 +114,18 @@ call POST /onboarding/complete; expect 200 "complete onboarding (target $(jqb .d
 call GET /profile; expect 200 "profile ($(jqb '.data.allergies | length') allergy, $(jqb '.data.dietary_restrictions | length') restriction)"
 call PATCH /profile/goals '{"goal_description":"Steady energy at work"}'; expect 200 "edit goals section"
 call PUT /preferences "{\"favourite_food_ids\":[\"$FOOD\"],\"disliked_food_ids\":[],\"excluded_ingredients\":[],\"intolerances\":[]}"; expect 200 "favourite foods"
+call POST "/users/me/favourites/foods/$RICE"; expect 200 "add a favourite food"
+call GET /users/me/favourites/foods; expect 200 "favourites ($(jqb '.data.total') foods)"
+[ "$(jqb '.data.total')" = 2 ] || fail "expected 2 favourites"
+call DELETE "/users/me/favourites/foods/$RICE"; expect 204 "remove a favourite food"
+call GET "/foods/$RICE/eligibility"; expect 200 "white rice for this user: $(jqb .data.status)"
+# Severe allergy + allergen data derived from a typical recipe → the user is asked to check, never told it is safe.
+[ "$(jqb .data.status)" = requires_review ] && [ "$(jqb '.data.reasons[0].code')" = SEVERE_ALLERGY_REVIEW ] || fail "rice should need a check for a severe allergy"
+call GET "/foods/search?q=suya"; SUYA=$(jqb '[.data.items[] | select(.slug == "beef-suya")][0].id')
+call GET "/foods/$SUYA/eligibility"; expect 200 "suya with a severe peanut allergy: $(jqb .data.status) ($(jqb '[.data.reasons[].code] | join(",")'))"
+[ "$(jqb .data.status)" = excluded ] || fail "suya should be excluded for a peanut allergy"
+call POST /foods/eligibility "{\"food_ids\":[\"$RICE\",\"$SUYA\"]}"; expect 200 "batch eligibility ($(jqb '[.data.items[].status] | join(",")'))"
+call GET "/foods?q=suya&for_me=true"; expect 200 "personalised search ($(jqb '.data.items[0].eligibility.status'))"
 
 call POST /meal-plans/generate "{\"period\":\"weekly\",\"start_date\":\"$TODAY\",\"use_ai\":false,\"confirmed\":true}"
 expect 201 "generate weekly plan (engine)"
