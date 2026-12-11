@@ -20,6 +20,7 @@ import (
 	"github.com/nutriq/backend/internal/experiments"
 	"github.com/nutriq/backend/internal/feedback"
 	"github.com/nutriq/backend/internal/foods"
+	"github.com/nutriq/backend/internal/households"
 	"github.com/nutriq/backend/internal/httpx"
 	"github.com/nutriq/backend/internal/integrations/google"
 	"github.com/nutriq/backend/internal/integrations/openai"
@@ -90,6 +91,7 @@ func New(d Deps) *App {
 	expSvc := experiments.Service{Q: q, Tx: tx, Tiers: gate, Env: cfg.Env}
 	analyticsSvc := productanalytics.Service{Q: q, Tx: tx, Tiers: gate}
 	feedbackSvc := feedback.Service{Q: q, Tx: tx}
+	householdH := households.Handler{S: households.Service{Q: q, Tx: tx, Eligibility: eligibility.Checker{Q: q}}}
 	planSvc := mealplans.Service{Q: q, Tx: tx}
 	chat := assistant.Chat{Q: q}
 	if llm != nil {
@@ -178,6 +180,12 @@ func New(d Deps) *App {
 				})
 				experiments.Handler{S: expSvc}.Routes(r)
 				recommendations.Handler{S: recommendations.Service{Q: q, Tx: tx}}.Routes(r)
+				householdH.Routes(r)
+				r.Group(func(r chi.Router) {
+					// Invite codes must not be guessable by brute force.
+					r.Use(middleware.RateLimitByUser(d.Limiter, "household_join", 10, time.Hour))
+					householdH.JoinRoutes(r)
+				})
 				r.Group(func(r chi.Router) {
 					r.Use(middleware.RateLimitByUser(d.Limiter, "feedback", 30, time.Hour))
 					feedback.Handler{S: feedbackSvc}.Routes(r)

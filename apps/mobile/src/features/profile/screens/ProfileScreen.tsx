@@ -112,6 +112,11 @@ export function ProfileScreen() {
         </View>
       </Card>
       <Card style={{ gap: spacing.sm }}>
+        <Text variant="h2">Household</Text>
+        <Text tone="secondary">Link accounts with the people you cook for and check foods for everyone.</Text>
+        <Button title="Household" variant="secondary" onPress={() => router.push('/household')} />
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Food suggestions</Text>
         <Text tone="secondary">Foods picked for you, and what NutriQ has learned from your reactions.</Text>
         <Button title="See suggestions" variant="secondary" onPress={() => router.push('/recommendations')} />

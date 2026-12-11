@@ -43,7 +43,10 @@ SELECT json_build_object(
         FROM recommendation_feedback r WHERE r.user_id = $1), '[]'::json),
     'inferred_preferences', COALESCE((SELECT json_agg(json_build_object('dimension', ip.dimension, 'key', ip.key,
         'score', ip.score, 'evidence_count', ip.evidence_count, 'status', ip.status, 'updated_at', ip.updated_at) ORDER BY ip.dimension, ip.key)
-        FROM inferred_preferences ip WHERE ip.user_id = $1), '[]'::json)
+        FROM inferred_preferences ip WHERE ip.user_id = $1), '[]'::json),
+    'household', (SELECT json_build_object('name', hh.name, 'role', hm.role, 'display_name', hm.display_name,
+        'share_food_safety', hm.share_food_safety, 'joined_at', hm.joined_at)
+        FROM household_members hm JOIN households hh ON hh.id = hm.household_id WHERE hm.user_id = $1)
 )::jsonb AS data
 `
 

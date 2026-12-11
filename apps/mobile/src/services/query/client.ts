@@ -98,4 +98,7 @@ export const queryKeys = {
   feedback: ['feedback'] as const,
   recommendations: (slot: string) => ['recommendations', 'foods', slot] as const,
   inferredPreferences: ['recommendations', 'preferences'] as const,
+  household: ['household'] as const,
+  householdInvites: ['household', 'invites'] as const,
+  householdFoodCheck: (foodId: string) => ['household', 'check', foodId] as const,
 };
