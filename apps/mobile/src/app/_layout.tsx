@@ -68,6 +68,8 @@ function RootNavigator() {
           <Stack.Screen name="foods/[id]" />
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="settings/region" />
+          <Stack.Screen name="feedback/index" />
+          <Stack.Screen name="feedback/food/[id]" />
           <Stack.Screen name="profile/[section]" />
           <Stack.Screen name="settings/delete-account" />
           <Stack.Screen name="subscriptions/paywall" options={{ presentation: 'modal' }} />

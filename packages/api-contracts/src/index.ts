@@ -1057,3 +1057,54 @@ export interface AnalyticsIngestResult {
 export interface AnalyticsConsent {
   enabled: boolean;
 }
+
+// ---- Feedback and food corrections (Phase 11) ----
+export type FeedbackKind = 'rating' | 'comment' | 'issue' | 'feature_request' | 'food_correction';
+export type FeedbackArea =
+  | 'general' | 'onboarding' | 'meal_plans' | 'foods' | 'tracking' | 'hydration' | 'progress' | 'assistant'
+  | 'subscriptions' | 'notifications' | 'account';
+export type FoodCorrectionField =
+  | 'name' | 'nutrition' | 'serving_size' | 'allergens' | 'ingredients' | 'category' | 'price' | 'image' | 'other';
+export type FeedbackStatus = 'new' | 'in_review' | 'resolved' | 'dismissed';
+export interface FoodCorrection {
+  field: FoodCorrectionField;
+  suggested_value: string;
+  source?: string | null;
+}
+export interface FeedbackInput {
+  kind: FeedbackKind;
+  rating?: number;
+  area?: FeedbackArea;
+  message?: string;
+  food_id?: string;
+  correction?: FoodCorrection;
+  platform?: 'ios' | 'android' | 'web';
+  app_version?: string;
+  screen?: string;
+}
+export interface FeedbackAttachment {
+  id: string;
+  content_type: 'image/png' | 'image/jpeg';
+  size_bytes: number;
+  width: number;
+  height: number;
+  created_at: string;
+}
+export interface FeedbackItem {
+  id: string;
+  kind: FeedbackKind;
+  rating: number | null;
+  area: FeedbackArea;
+  message: string;
+  food_id: string | null;
+  correction: FoodCorrection | null;
+  platform: string | null;
+  app_version: string | null;
+  screen: string | null;
+  status: FeedbackStatus;
+  /** Written by the NutriQ team when they resolve or dismiss it. */
+  resolution_note: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  attachments?: FeedbackAttachment[];
+}

@@ -21,6 +21,7 @@ tags:
   - { name: regions }
   - { name: experiments }
   - { name: analytics }
+  - { name: feedback }
 paths:
   /:
     get:
@@ -2031,6 +2032,110 @@ paths:
           description: CSV
           content:
             text/csv: { schema: { type: string } }
+  /feedback:
+    get:
+      summary: The caller's feedback (latest 50)
+      tags: [feedback]
+      responses:
+        "200": { description: "{ items: FeedbackItem[] }" }
+    post:
+      summary: Send feedback or a food correction report (reports never change the catalogue)
+      tags: [feedback]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeedbackInput" }
+      responses:
+        "201": { description: FeedbackItem }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /feedback/{id}:
+    get:
+      summary: One of the caller's own feedback items
+      tags: [feedback]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: FeedbackItem }
+        "404": { $ref: "#/components/responses/Error" }
+  /feedback/{id}/attachments:
+    post:
+      summary: Attach a screenshot (PNG or JPEG, re-encoded to strip metadata; max 3, 3 MB each)
+      tags: [feedback]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content_type, data_base64]
+              additionalProperties: false
+              properties:
+                content_type: { type: string, enum: [image/png, image/jpeg] }
+                data_base64: { type: string }
+      responses:
+        "201": { description: FeedbackAttachment }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: Already being reviewed }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/feedback:
+    get:
+      summary: Feedback inbox (admin, nutrition_data_manager)
+      tags: [admin, feedback]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [new, in_review, resolved, dismissed] } }
+        - { name: kind, in: query, schema: { type: string } }
+        - { name: food_id, in: query, schema: { type: string, format: uuid } }
+        - { name: before, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200": { description: "{ items, next_before }" }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/feedback/summary:
+    get:
+      summary: Counts by kind and status, average rating over 90 days
+      tags: [admin, feedback]
+      responses:
+        "200": { description: "{ counts, average_rating_90d, ratings_90d }" }
+  /admin/feedback/{id}:
+    get:
+      summary: One feedback item with triage history
+      tags: [admin, feedback]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Feedback with events }
+    patch:
+      summary: Triage (status, priority, resolution note shown to the user); audited
+      tags: [admin, feedback]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                status: { type: string, enum: [new, in_review, resolved, dismissed] }
+                priority: { type: string, enum: [low, normal, high] }
+                resolution_note: { type: string, maxLength: 2000 }
+      responses:
+        "200": { description: Feedback with events }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/feedback/{id}/attachments/{aid}:
+    get:
+      summary: Screenshot bytes
+      tags: [admin, feedback]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: aid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Image
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -2135,6 +2240,26 @@ components:
                   plans_flagged: { type: array, items: { type: string, format: uuid } }
                   changed_sections: { type: array, items: { type: string } }
   schemas:
+    FeedbackInput:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [rating, comment, issue, feature_request, food_correction] }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        area: { type: string, enum: [general, onboarding, meal_plans, foods, tracking, hydration, progress, assistant, subscriptions, notifications, account] }
+        message: { type: string, maxLength: 2000 }
+        food_id: { type: string, format: uuid }
+        correction:
+          type: object
+          required: [field]
+          properties:
+            field: { type: string, enum: [name, nutrition, serving_size, allergens, ingredients, category, price, image, other] }
+            suggested_value: { type: string, maxLength: 500 }
+            source: { type: string, maxLength: 300 }
+        platform: { type: string, enum: [ios, android, web] }
+        app_version: { type: string }
+        screen: { type: string }
     FlagEvaluation:
       type: object
       properties:
