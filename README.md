@@ -1,8 +1,21 @@
 # NutriQ
 
 AI-assisted personal nutrition and diet management: an Expo (React Native, TypeScript) app and a Go modular-monolith
-API on PostgreSQL and Redis. Architecture and decisions: [`docs/architecture`](docs/architecture/README.md).
-REST contract: [`docs/api/contract.md`](docs/api/contract.md) (OpenAPI served at `/api/docs`).
+API on PostgreSQL and Redis.
+
+| Read | For |
+|---|---|
+| [docs/development-setup.md](docs/development-setup.md) | Running everything locally |
+| [docs/architecture.md](docs/architecture.md) | Repository layout, mobile and backend architecture, [ADRs](docs/adr/) |
+| [docs/api-conventions.md](docs/api-conventions.md) | Versioning, envelopes, errors, pagination, validation |
+| [docs/database-design.md](docs/database-design.md) | Conventions, schema, connection pool, migrations |
+| [docs/deployment.md](docs/deployment.md) | Production deployment and security checklist |
+| [packages/api-contracts](packages/api-contracts/) | The API contract, OpenAPI spec and shared TypeScript types |
+
+```
+apps/mobile/            Expo app          services/api/        Go API, worker, migrations
+packages/api-contracts/ API contract      infrastructure/      scripts (smoke test)
+```
 
 ## Status
 
@@ -24,51 +37,22 @@ REST contract: [`docs/api/contract.md`](docs/api/contract.md) (OpenAPI served at
 
 ## Run locally
 
-### Backend (Docker)
+Full guide: [docs/development-setup.md](docs/development-setup.md). In short:
 
 ```bash
-cp .env.example .env                    # set POSTGRES_PASSWORD and the same value in COMPOSE_DATABASE_URL
-cp backend/.env.example backend/.env    # set JWT_SECRET (openssl rand -base64 48)
-docker compose up --build               # Postgres, Redis, API on :8080, worker
+make setup      # env files from templates (then set the passwords and JWT_SECRET), Go modules, npm packages
+make up         # PostgreSQL, Redis, API (:8080) and worker in Docker
+make mobile     # Expo dev server (use a development build: notifications and secure storage are native)
+make test lint  # Go + jest tests, vet/gofmt/tsc/eslint
+make help       # every command
 ```
-
-The API migrates on start and seeds the development food catalogue. Swagger UI: http://localhost:8080/api/docs
-
-### Backend (without Docker)
-
-Requires Go 1.26, PostgreSQL 16 and Redis 7.
-
-```bash
-cd backend
-cp .env.example .env && $EDITOR .env
-make run          # API
-make worker       # background jobs
-make test         # unit tests
-make test-integration TEST_DATABASE_URL=postgres://…/nutriq_test   # drops and recreates that DB's public schema
-make sqlc         # regenerate internal/database/db after editing SQL
-```
-
-### Mobile
-
-Requires Node 22.
-
-```bash
-cd mobile
-npm ci
-cp .env.example .env.local   # EXPO_PUBLIC_API_URL; use your LAN IP on a physical device
-npx expo start               # press i / a, or scan with a development build
-npm run typecheck && npm run lint && npm test
-```
-
-The app uses native modules beyond Expo Go's set in later phases (notifications, secure store), so use a
-development build: `npx eas-cli@latest build --profile development`.
 
 ## End-to-end check
 
-With the API running locally and its log in a file (for example `make run 2>&1 | tee /tmp/api.log`):
+With the API running locally and its log in a file (for example `make api 2>&1 | tee /tmp/api.log`):
 
 ```bash
-API_URL=http://localhost:8080/api/v1 API_LOG=/tmp/api.log ./scripts/smoke.sh
+API_URL=http://localhost:8080/api/v1 API_LOG=/tmp/api.log ./infrastructure/scripts/smoke.sh
 ```
 
 It signs up a throwaway user and walks the main journey with 27 checks, from email verification to account deletion.

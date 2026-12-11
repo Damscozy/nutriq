@@ -6,9 +6,10 @@ This guide covers a production deployment of the Go API and worker, and release 
 
 | Component | Runs as | Notes |
 |---|---|---|
-| API | `backend/Dockerfile` image, entrypoint `/usr/local/bin/api` | Stateless. Run 2+ replicas behind a TLS-terminating load balancer. |
+| API | `services/api/Dockerfile` image, entrypoint `/usr/local/bin/api` | Stateless. Run 2+ replicas behind a TLS-terminating load balancer. |
 | Worker | Same image, entrypoint `/usr/local/bin/worker` | Run **one** replica. It does periodic cleanup (expired refresh tokens and codes). |
 | Seeder | Same image, `/usr/local/bin/seed` | Run once per environment to load the food catalogue. |
+| Migrator | Same image, `/usr/local/bin/migrate up\|down\|version` | Optional release step when `AUTO_MIGRATE=false`; `down` rolls back one migration. |
 | PostgreSQL 16 | Managed service recommended | Use TLS (`sslmode=require` or `verify-full`). Enable daily backups and point-in-time recovery. |
 | Redis 7 | Managed service recommended | Used for rate limiting. Data loss there is harmless. |
 | Mobile app | EAS Build / EAS Submit | Holds no secrets. It talks only to the API. |
@@ -18,7 +19,7 @@ OpenAI is called **only** from the API. Neither the app nor its build ever sees 
 ## 1. Build the image
 
 ```bash
-docker build -t registry.example.com/nutriq-api:$(git rev-parse --short HEAD) backend
+docker build -t registry.example.com/nutriq-api:$(git rev-parse --short HEAD) services/api
 docker push registry.example.com/nutriq-api:$(git rev-parse --short HEAD)
 ```
 
@@ -39,6 +40,7 @@ Set these as secrets in your platform (never in the image or the repository):
 | `BCRYPT_COST` | `12` (4–15) |
 | `AUTO_MIGRATE` | `true` runs migrations on API start. To run them as a separate release step, set it to `false` on all but one instance. |
 | `LOG_LEVEL` | `info` |
+| `CORS_ALLOWED_ORIGINS` | Exact browser origins (comma-separated) if you serve a web client; leave empty for mobile-only |
 | `TRUST_PROXY_HEADERS` | `true` **only** behind a proxy that overwrites `X-Forwarded-For`; rate limiting relies on it |
 | `MAIL_DRIVER` | `smtp` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Your transactional email provider. Quote `MAIL_FROM` in `.env` files: `MAIL_FROM="NutriQ <no-reply@yourdomain>"` |
@@ -57,14 +59,14 @@ Set these as secrets in your platform (never in the image or the repository):
    - Seed rows are marked `unverified` (transcribed from USDA FoodData Central) or `pending_review` (recipe estimates). The app shows that status.
    - Replace them with a verified, machine-imported dataset before you make nutrition claims.
 4. Deploy one worker.
-5. Point health checks at `GET /healthz` (liveness) and `GET /readyz` (checks Postgres and Redis).
+5. Point health checks at `GET /health` (liveness) and `GET /ready` (checks Postgres and Redis). Inside the container, `/usr/local/bin/api healthcheck` probes `/ready` without needing a shell.
 6. Run the smoke test (below) against a **staging** deployment that uses the DEV MAILER. It can't read codes from real email.
 
-Later releases: build, push, then roll the API and the worker. Migrations are forward-only and run before the new code serves traffic.
+Later releases: build, push, then roll the API and the worker. Migrations run before the new code serves traffic and must stay compatible with the previous release (see [database-design.md](database-design.md#migrations)). Roll back a bad migration with `migrate down`.
 
 ## 4. Verify a deployment
 
-`scripts/smoke.sh` walks the main journey against a live API, as a throwaway user that it deletes at the end:
+`infrastructure/scripts/smoke.sh` walks the main journey against a live API, as a throwaway user that it deletes at the end:
 
 - sign-up, email verification, refresh-token rotation and reuse rejection
 - onboarding, plan generation, review and activation
@@ -74,7 +76,7 @@ Later releases: build, push, then roll the API and the worker. Migrations are fo
 It needs the API log, because it reads verification codes from the DEV MAILER:
 
 ```bash
-API_URL=https://staging.example.com/api/v1 API_LOG=/path/to/api.log ./scripts/smoke.sh
+API_URL=https://staging.example.com/api/v1 API_LOG=/path/to/api.log ./infrastructure/scripts/smoke.sh
 ```
 
 ## 5. Mobile release
