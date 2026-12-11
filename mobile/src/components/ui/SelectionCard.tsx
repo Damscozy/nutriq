@@ -1,0 +1,64 @@
+import { memo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { MIN_TOUCH, useTheme } from '@/theme';
+import { Text } from './Text';
+
+export interface SelectionCardProps {
+  title: string;
+  description?: string;
+  selected: boolean;
+  onPress: () => void;
+  multi?: boolean;
+}
+
+/** Large tappable option used across onboarding (radio or checkbox semantics). */
+export const SelectionCard = memo(function SelectionCard({ title, description, selected, onPress, multi }: SelectionCardProps) {
+  const { colors, radii, spacing } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole={multi ? 'checkbox' : 'radio'}
+      accessibilityState={multi ? { checked: selected } : { selected }}
+      accessibilityLabel={description ? `${title}. ${description}` : title}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          borderRadius: radii.lg,
+          padding: spacing.lg,
+          borderColor: selected ? colors.primary : colors.border,
+          backgroundColor: selected ? colors.secondary : colors.surface,
+          opacity: pressed ? 0.9 : 1,
+        },
+      ]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="bodyStrong">{title}</Text>
+        {description ? (
+          <Text variant="caption" tone="secondary">
+            {description}
+          </Text>
+        ) : null}
+      </View>
+      <View
+        style={[
+          styles.indicator,
+          {
+            borderRadius: multi ? 6 : 12,
+            borderColor: selected ? colors.primary : colors.border,
+            backgroundColor: selected ? colors.primary : 'transparent',
+          },
+        ]}>
+        {selected ? (
+          <Text variant="caption" tone="inverse">
+            ✓
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, minHeight: MIN_TOUCH + 12, gap: 12 },
+  indicator: { width: 24, height: 24, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+});

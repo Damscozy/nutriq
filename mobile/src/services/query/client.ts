@@ -1,0 +1,64 @@
+import NetInfo from '@react-native-community/netinfo';
+import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
+import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
+import { AppState, Platform } from 'react-native';
+
+import { ApiError } from '@/services/api/errors';
+import { AsyncStorage, StorageKeys } from '@/services/storage/async';
+import { useNetworkStore } from '@/stores/network-store';
+import { onSignOut } from '@/stores/session-store';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      gcTime: 7 * DAY, // ADR-005: cached data survives a week offline
+      networkMode: 'offlineFirst',
+      retry: (count, error) => {
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+        return count < 2;
+      },
+    },
+    mutations: { networkMode: 'online', retry: false },
+  },
+});
+
+export const queryPersister = createAsyncStoragePersister({
+  storage: AsyncStorage,
+  key: StorageKeys.queryCache,
+  throttleTime: 2_000,
+});
+
+/** Wire TanStack Query and the network store to NetInfo/AppState. Returns an unsubscribe function. */
+export function startQueryEnvironment(): () => void {
+  const unsubNet = NetInfo.addEventListener((state) => {
+    useNetworkStore.getState().setState({ isConnected: state.isConnected, isInternetReachable: state.isInternetReachable });
+    onlineManager.setOnline(state.isConnected !== false && state.isInternetReachable !== false);
+  });
+  const sub = AppState.addEventListener('change', (s) => {
+    if (Platform.OS !== 'web') focusManager.setFocused(s === 'active');
+  });
+  // Never leave one user's cached health data on the device for the next user.
+  const unsubSignOut = onSignOut(() => {
+    queryClient.clear();
+    void AsyncStorage.removeItem(StorageKeys.queryCache);
+  });
+  return () => {
+    unsubNet();
+    sub.remove();
+    unsubSignOut();
+  };
+}
+
+export const queryKeys = {
+  me: ['me'] as const,
+  profile: ['profile'] as const,
+  preferences: ['preferences'] as const,
+  targets: ['nutrition', 'targets'] as const,
+  onboarding: ['onboarding'] as const,
+  foods: (q: object) => ['foods', q] as const,
+  foodCategories: ['foods', 'categories'] as const,
+  assistantStatus: ['assistant', 'status'] as const,
+};

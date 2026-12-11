@@ -5,10 +5,14 @@
 ## Nutrition data provenance
 Every food row stores `source_name`, `source_reference`, `verification_status` (`verified | unverified | pending_review`),
 `serving_size_g` and macros **per 100 g**. Seed data rules:
-- Single-ingredient foods use published USDA FoodData Central (SR Legacy / Foundation) values and are marked `verified`.
+- Single-ingredient foods use published USDA FoodData Central SR Legacy values, cited by NDB number in
+  `source_reference`. Because the seed values were transcribed rather than imported from the FDC API, they are marked
+  `unverified` until an automated importer confirms them; only machine-checked rows may be marked `verified`
+  (enforced by `internal/foods/seed_test.go`, which also checks every row's energy against its macros).
 - Composite Nigerian dishes (jollof rice, egusi, moi moi, akara, efo riro, …) vary by recipe; seeded values are
   recipe-based estimates marked `pending_review` with `source_name = "NutriQ recipe estimate (requires verification)"`.
-  The app shows an "Estimate" badge for any non-verified food.
+  The app shows an "Estimate" badge for `pending_review` foods and an "Unverified" note for `unverified` ones.
+- Price estimates (NGN per 100 g) are indicative Lagos market figures for budgeting only, and are labelled as estimates in the app.
 - No value is invented without being labelled. A `FoodSource` interface allows future importers
   (USDA FDC API, West African Food Composition Table) to upsert verified data.
 
