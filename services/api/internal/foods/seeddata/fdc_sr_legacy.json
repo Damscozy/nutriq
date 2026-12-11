@@ -1,0 +1,2774 @@
+{
+ "foods": [
+  {
+   "fdc_id": 171265,
+   "ndb_number": 1077,
+   "description": "Milk, whole, 3.25% milkfat, with added vitamin D",
+   "food_category": "Dairy and Egg Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 113,
+    "carbohydrate": 4.8,
+    "energy_kcal": 61,
+    "fat": 3.25,
+    "fibre": 0,
+    "iron": 0.03,
+    "potassium": 132,
+    "protein": 3.15,
+    "saturated_fat": 1.86,
+    "sodium": 43,
+    "sugars": 5.05,
+    "vitamin_a": 46,
+    "vitamin_c": 0,
+    "vitamin_d": 1.3
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 244,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "fl oz",
+     "gram_weight": 30.5,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "tbsp",
+     "gram_weight": 15,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "quart",
+     "gram_weight": 976,
+     "sequence": 4
+    }
+   ]
+  },
+  {
+   "fdc_id": 171284,
+   "ndb_number": 1116,
+   "description": "Yogurt, plain, whole milk",
+   "food_category": "Dairy and Egg Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 121,
+    "carbohydrate": 4.66,
+    "energy_kcal": 61,
+    "fat": 3.25,
+    "fibre": 0,
+    "iron": 0.05,
+    "potassium": 155,
+    "protein": 3.47,
+    "saturated_fat": 2.1,
+    "sodium": 46,
+    "sugars": 4.66,
+    "vitamin_a": 27,
+    "vitamin_c": 0.5,
+    "vitamin_d": 0.1
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "container (6 oz)",
+     "gram_weight": 170,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "container (8 oz)",
+     "gram_weight": 227,
+     "sequence": 2
+    },
+    {
+     "amount": 0.5,
+     "modifier": "container (4 oz)",
+     "gram_weight": 113,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "cup (8 fl oz)",
+     "gram_weight": 245,
+     "sequence": 4
+    }
+   ]
+  },
+  {
+   "fdc_id": 173424,
+   "ndb_number": 1129,
+   "description": "Egg, whole, cooked, hard-boiled",
+   "food_category": "Dairy and Egg Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 50,
+    "carbohydrate": 1.12,
+    "energy_kcal": 155,
+    "fat": 10.6,
+    "fibre": 0,
+    "iron": 1.19,
+    "potassium": 126,
+    "protein": 12.6,
+    "saturated_fat": 3.27,
+    "sodium": 124,
+    "sugars": 1.12,
+    "vitamin_a": 149,
+    "vitamin_c": 0,
+    "vitamin_d": 2.2
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, chopped",
+     "gram_weight": 136,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "tbsp",
+     "gram_weight": 8.5,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "large",
+     "gram_weight": 50,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 171410,
+   "ndb_number": 4042,
+   "description": "Oil, peanut, salad or cooking",
+   "food_category": "Fats and Oils",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 0,
+    "carbohydrate": 0,
+    "energy_kcal": 884,
+    "fat": 100,
+    "fibre": 0,
+    "iron": 0.03,
+    "potassium": 0,
+    "protein": 0,
+    "saturated_fat": 16.9,
+    "sodium": 0,
+    "sugars": 0,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "tbsp",
+     "gram_weight": 13.5,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 216,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "tsp",
+     "gram_weight": 4.5,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 171015,
+   "ndb_number": 4055,
+   "description": "Oil, palm",
+   "food_category": "Fats and Oils",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 0,
+    "carbohydrate": 0,
+    "energy_kcal": 884,
+    "fat": 100,
+    "fibre": 0,
+    "iron": 0.01,
+    "potassium": 0,
+    "protein": 0,
+    "saturated_fat": 49.3,
+    "sodium": 0,
+    "sugars": 0,
+    "vitamin_a": 0,
+    "vitamin_c": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "tbsp",
+     "gram_weight": 13.6,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 216,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "tsp",
+     "gram_weight": 4.5,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 171477,
+   "ndb_number": 5064,
+   "description": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+   "food_category": "Poultry Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 15,
+    "carbohydrate": 0,
+    "energy_kcal": 165,
+    "fat": 3.57,
+    "fibre": 0,
+    "iron": 1.04,
+    "potassium": 256,
+    "protein": 31,
+    "saturated_fat": 1.01,
+    "sodium": 74,
+    "sugars": 0,
+    "vitamin_a": 6,
+    "vitamin_c": 0,
+    "vitamin_d": 0.1
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, chopped or diced",
+     "gram_weight": 140,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "unit (yield from 1 lb ready-to-cook chicken)",
+     "gram_weight": 52,
+     "sequence": 2
+    },
+    {
+     "amount": 0.5,
+     "modifier": "breast, bone and skin removed",
+     "gram_weight": 86,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 173625,
+   "ndb_number": 5094,
+   "description": "Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted",
+   "food_category": "Poultry Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 9,
+    "carbohydrate": 0,
+    "energy_kcal": 232,
+    "fat": 14.7,
+    "fibre": 0,
+    "iron": 1.08,
+    "potassium": 253,
+    "protein": 23.3,
+    "saturated_fat": 4.11,
+    "sodium": 102,
+    "sugars": 0,
+    "vitamin_a": 16,
+    "vitamin_c": 0,
+    "vitamin_d": 0.2
+   },
+   "portions": [
+    {
+     "amount": 3,
+     "modifier": "oz",
+     "gram_weight": 85,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "thigh with skin",
+     "gram_weight": 137,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "thigh without skin",
+     "gram_weight": 116,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 173905,
+   "ndb_number": 8121,
+   "description": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+   "food_category": "Breakfast Cereals",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 9,
+    "carbohydrate": 12,
+    "energy_kcal": 71,
+    "fat": 1.52,
+    "fibre": 1.7,
+    "iron": 0.9,
+    "potassium": 70,
+    "protein": 2.54,
+    "saturated_fat": 0.31,
+    "sodium": 4,
+    "sugars": 0.27,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 234,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "tbsp",
+     "gram_weight": 14.6,
+     "sequence": 2
+    },
+    {
+     "amount": 0.75,
+     "modifier": "cup",
+     "gram_weight": 175,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 171688,
+   "ndb_number": 9003,
+   "description": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 6,
+    "carbohydrate": 13.8,
+    "energy_kcal": 52,
+    "fat": 0.17,
+    "fibre": 2.4,
+    "iron": 0.12,
+    "potassium": 107,
+    "protein": 0.26,
+    "saturated_fat": 0.028,
+    "sodium": 1,
+    "sugars": 10.4,
+    "vitamin_a": 3,
+    "vitamin_c": 4.6,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, quartered or chopped",
+     "gram_weight": 125,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup slices",
+     "gram_weight": 109,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "large (3-1/4\" dia)",
+     "gram_weight": 223,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "medium (3\" dia)",
+     "gram_weight": 182,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "small (2-3/4\" dia)",
+     "gram_weight": 149,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "extra small (2-1/2\" dia)",
+     "gram_weight": 101,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "NLEA serving",
+     "gram_weight": 242,
+     "sequence": 7
+    }
+   ]
+  },
+  {
+   "fdc_id": 171705,
+   "ndb_number": 9037,
+   "description": "Avocados, raw, all commercial varieties",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 12,
+    "carbohydrate": 8.53,
+    "energy_kcal": 160,
+    "fat": 14.7,
+    "fibre": 6.7,
+    "iron": 0.55,
+    "potassium": 485,
+    "protein": 2,
+    "saturated_fat": 2.13,
+    "sodium": 7,
+    "sugars": 0.66,
+    "vitamin_a": 7,
+    "vitamin_c": 10,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, cubes",
+     "gram_weight": 150,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, pureed",
+     "gram_weight": 230,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, sliced",
+     "gram_weight": 146,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "avocado, NS as to Florida or California",
+     "gram_weight": 201,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "NLEA Serving",
+     "gram_weight": 50,
+     "sequence": 5
+    }
+   ]
+  },
+  {
+   "fdc_id": 173944,
+   "ndb_number": 9040,
+   "description": "Bananas, raw",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 5,
+    "carbohydrate": 22.8,
+    "energy_kcal": 89,
+    "fat": 0.33,
+    "fibre": 2.6,
+    "iron": 0.26,
+    "potassium": 358,
+    "protein": 1.09,
+    "saturated_fat": 0.112,
+    "sodium": 1,
+    "sugars": 12.2,
+    "vitamin_a": 3,
+    "vitamin_c": 8.7,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, mashed",
+     "gram_weight": 225,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, sliced",
+     "gram_weight": 150,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "extra small (less than 6\" long)",
+     "gram_weight": 81,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "small (6\" to 6-7/8\" long)",
+     "gram_weight": 101,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "medium (7\" to 7-7/8\" long)",
+     "gram_weight": 118,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "large (8\" to 8-7/8\" long)",
+     "gram_weight": 136,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "extra large (9\" or longer)",
+     "gram_weight": 152,
+     "sequence": 7
+    },
+    {
+     "amount": 1,
+     "modifier": "NLEA serving",
+     "gram_weight": 126,
+     "sequence": 8
+    }
+   ]
+  },
+  {
+   "fdc_id": 169910,
+   "ndb_number": 9176,
+   "description": "Mangos, raw",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 11,
+    "carbohydrate": 15,
+    "energy_kcal": 60,
+    "fat": 0.38,
+    "fibre": 1.6,
+    "iron": 0.16,
+    "potassium": 168,
+    "protein": 0.82,
+    "saturated_fat": 0.092,
+    "sodium": 1,
+    "sugars": 13.7,
+    "vitamin_a": 54,
+    "vitamin_c": 36.4,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup pieces",
+     "gram_weight": 165,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "fruit without refuse",
+     "gram_weight": 336,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 169097,
+   "ndb_number": 9200,
+   "description": "Oranges, raw, all commercial varieties",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 40,
+    "carbohydrate": 11.8,
+    "energy_kcal": 47,
+    "fat": 0.12,
+    "fibre": 2.4,
+    "iron": 0.1,
+    "potassium": 181,
+    "protein": 0.94,
+    "saturated_fat": 0.015,
+    "sodium": 0,
+    "sugars": 9.35,
+    "vitamin_a": 11,
+    "vitamin_c": 53.2,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, sections",
+     "gram_weight": 180,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "large (3-1/16\" dia)",
+     "gram_weight": 184,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "small (2-3/8\" dia)",
+     "gram_weight": 96,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "fruit (2-5/8\" dia)",
+     "gram_weight": 131,
+     "sequence": 4
+    }
+   ]
+  },
+  {
+   "fdc_id": 169098,
+   "ndb_number": 9206,
+   "description": "Orange juice, raw (Includes foods for USDA's Food Distribution Program)",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 11,
+    "carbohydrate": 10.4,
+    "energy_kcal": 45,
+    "fat": 0.2,
+    "fibre": 0.2,
+    "iron": 0.2,
+    "potassium": 200,
+    "protein": 0.7,
+    "saturated_fat": 0.024,
+    "sodium": 1,
+    "sugars": 8.4,
+    "vitamin_a": 10,
+    "vitamin_c": 50,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 248,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "fl oz",
+     "gram_weight": 31,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "fruit yields",
+     "gram_weight": 86,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 169926,
+   "ndb_number": 9226,
+   "description": "Papayas, raw",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 20,
+    "carbohydrate": 10.8,
+    "energy_kcal": 43,
+    "fat": 0.26,
+    "fibre": 1.7,
+    "iron": 0.25,
+    "potassium": 182,
+    "protein": 0.47,
+    "saturated_fat": 0.081,
+    "sodium": 8,
+    "sugars": 7.82,
+    "vitamin_a": 47,
+    "vitamin_c": 60.9,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup 1\" pieces",
+     "gram_weight": 145,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, mashed",
+     "gram_weight": 230,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "fruit, small",
+     "gram_weight": 157,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "fruit, large",
+     "gram_weight": 781,
+     "sequence": 4
+    }
+   ]
+  },
+  {
+   "fdc_id": 169124,
+   "ndb_number": 9266,
+   "description": "Pineapple, raw, all varieties",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 13,
+    "carbohydrate": 13.1,
+    "energy_kcal": 50,
+    "fat": 0.12,
+    "fibre": 1.4,
+    "iron": 0.29,
+    "potassium": 109,
+    "protein": 0.54,
+    "saturated_fat": 0.009,
+    "sodium": 1,
+    "sugars": 9.85,
+    "vitamin_a": 3,
+    "vitamin_c": 47.8,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, chunks",
+     "gram_weight": 165,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "fruit",
+     "gram_weight": 905,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "slice (4-2/3\" dia x 3/4\" thick)",
+     "gram_weight": 166,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "slice (3-1/2\" dia x 3/4\" thick)",
+     "gram_weight": 84,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, thin (3-1/2\" dia x 1/2\" thick)",
+     "gram_weight": 56,
+     "sequence": 5
+    }
+   ]
+  },
+  {
+   "fdc_id": 169130,
+   "ndb_number": 9277,
+   "description": "Plantains, yellow, raw",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 3,
+    "carbohydrate": 31.9,
+    "energy_kcal": 122,
+    "fat": 0.35,
+    "fibre": 1.7,
+    "iron": 0.55,
+    "potassium": 487,
+    "protein": 1.3,
+    "saturated_fat": 0,
+    "sodium": 4,
+    "sugars": 17.5,
+    "vitamin_a": 56,
+    "vitamin_c": 18.4,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "plantain",
+     "gram_weight": 270,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, sliced",
+     "gram_weight": 148,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 169131,
+   "ndb_number": 9278,
+   "description": "Plantains, yellow, baked",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 3,
+    "carbohydrate": 41.4,
+    "energy_kcal": 155,
+    "fat": 0.16,
+    "fibre": 2.2,
+    "iron": 0.28,
+    "potassium": 477,
+    "protein": 1.52,
+    "saturated_fat": 0,
+    "sodium": 2,
+    "sugars": 21.3,
+    "vitamin_a": 45,
+    "vitamin_c": 16.4,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 139,
+     "sequence": 1
+    },
+    {
+     "amount": 10,
+     "modifier": "slice",
+     "gram_weight": 105,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 167765,
+   "ndb_number": 9326,
+   "description": "Watermelon, raw",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 7,
+    "carbohydrate": 7.55,
+    "energy_kcal": 30,
+    "fat": 0.15,
+    "fibre": 0.4,
+    "iron": 0.24,
+    "potassium": 112,
+    "protein": 0.61,
+    "saturated_fat": 0.016,
+    "sodium": 1,
+    "sugars": 6.2,
+    "vitamin_a": 28,
+    "vitamin_c": 8.1,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, balls",
+     "gram_weight": 154,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, diced",
+     "gram_weight": 152,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "melon (15\" long x 7-1/2\" dia)",
+     "gram_weight": 4518,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "wedge (approx 1/16 of melon)",
+     "gram_weight": 286,
+     "sequence": 4
+    },
+    {
+     "amount": 10,
+     "modifier": "watermelon balls",
+     "gram_weight": 122,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "NLEA serving",
+     "gram_weight": 280,
+     "sequence": 6
+    }
+   ]
+  },
+  {
+   "fdc_id": 168200,
+   "ndb_number": 9447,
+   "description": "Plantains, yellow, fried, Latino restaurant",
+   "food_category": "Fruits and Fruit Juices",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 6,
+    "carbohydrate": 40.8,
+    "energy_kcal": 236,
+    "fat": 7.51,
+    "fibre": 3.2,
+    "iron": 0.62,
+    "potassium": 507,
+    "protein": 1.42,
+    "saturated_fat": 1.82,
+    "sodium": 6,
+    "sugars": 21.8,
+    "vitamin_a": 66
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 169,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 169202,
+   "ndb_number": 11004,
+   "description": "Amaranth leaves, cooked, boiled, drained, without salt",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 209,
+    "carbohydrate": 4.11,
+    "energy_kcal": 21,
+    "fat": 0.18,
+    "iron": 2.26,
+    "potassium": 641,
+    "protein": 2.11,
+    "saturated_fat": 0.05,
+    "sodium": 21,
+    "vitamin_a": 139,
+    "vitamin_c": 41.1,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 132,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 169975,
+   "ndb_number": 11109,
+   "description": "Cabbage, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 40,
+    "carbohydrate": 5.8,
+    "energy_kcal": 25,
+    "fat": 0.1,
+    "fibre": 2.5,
+    "iron": 0.47,
+    "potassium": 170,
+    "protein": 1.28,
+    "saturated_fat": 0.034,
+    "sodium": 18,
+    "sugars": 3.2,
+    "vitamin_a": 5,
+    "vitamin_c": 36.6,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, chopped",
+     "gram_weight": 89,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, shredded",
+     "gram_weight": 70,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "head, large (about 7\" dia)",
+     "gram_weight": 1248,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "leaf, large",
+     "gram_weight": 33,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "head, medium (about 5-3/4\" dia)",
+     "gram_weight": 908,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "leaf, medium",
+     "gram_weight": 23,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "head, small (about 4-1/2\" dia)",
+     "gram_weight": 714,
+     "sequence": 7
+    },
+    {
+     "amount": 1,
+     "modifier": "leaf",
+     "gram_weight": 15,
+     "sequence": 8
+    }
+   ]
+  },
+  {
+   "fdc_id": 170393,
+   "ndb_number": 11124,
+   "description": "Carrots, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 33,
+    "carbohydrate": 9.58,
+    "energy_kcal": 41,
+    "fat": 0.24,
+    "fibre": 2.8,
+    "iron": 0.3,
+    "potassium": 320,
+    "protein": 0.93,
+    "saturated_fat": 0.032,
+    "sodium": 69,
+    "sugars": 4.74,
+    "vitamin_a": 835,
+    "vitamin_c": 5.9,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup chopped",
+     "gram_weight": 128,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup grated",
+     "gram_weight": 110,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "cup strips or slices",
+     "gram_weight": 122,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "large (7-1/4\" to 8-/1/2\" long)",
+     "gram_weight": 72,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "medium",
+     "gram_weight": 61,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "small (5-1/2\" long)",
+     "gram_weight": 50,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "slice",
+     "gram_weight": 3,
+     "sequence": 7
+    },
+    {
+     "amount": 1,
+     "modifier": "strip large (3\" long)",
+     "gram_weight": 7,
+     "sequence": 8
+    },
+    {
+     "amount": 1,
+     "modifier": "strip medium",
+     "gram_weight": 4,
+     "sequence": 9
+    }
+   ]
+  },
+  {
+   "fdc_id": 169985,
+   "ndb_number": 11134,
+   "description": "Cassava, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 16,
+    "carbohydrate": 38.1,
+    "energy_kcal": 160,
+    "fat": 0.28,
+    "fibre": 1.8,
+    "iron": 0.27,
+    "potassium": 271,
+    "protein": 1.36,
+    "saturated_fat": 0.074,
+    "sodium": 14,
+    "sugars": 1.7,
+    "vitamin_a": 1,
+    "vitamin_c": 20.6,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 206,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "root",
+     "gram_weight": 408,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 169999,
+   "ndb_number": 11168,
+   "description": "Corn, sweet, yellow, cooked, boiled, drained, without salt",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 3,
+    "carbohydrate": 21,
+    "energy_kcal": 96,
+    "fat": 1.5,
+    "fibre": 2.4,
+    "iron": 0.45,
+    "potassium": 218,
+    "protein": 3.41,
+    "saturated_fat": 0.197,
+    "sodium": 1,
+    "sugars": 4.54,
+    "vitamin_a": 13,
+    "vitamin_c": 5.5,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "ear small (5-1/2\" to 6-1/2\" long)",
+     "gram_weight": 89,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "ear medium (6-3/4\" to 7-1/2\" long)",
+     "gram_weight": 103,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "ear large (7-3/4\" to 9\" long)",
+     "gram_weight": 118,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "cup cut",
+     "gram_weight": 149,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "baby ear",
+     "gram_weight": 8,
+     "sequence": 5
+    }
+   ]
+  },
+  {
+   "fdc_id": 168409,
+   "ndb_number": 11205,
+   "description": "Cucumber, with peel, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 16,
+    "carbohydrate": 3.63,
+    "energy_kcal": 15,
+    "fat": 0.11,
+    "fibre": 0.5,
+    "iron": 0.28,
+    "potassium": 147,
+    "protein": 0.65,
+    "saturated_fat": 0.037,
+    "sodium": 2,
+    "sugars": 1.67,
+    "vitamin_a": 5,
+    "vitamin_c": 2.8,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 0.5,
+     "modifier": "cup slices",
+     "gram_weight": 52,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cucumber (8-1/4\")",
+     "gram_weight": 301,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 169260,
+   "ndb_number": 11278,
+   "description": "Okra, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 82,
+    "carbohydrate": 7.45,
+    "energy_kcal": 33,
+    "fat": 0.19,
+    "fibre": 3.2,
+    "iron": 0.62,
+    "potassium": 299,
+    "protein": 1.93,
+    "saturated_fat": 0.026,
+    "sodium": 7,
+    "sugars": 1.48,
+    "vitamin_a": 36,
+    "vitamin_c": 23,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 100,
+     "sequence": 1
+    },
+    {
+     "amount": 8,
+     "modifier": "pods (3\" long)",
+     "gram_weight": 95,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 169261,
+   "ndb_number": 11279,
+   "description": "Okra, cooked, boiled, drained, without salt",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 77,
+    "carbohydrate": 4.51,
+    "energy_kcal": 22,
+    "fat": 0.21,
+    "fibre": 2.5,
+    "iron": 0.28,
+    "potassium": 135,
+    "protein": 1.87,
+    "saturated_fat": 0.045,
+    "sodium": 6,
+    "sugars": 2.4,
+    "vitamin_a": 14,
+    "vitamin_c": 16.3,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 0.5,
+     "modifier": "cup slices",
+     "gram_weight": 80,
+     "sequence": 1
+    },
+    {
+     "amount": 8,
+     "modifier": "pods (3\" long)",
+     "gram_weight": 85,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 170000,
+   "ndb_number": 11282,
+   "description": "Onions, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 23,
+    "carbohydrate": 9.34,
+    "energy_kcal": 40,
+    "fat": 0.1,
+    "fibre": 1.7,
+    "iron": 0.21,
+    "potassium": 146,
+    "protein": 1.1,
+    "saturated_fat": 0.042,
+    "sodium": 4,
+    "sugars": 4.24,
+    "vitamin_a": 0,
+    "vitamin_c": 7.4,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, chopped",
+     "gram_weight": 160,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, sliced",
+     "gram_weight": 115,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "tbsp chopped",
+     "gram_weight": 10,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "large",
+     "gram_weight": 150,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, large (1/4\" thick)",
+     "gram_weight": 38,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "medium (2-1/2\" dia)",
+     "gram_weight": 110,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, medium (1/8\" thick)",
+     "gram_weight": 14,
+     "sequence": 7
+    },
+    {
+     "amount": 1,
+     "modifier": "small",
+     "gram_weight": 70,
+     "sequence": 8
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, thin",
+     "gram_weight": 9,
+     "sequence": 9
+    },
+    {
+     "amount": 10,
+     "modifier": "rings",
+     "gram_weight": 60,
+     "sequence": 10
+    }
+   ]
+  },
+  {
+   "fdc_id": 170440,
+   "ndb_number": 11367,
+   "description": "Potatoes, boiled, cooked without skin, flesh, without salt",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 8,
+    "carbohydrate": 20,
+    "energy_kcal": 86,
+    "fat": 0.1,
+    "fibre": 1.8,
+    "iron": 0.31,
+    "potassium": 328,
+    "protein": 1.71,
+    "saturated_fat": 0.026,
+    "sodium": 5,
+    "sugars": 0.89,
+    "vitamin_a": 0,
+    "vitamin_c": 7.4,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 0.5,
+     "modifier": "cup",
+     "gram_weight": 78,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "large (3\" to 4-1/4\" dia.)",
+     "gram_weight": 300,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "medium (2-1/4\" to 3-1/4\" dia.)",
+     "gram_weight": 167,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "small (1-3/4\" to 2-1/2\" dia.)",
+     "gram_weight": 125,
+     "sequence": 4
+    }
+   ]
+  },
+  {
+   "fdc_id": 168462,
+   "ndb_number": 11457,
+   "description": "Spinach, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 99,
+    "carbohydrate": 3.63,
+    "energy_kcal": 23,
+    "fat": 0.39,
+    "fibre": 2.2,
+    "iron": 2.71,
+    "potassium": 558,
+    "protein": 2.86,
+    "saturated_fat": 0.063,
+    "sodium": 79,
+    "sugars": 0.42,
+    "vitamin_a": 469,
+    "vitamin_c": 28.1,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 30,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "bunch",
+     "gram_weight": 340,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "leaf",
+     "gram_weight": 10,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "package (10 oz)",
+     "gram_weight": 284,
+     "sequence": 4
+    }
+   ]
+  },
+  {
+   "fdc_id": 168463,
+   "ndb_number": 11458,
+   "description": "Spinach, cooked, boiled, drained, without salt",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 136,
+    "carbohydrate": 3.75,
+    "energy_kcal": 23,
+    "fat": 0.26,
+    "fibre": 2.4,
+    "iron": 3.57,
+    "potassium": 466,
+    "protein": 2.97,
+    "saturated_fat": 0.043,
+    "sodium": 70,
+    "sugars": 0.43,
+    "vitamin_a": 524,
+    "vitamin_c": 9.8,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 180,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 168484,
+   "ndb_number": 11510,
+   "description": "Sweet potato, cooked, boiled, without skin",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 27,
+    "carbohydrate": 17.7,
+    "energy_kcal": 76,
+    "fat": 0.14,
+    "fibre": 2.5,
+    "iron": 0.72,
+    "potassium": 230,
+    "protein": 1.37,
+    "saturated_fat": 0.031,
+    "sodium": 27,
+    "sugars": 5.74,
+    "vitamin_a": 787,
+    "vitamin_c": 12.8,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, mashed",
+     "gram_weight": 328,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "medium",
+     "gram_weight": 151,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 170457,
+   "ndb_number": 11529,
+   "description": "Tomatoes, red, ripe, raw, year round average",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 10,
+    "carbohydrate": 3.89,
+    "energy_kcal": 18,
+    "fat": 0.2,
+    "fibre": 1.2,
+    "iron": 0.27,
+    "potassium": 237,
+    "protein": 0.88,
+    "saturated_fat": 0.028,
+    "sodium": 5,
+    "sugars": 2.63,
+    "vitamin_a": 42,
+    "vitamin_c": 13.7,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup cherry tomatoes",
+     "gram_weight": 149,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, chopped or sliced",
+     "gram_weight": 180,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "Italian tomato",
+     "gram_weight": 62,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "cherry",
+     "gram_weight": 17,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "large whole (3\" dia)",
+     "gram_weight": 182,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "medium whole (2-3/5\" dia)",
+     "gram_weight": 123,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, medium (1/4\" thick)",
+     "gram_weight": 20,
+     "sequence": 7
+    },
+    {
+     "amount": 1,
+     "modifier": "plum tomato",
+     "gram_weight": 62,
+     "sequence": 8
+    },
+    {
+     "amount": 1,
+     "modifier": "small whole (2-2/5\" dia)",
+     "gram_weight": 91,
+     "sequence": 9
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, thick/large (1/2\" thick)",
+     "gram_weight": 27,
+     "sequence": 10
+    },
+    {
+     "amount": 1,
+     "modifier": "wedge (1/4 of medium tomato)",
+     "gram_weight": 31,
+     "sequence": 11
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, thin/small",
+     "gram_weight": 15,
+     "sequence": 12
+    },
+    {
+     "amount": 1,
+     "modifier": "NLEA serving",
+     "gram_weight": 148,
+     "sequence": 13
+    }
+   ]
+  },
+  {
+   "fdc_id": 170071,
+   "ndb_number": 11601,
+   "description": "Yam, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 17,
+    "carbohydrate": 27.9,
+    "energy_kcal": 118,
+    "fat": 0.17,
+    "fibre": 4.1,
+    "iron": 0.54,
+    "potassium": 816,
+    "protein": 1.53,
+    "saturated_fat": 0.037,
+    "sodium": 9,
+    "sugars": 0.5,
+    "vitamin_a": 7,
+    "vitamin_c": 17.1,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, cubes",
+     "gram_weight": 150,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 170072,
+   "ndb_number": 11602,
+   "description": "Yam, cooked, boiled, drained, or baked, without salt",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 14,
+    "carbohydrate": 27.5,
+    "energy_kcal": 116,
+    "fat": 0.14,
+    "fibre": 3.9,
+    "iron": 0.52,
+    "potassium": 670,
+    "protein": 1.49,
+    "saturated_fat": 0.029,
+    "sodium": 8,
+    "sugars": 0.49,
+    "vitamin_a": 6,
+    "vitamin_c": 12.1,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, cubes",
+     "gram_weight": 136,
+     "sequence": 1
+    },
+    {
+     "amount": 0.5,
+     "modifier": "cup, cubes",
+     "gram_weight": 68,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 170106,
+   "ndb_number": 11819,
+   "description": "Peppers, hot chili, red, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 14,
+    "carbohydrate": 8.81,
+    "energy_kcal": 40,
+    "fat": 0.44,
+    "fibre": 1.5,
+    "iron": 1.03,
+    "potassium": 322,
+    "protein": 1.87,
+    "saturated_fat": 0.042,
+    "sodium": 9,
+    "sugars": 5.3,
+    "vitamin_a": 48,
+    "vitamin_c": 144,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "pepper",
+     "gram_weight": 45,
+     "sequence": 1
+    },
+    {
+     "amount": 0.5,
+     "modifier": "cup, chopped or diced",
+     "gram_weight": 75,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 170108,
+   "ndb_number": 11821,
+   "description": "Peppers, sweet, red, raw",
+   "food_category": "Vegetables and Vegetable Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 7,
+    "carbohydrate": 6.03,
+    "energy_kcal": 26,
+    "fat": 0.3,
+    "fibre": 2.1,
+    "iron": 0.43,
+    "potassium": 211,
+    "protein": 0.99,
+    "saturated_fat": 0.059,
+    "sodium": 4,
+    "sugars": 4.2,
+    "vitamin_a": 157,
+    "vitamin_c": 128,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, chopped",
+     "gram_weight": 149,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, sliced",
+     "gram_weight": 92,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "tablespoon",
+     "gram_weight": 9.3,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "large (2-1/4 per pound, approx 3-3/4\" long, 3\" dia.)",
+     "gram_weight": 164,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "medium (approx 2-3/4\" long, 2-1/2 dia.)",
+     "gram_weight": 119,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "small",
+     "gram_weight": 74,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "ring (3\" dia., 1/4\" thick)",
+     "gram_weight": 10,
+     "sequence": 7
+    }
+   ]
+  },
+  {
+   "fdc_id": 170162,
+   "ndb_number": 12087,
+   "description": "Nuts, cashew nuts, raw",
+   "food_category": "Nut and Seed Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 37,
+    "carbohydrate": 30.2,
+    "energy_kcal": 553,
+    "fat": 43.8,
+    "fibre": 3.3,
+    "iron": 6.68,
+    "potassium": 660,
+    "protein": 18.2,
+    "saturated_fat": 7.78,
+    "sodium": 12,
+    "sugars": 5.91,
+    "vitamin_a": 0,
+    "vitamin_c": 0.5,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "oz",
+     "gram_weight": 28.35,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 170169,
+   "ndb_number": 12104,
+   "description": "Nuts, coconut meat, raw",
+   "food_category": "Nut and Seed Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 14,
+    "carbohydrate": 15.2,
+    "energy_kcal": 354,
+    "fat": 33.5,
+    "fibre": 9,
+    "iron": 2.43,
+    "potassium": 356,
+    "protein": 3.33,
+    "saturated_fat": 29.7,
+    "sodium": 20,
+    "sugars": 6.23,
+    "vitamin_a": 0,
+    "vitamin_c": 3.3,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, shredded",
+     "gram_weight": 80,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "medium",
+     "gram_weight": 397,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "piece (2\" x 2\" x 1/2\")",
+     "gram_weight": 45,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 169407,
+   "ndb_number": 12174,
+   "description": "Seeds, watermelon seed kernels, dried",
+   "food_category": "Nut and Seed Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 54,
+    "carbohydrate": 15.3,
+    "energy_kcal": 557,
+    "fat": 47.4,
+    "iron": 7.28,
+    "potassium": 648,
+    "protein": 28.3,
+    "saturated_fat": 9.78,
+    "sodium": 99,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 108,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "oz",
+     "gram_weight": 28.35,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 171890,
+   "ndb_number": 14209,
+   "description": "Beverages, coffee, brewed, prepared with tap water",
+   "food_category": "Beverages",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 2,
+    "carbohydrate": 0,
+    "energy_kcal": 1,
+    "fat": 0.02,
+    "fibre": 0,
+    "iron": 0.01,
+    "potassium": 49,
+    "protein": 0.12,
+    "saturated_fat": 0.002,
+    "sodium": 2,
+    "sugars": 0,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "fl oz",
+     "gram_weight": 29.6,
+     "sequence": 1
+    },
+    {
+     "amount": 6,
+     "modifier": "fl oz",
+     "gram_weight": 178,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "cup (8 fl oz)",
+     "gram_weight": 237,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 173227,
+   "ndb_number": 14355,
+   "description": "Beverages, tea, black, brewed, prepared with tap water",
+   "food_category": "Beverages",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 0,
+    "carbohydrate": 0.3,
+    "energy_kcal": 1,
+    "fat": 0,
+    "fibre": 0,
+    "iron": 0.02,
+    "potassium": 37,
+    "protein": 0,
+    "saturated_fat": 0.002,
+    "sodium": 3,
+    "sugars": 0,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "fl oz",
+     "gram_weight": 29.6,
+     "sequence": 1
+    },
+    {
+     "amount": 6,
+     "modifier": "fl oz",
+     "gram_weight": 178,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "cup (8 fl oz)",
+     "gram_weight": 237,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 173647,
+   "ndb_number": 14411,
+   "description": "Beverages, water, tap, drinking",
+   "food_category": "Beverages",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 3,
+    "carbohydrate": 0,
+    "energy_kcal": 0,
+    "fat": 0,
+    "fibre": 0,
+    "iron": 0,
+    "potassium": 0,
+    "protein": 0,
+    "saturated_fat": 0,
+    "sodium": 4,
+    "sugars": 0,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "fl oz",
+     "gram_weight": 29.6,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "serving 8 fl oz",
+     "gram_weight": 237,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "liter",
+     "gram_weight": 1000,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 175120,
+   "ndb_number": 15047,
+   "description": "Fish, mackerel, Atlantic, cooked, dry heat",
+   "food_category": "Finfish and Shellfish Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 15,
+    "carbohydrate": 0,
+    "energy_kcal": 262,
+    "fat": 17.8,
+    "fibre": 0,
+    "iron": 1.57,
+    "potassium": 401,
+    "protein": 23.8,
+    "saturated_fat": 4.18,
+    "sodium": 83,
+    "vitamin_a": 54,
+    "vitamin_c": 0.4
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "fillet",
+     "gram_weight": 88,
+     "sequence": 1
+    },
+    {
+     "amount": 3,
+     "modifier": "oz",
+     "gram_weight": 85,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 175139,
+   "ndb_number": 15088,
+   "description": "Fish, sardine, Atlantic, canned in oil, drained solids with bone",
+   "food_category": "Finfish and Shellfish Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 382,
+    "carbohydrate": 0,
+    "energy_kcal": 208,
+    "fat": 11.4,
+    "fibre": 0,
+    "iron": 2.92,
+    "potassium": 397,
+    "protein": 24.6,
+    "saturated_fat": 1.53,
+    "sodium": 307,
+    "sugars": 0,
+    "vitamin_a": 32,
+    "vitamin_c": 0,
+    "vitamin_d": 4.8
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup, drained",
+     "gram_weight": 149,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "oz",
+     "gram_weight": 28.35,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "cubic inch",
+     "gram_weight": 16,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "can (3.75 oz)",
+     "gram_weight": 92,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "small (2-2/3\" x 1/2\" x 1/4\")",
+     "gram_weight": 12,
+     "sequence": 5
+    },
+    {
+     "amount": 2,
+     "modifier": "sardines",
+     "gram_weight": 24,
+     "sequence": 6
+    }
+   ]
+  },
+  {
+   "fdc_id": 173714,
+   "ndb_number": 15233,
+   "description": "Fish, catfish, channel, wild, cooked, dry heat",
+   "food_category": "Finfish and Shellfish Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 11,
+    "carbohydrate": 0,
+    "energy_kcal": 105,
+    "fat": 2.85,
+    "fibre": 0,
+    "iron": 0.35,
+    "potassium": 419,
+    "protein": 18.5,
+    "saturated_fat": 0.744,
+    "sodium": 50,
+    "vitamin_a": 15,
+    "vitamin_c": 0.8
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "fillet",
+     "gram_weight": 143,
+     "sequence": 1
+    },
+    {
+     "amount": 3,
+     "modifier": "oz",
+     "gram_weight": 85,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 175177,
+   "ndb_number": 15262,
+   "description": "Fish, tilapia, cooked, dry heat",
+   "food_category": "Finfish and Shellfish Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 14,
+    "carbohydrate": 0,
+    "energy_kcal": 128,
+    "fat": 2.65,
+    "fibre": 0,
+    "iron": 0.69,
+    "potassium": 380,
+    "protein": 26.2,
+    "saturated_fat": 0.94,
+    "sodium": 56,
+    "sugars": 0,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 3.7
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "fillet",
+     "gram_weight": 87,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 173757,
+   "ndb_number": 16057,
+   "description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+   "food_category": "Legumes and Legume Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 49,
+    "carbohydrate": 27.4,
+    "energy_kcal": 164,
+    "fat": 2.59,
+    "fibre": 7.6,
+    "iron": 2.89,
+    "potassium": 291,
+    "protein": 8.86,
+    "saturated_fat": 0.269,
+    "sodium": 7,
+    "sugars": 4.8,
+    "vitamin_a": 1,
+    "vitamin_c": 1.3,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 164,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 173758,
+   "ndb_number": 16062,
+   "description": "Cowpeas, common (blackeyes, crowder, southern), mature seeds, raw",
+   "food_category": "Legumes and Legume Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 110,
+    "carbohydrate": 60,
+    "energy_kcal": 336,
+    "fat": 1.26,
+    "fibre": 10.6,
+    "iron": 8.27,
+    "potassium": 1110,
+    "protein": 23.5,
+    "saturated_fat": 0.331,
+    "sodium": 16,
+    "sugars": 6.9,
+    "vitamin_a": 3,
+    "vitamin_c": 1.5,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 167,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "tbsp",
+     "gram_weight": 10.5,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 173759,
+   "ndb_number": 16063,
+   "description": "Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, without salt",
+   "food_category": "Legumes and Legume Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 24,
+    "carbohydrate": 20.8,
+    "energy_kcal": 116,
+    "fat": 0.53,
+    "fibre": 6.5,
+    "iron": 2.51,
+    "potassium": 278,
+    "protein": 7.73,
+    "saturated_fat": 0.138,
+    "sodium": 4,
+    "sugars": 3.3,
+    "vitamin_a": 1,
+    "vitamin_c": 0.4,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 171,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 172421,
+   "ndb_number": 16070,
+   "description": "Lentils, mature seeds, cooked, boiled, without salt",
+   "food_category": "Legumes and Legume Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 19,
+    "carbohydrate": 20.1,
+    "energy_kcal": 116,
+    "fat": 0.38,
+    "fibre": 7.9,
+    "iron": 3.33,
+    "potassium": 369,
+    "protein": 9.02,
+    "saturated_fat": 0.053,
+    "sodium": 2,
+    "sugars": 1.8,
+    "vitamin_a": 0,
+    "vitamin_c": 1.5,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 198,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "tbsp",
+     "gram_weight": 12.3,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 172430,
+   "ndb_number": 16087,
+   "description": "Peanuts, all types, raw",
+   "food_category": "Legumes and Legume Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 92,
+    "carbohydrate": 16.1,
+    "energy_kcal": 567,
+    "fat": 49.2,
+    "fibre": 8.5,
+    "iron": 4.58,
+    "potassium": 705,
+    "protein": 25.8,
+    "saturated_fat": 6.28,
+    "sodium": 18,
+    "sugars": 4.72,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "oz",
+     "gram_weight": 28.35,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 146,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 172456,
+   "ndb_number": 16139,
+   "description": "Soymilk, original and vanilla, with added calcium, vitamins A and D",
+   "food_category": "Legumes and Legume Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 123,
+    "carbohydrate": 4.92,
+    "energy_kcal": 43,
+    "fat": 1.47,
+    "fibre": 0.2,
+    "iron": 0.42,
+    "potassium": 122,
+    "protein": 2.6,
+    "saturated_fat": 0.205,
+    "sodium": 47,
+    "sugars": 3.65,
+    "vitamin_a": 55,
+    "vitamin_c": 0,
+    "vitamin_d": 1.1
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 243,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "fl oz",
+     "gram_weight": 30.6,
+     "sequence": 2
+    }
+   ]
+  },
+  {
+   "fdc_id": 173806,
+   "ndb_number": 16390,
+   "description": "Peanuts, all types, dry-roasted, without salt",
+   "food_category": "Legumes and Legume Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 58,
+    "carbohydrate": 21.3,
+    "energy_kcal": 587,
+    "fat": 49.7,
+    "fibre": 8.4,
+    "iron": 1.58,
+    "potassium": 634,
+    "protein": 24.4,
+    "saturated_fat": 7.72,
+    "sodium": 6,
+    "sugars": 4.9,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 146,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "oz",
+     "gram_weight": 28.35,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "peanut",
+     "gram_weight": 1,
+     "sequence": 3
+    }
+   ]
+  },
+  {
+   "fdc_id": 174924,
+   "ndb_number": 18069,
+   "description": "Bread, white, commercially prepared (includes soft bread crumbs)",
+   "food_category": "Baked Products",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 144,
+    "carbohydrate": 49.4,
+    "energy_kcal": 266,
+    "fat": 3.33,
+    "fibre": 2.7,
+    "iron": 3.61,
+    "potassium": 126,
+    "protein": 8.85,
+    "saturated_fat": 0.698,
+    "sodium": 490,
+    "sugars": 5.67,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "slice",
+     "gram_weight": 29,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "oz",
+     "gram_weight": 28.35,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, crumbs",
+     "gram_weight": 45,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "cup, cubes",
+     "gram_weight": 35,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, large",
+     "gram_weight": 30,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "slice",
+     "gram_weight": 25,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "slice crust not eaten",
+     "gram_weight": 12,
+     "sequence": 7
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, thin",
+     "gram_weight": 20,
+     "sequence": 8
+    },
+    {
+     "amount": 1,
+     "modifier": "slice thin, crust not eaten",
+     "gram_weight": 9,
+     "sequence": 9
+    },
+    {
+     "amount": 1,
+     "modifier": "slice, very thin",
+     "gram_weight": 15,
+     "sequence": 10
+    }
+   ]
+  },
+  {
+   "fdc_id": 169704,
+   "ndb_number": 20037,
+   "description": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+   "food_category": "Cereal Grains and Pasta",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 3,
+    "carbohydrate": 25.6,
+    "energy_kcal": 123,
+    "fat": 0.97,
+    "fibre": 1.6,
+    "iron": 0.56,
+    "potassium": 86,
+    "protein": 2.74,
+    "saturated_fat": 0.26,
+    "sodium": 4,
+    "sugars": 0.24,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 202,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 168877,
+   "ndb_number": 20044,
+   "description": "Rice, white, long-grain, regular, raw, enriched",
+   "food_category": "Cereal Grains and Pasta",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 28,
+    "carbohydrate": 80,
+    "energy_kcal": 365,
+    "fat": 0.66,
+    "fibre": 1.3,
+    "iron": 4.31,
+    "potassium": 115,
+    "protein": 7.13,
+    "saturated_fat": 0.18,
+    "sodium": 5,
+    "sugars": 0.12,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 185,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 168878,
+   "ndb_number": 20045,
+   "description": "Rice, white, long-grain, regular, enriched, cooked",
+   "food_category": "Cereal Grains and Pasta",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 10,
+    "carbohydrate": 28.2,
+    "energy_kcal": 130,
+    "fat": 0.28,
+    "fibre": 0.4,
+    "iron": 1.2,
+    "potassium": 35,
+    "protein": 2.69,
+    "saturated_fat": 0.077,
+    "sodium": 1,
+    "sugars": 0.05,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup",
+     "gram_weight": 158,
+     "sequence": 1
+    }
+   ]
+  },
+  {
+   "fdc_id": 169737,
+   "ndb_number": 20121,
+   "description": "Pasta, cooked, enriched, without added salt",
+   "food_category": "Cereal Grains and Pasta",
+   "publication_date": "4/1/2019",
+   "nutrients_per_100g": {
+    "calcium": 7,
+    "carbohydrate": 30.9,
+    "energy_kcal": 158,
+    "fat": 0.93,
+    "fibre": 1.8,
+    "iron": 1.28,
+    "potassium": 44,
+    "protein": 5.8,
+    "saturated_fat": 0.176,
+    "sodium": 1,
+    "sugars": 0.56,
+    "vitamin_a": 0,
+    "vitamin_c": 0,
+    "vitamin_d": 0
+   },
+   "portions": [
+    {
+     "amount": 1,
+     "modifier": "cup spaghetti not packed",
+     "gram_weight": 124,
+     "sequence": 1
+    },
+    {
+     "amount": 1,
+     "modifier": "cup spaghetti packed",
+     "gram_weight": 151,
+     "sequence": 2
+    },
+    {
+     "amount": 1,
+     "modifier": "cup elbows not packed",
+     "gram_weight": 120,
+     "sequence": 3
+    },
+    {
+     "amount": 1,
+     "modifier": "cup elbows packed",
+     "gram_weight": 132,
+     "sequence": 4
+    },
+    {
+     "amount": 1,
+     "modifier": "cup penne",
+     "gram_weight": 107,
+     "sequence": 5
+    },
+    {
+     "amount": 1,
+     "modifier": "cup farfalle",
+     "gram_weight": 107,
+     "sequence": 6
+    },
+    {
+     "amount": 1,
+     "modifier": "cup rotini",
+     "gram_weight": 107,
+     "sequence": 7
+    },
+    {
+     "amount": 1,
+     "modifier": "cup shells",
+     "gram_weight": 105,
+     "sequence": 8
+    },
+    {
+     "amount": 1,
+     "modifier": "cup lasagne",
+     "gram_weight": 116,
+     "sequence": 9
+    }
+   ]
+  }
+ ],
+ "note": "Generated by cmd/fdc-extract. Do not edit by hand.",
+ "source": "USDA FoodData Central, SR Legacy (April 2018 release). Public domain (CC0 1.0). https://fdc.nal.usda.gov/",
+ "version": "2018-04"
+}
