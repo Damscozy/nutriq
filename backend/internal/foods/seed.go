@@ -48,17 +48,18 @@ func DietTagsFor(animal string) ([]string, error) {
 	return nil, fmt.Errorf("unknown animal class %q", animal)
 }
 
-// Seed upserts the embedded catalogue by slug. Safe to run repeatedly.
-func Seed(ctx context.Context, q *db.Queries) (int, error) {
+// SeedParams decodes the embedded catalogue into upsert parameters.
+func SeedParams() ([]db.UpsertFoodParams, error) {
 	var items []seedFood
 	if err := json.Unmarshal(seeddata.FoodsJSON, &items); err != nil {
-		return 0, fmt.Errorf("decode seed foods: %w", err)
+		return nil, fmt.Errorf("decode seed foods: %w", err)
 	}
 	ngn := "NGN"
+	out := make([]db.UpsertFoodParams, 0, len(items))
 	for _, it := range items {
 		tags, err := DietTagsFor(it.Animal)
 		if err != nil {
-			return 0, fmt.Errorf("%s: %w", it.Slug, err)
+			return nil, fmt.Errorf("%s: %w", it.Slug, err)
 		}
 		p := db.UpsertFoodParams{
 			Slug: it.Slug, Name: it.Name, LocalNames: nonNil(it.LocalNames), Category: it.Category, CountryCode: it.CountryCode,
@@ -71,11 +72,23 @@ func Seed(ctx context.Context, q *db.Queries) (int, error) {
 			per := 100.0
 			p.PriceAmount, p.PriceCurrency, p.PricePerG = it.PriceNGNPer100g, &ngn, &per
 		}
+		out = append(out, p)
+	}
+	return out, nil
+}
+
+// Seed upserts the embedded catalogue by slug. Safe to run repeatedly.
+func Seed(ctx context.Context, q *db.Queries) (int, error) {
+	params, err := SeedParams()
+	if err != nil {
+		return 0, err
+	}
+	for _, p := range params {
 		if _, err := q.UpsertFood(ctx, p); err != nil {
-			return 0, fmt.Errorf("upsert %s: %w", it.Slug, err)
+			return 0, fmt.Errorf("upsert %s: %w", p.Slug, err)
 		}
 	}
-	return len(items), nil
+	return len(params), nil
 }
 
 func nonNil(s []string) []string {

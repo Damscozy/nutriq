@@ -284,6 +284,343 @@ paths:
             application/json:
               schema: { type: object, properties: { data: { $ref: "#/components/schemas/Food" } } }
         "404": { $ref: "#/components/responses/Error" }
+  /meal-plans:
+    get:
+      tags: [meal-plans]
+      summary: List plans
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [draft, active, archived, needs_revalidation] } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/MealPlanSummary" } } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /meal-plans/active:
+    get:
+      tags: [meal-plans]
+      summary: Active plan
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/MealPlan" } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /meal-plans/generate:
+    post:
+      tags: [meal-plans]
+      summary: Generate a draft plan (requires confirmed=true; use_ai defaults to true and returns 503 AI_NOT_CONFIGURED without a provider)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [period, start_date, confirmed], properties: { period: { type: string, enum: [daily, weekly, monthly] }, start_date: { type: string, format: date }, notes: { type: string, maxLength: 500 }, use_ai: { type: boolean, default: true }, confirmed: { type: boolean, enum: [true] } } }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/MealPlan" } } }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /meal-plans/{id}:
+    get:
+      tags: [meal-plans]
+      summary: Get plan
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/MealPlan" } } }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [meal-plans]
+      summary: Delete a draft or archived plan
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204":
+          description: OK
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /meal-plans/{id}/validate:
+    post:
+      tags: [meal-plans]
+      summary: Validate plan against current restrictions and targets
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/PlanValidation" } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /meal-plans/{id}/activate:
+    post:
+      tags: [meal-plans]
+      summary: Activate (all meals accepted and validation valid); archives the previous active plan
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/MealPlan" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /meal-plans/{id}/revalidate:
+    post:
+      tags: [meal-plans]
+      summary: Re-check a plan flagged needs_revalidation
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/MealPlan" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /meal-plans/{id}/meals/{meal_id}/review:
+    post:
+      tags: [meal-plans]
+      summary: Accept or reject a draft meal
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: meal_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [accept, reject] } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Meal" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /meal-plans/{id}/meals/{meal_id}/replace:
+    post:
+      tags: [meal-plans]
+      summary: Replace one meal (same slot/date/time)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: meal_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { reason: { type: string, maxLength: 300 }, use_ai: { type: boolean, default: false } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Meal" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /meals:
+    get:
+      tags: [meals]
+      summary: Meals of the active plan in a date range (max 62 days)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Meal" } } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /meals/favourites:
+    get:
+      tags: [meals]
+      summary: Favourite meals
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Meal" } } } }
+  /meals/{meal_id}:
+    get:
+      tags: [meals]
+      summary: Get meal
+      parameters:
+        - { name: meal_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Meal" } } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [meals]
+      summary: Change time or favourite
+      parameters:
+        - { name: meal_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { scheduled_time: { type: string, example: "13:00" }, is_favourite: { type: boolean } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Meal" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /meals/{meal_id}/complete:
+    post:
+      tags: [meals]
+      summary: Mark completed (idempotent by client_id, last-writer-wins by occurred_at)
+      parameters:
+        - { name: meal_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [client_id, occurred_at], properties: { client_id: { type: string, format: uuid }, occurred_at: { type: string, format: date-time } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Meal" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /meals/{meal_id}/skip:
+    post:
+      tags: [meals]
+      summary: Mark skipped
+      parameters:
+        - { name: meal_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [client_id, occurred_at], properties: { client_id: { type: string, format: uuid }, occurred_at: { type: string, format: date-time } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Meal" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /meals/{meal_id}/reset:
+    post:
+      tags: [meals]
+      summary: Back to planned
+      parameters:
+        - { name: meal_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [client_id, occurred_at], properties: { client_id: { type: string, format: uuid }, occurred_at: { type: string, format: date-time } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Meal" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /meals/{meal_id}/items/{item_id}/substitutes:
+    get:
+      tags: [meals]
+      summary: Restriction-safe substitutes with calculated portions
+      parameters:
+        - { name: meal_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: item_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 8 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Substitute" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /meals/{meal_id}/items/{item_id}/substitute:
+    post:
+      tags: [meals]
+      summary: Swap an item for a substitute
+      parameters:
+        - { name: meal_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: item_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [food_id], properties: { food_id: { type: string, format: uuid } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Meal" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /schedule:
+    get:
+      tags: [schedule]
+      summary: Meal schedule
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { slots: { type: array, items: { $ref: "#/components/schemas/MealSlotConfig" } } } } } }
+    put:
+      tags: [schedule]
+      summary: Update schedule and future planned meal times
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [slots], properties: { slots: { type: array, items: { $ref: "#/components/schemas/MealSlotConfig" } } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { slots: { type: array, items: { $ref: "#/components/schemas/MealSlotConfig" } }, meals_updated: { type: integer } } } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /dashboard:
+    get:
+      tags: [dashboard]
+      summary: Home dashboard
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Dashboard" } } }
+        "422": { $ref: "#/components/responses/Error" }
   /assistant/status:
     get:
       tags: [assistant]
@@ -448,3 +785,108 @@ components:
             name: { type: string }
             reference: { type: [string, "null"] }
             verification_status: { type: string, enum: [verified, unverified, pending_review] }
+    MealItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        food_id: { type: string, format: uuid }
+        food_name: { type: string }
+        grams: { type: number }
+        household_measure: { type: string, nullable: true }
+        macros: { $ref: "#/components/schemas/Macros" }
+        price_estimate: { type: number, nullable: true }
+        verification_status: { type: string, enum: [verified, unverified, pending_review] }
+    Meal:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        plan_id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        slot: { type: string, enum: [breakfast, morning_snack, lunch, afternoon_snack, dinner, custom] }
+        custom_label: { type: string, nullable: true }
+        scheduled_time: { type: string }
+        name: { type: string }
+        description: { type: string }
+        image_url: { type: string, nullable: true }
+        instructions: { type: array, items: { type: string } }
+        prep_minutes: { type: integer, nullable: true }
+        items: { type: array, items: { $ref: "#/components/schemas/MealItem" } }
+        totals: { $ref: "#/components/schemas/Macros" }
+        estimated_cost: { type: number, nullable: true }
+        currency: { type: string }
+        status: { type: string, enum: [planned, completed, skipped] }
+        completed_at: { type: string, format: date-time, nullable: true }
+        review_status: { type: string, enum: [pending, accepted, rejected] }
+        recommendation_reason: { type: string, nullable: true }
+        is_favourite: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    PlanValidation:
+      type: object
+      properties:
+        valid: { type: boolean }
+        checked_at: { type: string, format: date-time }
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              severity: { type: string, enum: [error, warning] }
+              code: { type: string, example: RESTRICTION_VIOLATION }
+              message: { type: string }
+              meal_id: { type: string, format: uuid, nullable: true }
+              date: { type: string, format: date, nullable: true }
+    MealPlanSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        status: { type: string, enum: [draft, active, archived, needs_revalidation] }
+        period: { type: string, enum: [daily, weekly, monthly] }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        source: { type: string, enum: [ai, engine], description: "engine = deterministic rule-based planner; the app labels it" }
+        created_at: { type: string, format: date-time }
+        activated_at: { type: string, format: date-time, nullable: true }
+    MealPlan:
+      allOf:
+        - $ref: "#/components/schemas/MealPlanSummary"
+        - type: object
+          properties:
+            targets: { $ref: "#/components/schemas/NutritionTargets" }
+            validation: { allOf: [{ $ref: "#/components/schemas/PlanValidation" }], nullable: true }
+            days:
+              type: array
+              items:
+                type: object
+                properties:
+                  date: { type: string, format: date }
+                  totals: { $ref: "#/components/schemas/Macros" }
+                  meals: { type: array, items: { $ref: "#/components/schemas/Meal" } }
+    Substitute:
+      type: object
+      properties:
+        food: { $ref: "#/components/schemas/Food" }
+        grams: { type: number, minimum: 20, maximum: 600 }
+        macros: { $ref: "#/components/schemas/Macros" }
+        price_estimate: { type: number, nullable: true }
+        match_basis: { type: string, enum: [calories, protein] }
+        delta: { $ref: "#/components/schemas/Macros" }
+    Dashboard:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        first_name: { type: string }
+        goal: { type: string, nullable: true }
+        targets: { $ref: "#/components/schemas/NutritionTargets" }
+        consumed: { $ref: "#/components/schemas/Macros" }
+        next_meal: { allOf: [{ $ref: "#/components/schemas/Meal" }], nullable: true }
+        meals: { type: array, items: { $ref: "#/components/schemas/Meal" } }
+        hydration: { type: object, properties: { target_ml: { type: integer }, total_ml: { type: integer } } }
+        completion: { type: object, properties: { completed: { type: integer }, total: { type: integer } } }
+        week:
+          type: object
+          properties:
+            adherence_rate: { type: number }
+            days: { type: array, items: { type: object, properties: { date: { type: string, format: date }, completed: { type: integer }, planned: { type: integer } } } }
+        active_plan: { allOf: [{ $ref: "#/components/schemas/MealPlanSummary" }], nullable: true }
+        flagged_plan: { allOf: [{ $ref: "#/components/schemas/MealPlanSummary" }], nullable: true, description: "Active plan suspended because restrictions changed" }

@@ -101,7 +101,7 @@ interface Food {
 }
 interface FoodCategory { slug: string; name: string; count: number; }
 
-interface MealItem { id: string; food_id: string; food_name: string; grams: number; household_measure: string | null; macros: Macros; price_estimate: number | null; }
+interface MealItem { id: string; food_id: string; food_name: string; grams: number; household_measure: string | null; macros: Macros; price_estimate: number | null; verification_status: VerificationStatus; }
 interface Meal {
   id: string; plan_id: string; date: string; slot: MealSlot; custom_label: string | null; scheduled_time: string;
   name: string; description: string; image_url: string | null; instructions: string[]; prep_minutes: number | null;
@@ -193,6 +193,11 @@ endpoints return `403 EMAIL_NOT_VERIFIED`.
 - `POST /meal-plans/{id}/revalidate` → `MealPlan` (for `needs_revalidation`: re-runs validation against current restrictions; if valid → previous status restored; else stays flagged with issues)
 - `DELETE /meal-plans/{id}` → `204` (draft/archived only)
 
+Validation issue codes: errors `RESTRICTION_VIOLATION`, `CALORIES_OUT_OF_RANGE` (daily total outside ±15 % of target),
+`EMPTY_MEAL`, `EMPTY_PLAN`, `UNKNOWN_FOOD`; warnings `LOW_PROTEIN` (< 80 % of target), `OVER_BUDGET`, `DISLIKED_FOOD`,
+`REPETITIVE`, `UNVERIFIED_NUTRITION`. A plan is `valid` when it has no errors. Generation requires a complete profile
+(422 with `details.profile` otherwise).
+
 ### Meals (instances of the active plan)
 - `GET /meals?from=YYYY-MM-DD&to=YYYY-MM-DD` → `Meal[]` from the active plan (max 62 days). Used by home, calendar, reminders, offline cache.
 - `GET /meals/{id}` → `Meal`
@@ -264,7 +269,8 @@ interface Dashboard { date: string; first_name: string; goal: Goal | null; targe
   next_meal: Meal | null; meals: Meal[]; hydration: { target_ml: number; total_ml: number };
   completion: { completed: number; total: number };
   week: { adherence_rate: number; days: { date: string; completed: number; planned: number }[] };
-  active_plan: MealPlanSummary | null; }
+  active_plan: MealPlanSummary | null;
+  flagged_plan: MealPlanSummary | null; /* the active plan, suspended (needs_revalidation) after a restriction change */ }
 ```
 `consumed` = sum of totals of meals completed on `date`.
 

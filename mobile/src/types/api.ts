@@ -139,6 +139,7 @@ export interface MealItem {
   household_measure: string | null;
   macros: Macros;
   price_estimate: number | null;
+  verification_status: VerificationStatus;
 }
 export type MealStatus = 'planned' | 'completed' | 'skipped';
 export type MealReviewStatus = 'pending' | 'accepted' | 'rejected';
@@ -344,6 +345,8 @@ export interface Dashboard {
   completion: { completed: number; total: number };
   week: { adherence_rate: number; days: { date: string; completed: number; planned: number }[] };
   active_plan: MealPlanSummary | null;
+  /** The active plan, suspended because a restriction changed (needs_revalidation). */
+  flagged_plan: MealPlanSummary | null;
 }
 
 export interface Conversation {
