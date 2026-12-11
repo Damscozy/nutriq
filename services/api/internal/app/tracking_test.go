@@ -184,6 +184,11 @@ func TestProgressInsightsWithModel(t *testing.T) {
 	llm := &scriptLLM{}
 	h := newAIHarness(t, llm)
 	s := onboarded(t, h, "insight@example.com")
+	r := h.do("POST", "/api/v1/progress/insights", s.access, map[string]any{"period": "week"})
+	if r.Status != 403 || r.errCode() != "PREMIUM_REQUIRED" {
+		t.Fatalf("free insights: %d %v", r.Status, r.Body)
+	}
+	h.grantTier(s.userID, "plus", time.Hour)
 	llm.push(func(req openai.Request) (openai.Response, error) {
 		if req.ForceTool != "report_insights" || len(req.Messages) != 2 {
 			t.Errorf("unexpected request: %+v", req)
@@ -192,7 +197,7 @@ func TestProgressInsightsWithModel(t *testing.T) {
 			return map[string]any{"summary": "You logged water on most days.", "observations": []string{"Water intake was steady.", "  "}}
 		})(req)
 	})
-	r := h.do("POST", "/api/v1/progress/insights", s.access, map[string]any{"period": "week"})
+	r = h.do("POST", "/api/v1/progress/insights", s.access, map[string]any{"period": "week"})
 	if r.Status != 200 {
 		t.Fatalf("insights: %d %v", r.Status, r.Body)
 	}

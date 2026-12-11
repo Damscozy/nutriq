@@ -48,7 +48,28 @@ type Config struct {
 	TrustProxyHeaders   bool
 	// CORSAllowedOrigins lists browser origins allowed to call the API. Native apps don't need CORS.
 	CORSAllowedOrigins []string
+
+	// RevenueCat (in-app subscriptions). The secret key and webhook secrets are server-side only;
+	// the mobile app only ever gets the public SDK keys. Empty values disable the matching feature.
+	RevenueCat RevenueCatConfig
 }
+
+type RevenueCatConfig struct {
+	SecretAPIKey         string // REST API v1 secret key, used to read the authoritative customer state
+	APIURL               string
+	WebhookAuth          string // value RevenueCat sends in the Authorization header
+	WebhookSigningSecret string // optional HMAC-SHA256 signing secret (X-RevenueCat-Webhook-Signature)
+	AcceptSandbox        bool   // apply SANDBOX events (needed for TestFlight and App Review)
+	WebhookMaxSkew       time.Duration
+}
+
+// WebhookConfigured reports whether incoming webhooks can be authenticated.
+func (r RevenueCatConfig) WebhookConfigured() bool {
+	return r.WebhookAuth != "" || r.WebhookSigningSecret != ""
+}
+
+// APIConfigured reports whether the backend can read customer state from RevenueCat.
+func (r RevenueCatConfig) APIConfigured() bool { return r.SecretAPIKey != "" }
 
 // PasswordPolicy is configurable via PASSWORD_* variables. Passwords are capped at 72 bytes (bcrypt limit).
 type PasswordPolicy struct {
@@ -107,6 +128,14 @@ func Load() (Config, error) {
 		ExpoPushAccessToken: os.Getenv("EXPO_PUSH_ACCESS_TOKEN"),
 		TrustProxyHeaders:   getBool("TRUST_PROXY_HEADERS", false),
 		CORSAllowedOrigins:  getList("CORS_ALLOWED_ORIGINS"),
+		RevenueCat: RevenueCatConfig{
+			SecretAPIKey:         os.Getenv("REVENUECAT_SECRET_API_KEY"),
+			APIURL:               strings.TrimRight(get("REVENUECAT_API_URL", "https://api.revenuecat.com/v1"), "/"),
+			WebhookAuth:          os.Getenv("REVENUECAT_WEBHOOK_AUTH"),
+			WebhookSigningSecret: os.Getenv("REVENUECAT_WEBHOOK_SIGNING_SECRET"),
+			AcceptSandbox:        getBool("REVENUECAT_ACCEPT_SANDBOX", true),
+			WebhookMaxSkew:       getDuration("REVENUECAT_WEBHOOK_MAX_SKEW", 5*time.Minute),
+		},
 	}
 	return c, c.Validate()
 }
@@ -140,6 +169,12 @@ func (c Config) Validate() error {
 	}
 	if c.PasswordResetTTL < 5*time.Minute || c.PasswordResetTTL > 2*time.Hour {
 		errs = append(errs, "PASSWORD_RESET_TTL must be between 5m and 2h")
+	}
+	if k := c.RevenueCat.SecretAPIKey; strings.HasPrefix(k, "appl_") || strings.HasPrefix(k, "goog_") {
+		errs = append(errs, "REVENUECAT_SECRET_API_KEY must be a secret key, not a public app key")
+	}
+	if c.RevenueCat.WebhookAuth != "" && len(c.RevenueCat.WebhookAuth) < 16 {
+		errs = append(errs, "REVENUECAT_WEBHOOK_AUTH must be at least 16 characters")
 	}
 	if c.BcryptCost < 4 || c.BcryptCost > 15 {
 		errs = append(errs, "BCRYPT_COST must be between 4 and 15")
@@ -186,7 +221,7 @@ func getDuration(k string, def time.Duration) time.Duration {
 
 // String renders the config with secrets redacted, for startup logs.
 func (c Config) String() string {
-	return fmt.Sprintf("env=%s addr=%s mail=%s ai_configured=%t model=%s google_signin=%t", c.Env, c.HTTPAddr, c.MailDriver, c.AIConfigured(), c.OpenAIModel, len(c.GoogleClientIDs) > 0)
+	return fmt.Sprintf("env=%s addr=%s mail=%s ai_configured=%t model=%s google_signin=%t revenuecat_api=%t revenuecat_webhook=%t", c.Env, c.HTTPAddr, c.MailDriver, c.AIConfigured(), c.OpenAIModel, len(c.GoogleClientIDs) > 0, c.RevenueCat.APIConfigured(), c.RevenueCat.WebhookConfigured())
 }
 
 // getList reads a comma-separated list, trimming spaces and trailing slashes and dropping empty entries.

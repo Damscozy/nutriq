@@ -813,11 +813,115 @@ export type AssistantStreamEvent =
   | { event: 'done'; data: ChatMessage }
   | { event: 'error'; data: { code: string; message: string } };
 
+/** @deprecated Legacy GET /subscription body; use SubscriptionStatus. */
 export interface Subscription {
-  tier: 'free' | 'premium';
-  status: 'active' | 'expired';
+  tier: SubscriptionTier;
+  status: SubscriptionStatusCode;
   renews_at: string | null;
-  provider: null | 'app_store' | 'play_store';
+  provider: SubscriptionStore | null;
+}
+
+// ---- Subscriptions (Phase 12, RevenueCat) ----
+export type SubscriptionTier = 'free' | 'plus' | 'premium';
+export type SubscriptionStatusCode =
+  | 'active'
+  | 'trialing'
+  | 'cancelled'
+  | 'grace_period'
+  | 'billing_issue'
+  | 'expired'
+  | 'revoked';
+export type SubscriptionStore = 'app_store' | 'play_store' | 'stripe' | 'promotional' | 'other';
+export type BillingInterval = 'none' | 'month' | 'year';
+export type EntitlementCode = 'ai_chat' | 'advanced_meal_plans' | 'nutrition_insights' | 'advanced_progress_reports';
+
+/** Whether this server can verify purchases. When purchases_enabled is false the app must not sell. */
+export interface SubscriptionBilling {
+  provider: 'revenuecat';
+  purchases_enabled: boolean;
+  sync_enabled: boolean;
+}
+
+export interface SubscriptionStatus {
+  tier: SubscriptionTier;
+  tier_name: string;
+  status: SubscriptionStatusCode;
+  /** Computed by the server at request time; an ended period never grants access. */
+  has_premium_access: boolean;
+  plan_code: string | null;
+  billing_interval: BillingInterval | null;
+  product_id: string | null;
+  store: SubscriptionStore | null;
+  period_type: string | null;
+  is_trial: boolean;
+  will_renew: boolean;
+  started_at: string | null;
+  expires_at: string | null;
+  grace_period_expires_at: string | null;
+  cancelled_at: string | null;
+  billing_issue_at: string | null;
+  refunded_at: string | null;
+  environment: 'sandbox' | 'production' | null;
+  management_url: string | null;
+  last_synced_at: string | null;
+  entitlements: { code: EntitlementCode | string; name: string; daily_limit: number | null }[];
+  usage: Partial<Record<EntitlementCode, { used: number; limit: number | null; window: string }>>;
+  billing: SubscriptionBilling;
+}
+
+export interface PlanFeature {
+  code: EntitlementCode | string;
+  name: string;
+  description: string;
+  daily_limit: number | null;
+}
+
+/** A sellable plan. Deliberately priceless: prices come from the store. */
+export interface SubscriptionPlan {
+  code: string;
+  tier: SubscriptionTier;
+  tier_name: string;
+  tier_rank: number;
+  name: string;
+  billing_interval: BillingInterval;
+  ios_product_id: string | null;
+  /** `subscription_id:base_plan_id` */
+  android_product_id: string | null;
+  package_id: string | null;
+  recommended: boolean;
+  is_current: boolean;
+  features: PlanFeature[];
+}
+
+export interface SubscriptionOfferings {
+  plans: SubscriptionPlan[];
+  current_plan_code: string;
+  current_tier: SubscriptionTier;
+  billing: SubscriptionBilling;
+}
+
+export interface SubscriptionEntitlements {
+  tier: SubscriptionTier;
+  entitlements: (PlanFeature & { granted: boolean; minimum_tier: SubscriptionTier | '' })[];
+}
+
+export interface SubscriptionHistoryItem {
+  id: string;
+  event_type: string;
+  source: 'webhook' | 'sync' | 'restore' | 'system';
+  previous_tier: SubscriptionTier | null;
+  new_tier: SubscriptionTier;
+  previous_status: SubscriptionStatusCode | null;
+  new_status: SubscriptionStatusCode;
+  plan_code: string | null;
+  effective_at: string;
+  created_at: string;
+}
+
+export interface SubscriptionSyncResult {
+  status: SubscriptionStatus;
+  changed: boolean;
+  restored: boolean;
 }
 
 export interface DataExport {
@@ -854,6 +958,8 @@ export type ApiErrorCode =
   | 'AI_UNAVAILABLE'
   | 'AI_OUTPUT_INVALID'
   | 'NOT_IMPLEMENTED'
+  | 'PREMIUM_REQUIRED'
+  | 'AI_LIMIT_REACHED'
   | 'INTERNAL';
 
 export interface ApiEnvelope<T> {

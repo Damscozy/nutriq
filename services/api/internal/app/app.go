@@ -44,6 +44,9 @@ type Deps struct {
 	LLM openai.LLM
 	// Google overrides the Google ID-token verifier (tests point it at a local key set).
 	Google *google.Verifier
+	// RevenueCat overrides the RevenueCat REST client (tests use a fake). When nil, a real client is created only
+	// if REVENUECAT_SECRET_API_KEY is configured.
+	RevenueCat subscriptions.CustomerInfoSource
 }
 
 type App struct {
@@ -72,10 +75,16 @@ func New(d Deps) *App {
 	if llm == nil && cfg.AIConfigured() {
 		llm = openai.New(cfg.OpenAIAPIKey, cfg.OpenAIModel, cfg.OpenAIBaseURL)
 	}
+	subSvc := &subscriptions.Service{Q: q, Tx: tx, WebhookConfigured: cfg.RevenueCat.WebhookConfigured(),
+		AcceptSandbox: cfg.RevenueCat.AcceptSandbox, Customers: d.RevenueCat, AIEnabled: llm != nil}
+	if subSvc.Customers == nil && cfg.RevenueCat.APIConfigured() {
+		subSvc.Customers = subscriptions.NewRevenueCatClient(cfg.RevenueCat.APIURL, cfg.RevenueCat.SecretAPIKey)
+	}
+	gate := subscriptions.Gate{Q: q, AIEnabled: llm != nil}
 	planSvc := mealplans.Service{Q: q, Tx: tx}
 	chat := assistant.Chat{Q: q}
 	if llm != nil {
-		aiDeps := assistant.Deps{Q: q, Profiles: profileSvc, Prefs: prefSvc, Plans: planSvc}
+		aiDeps := assistant.Deps{Q: q, Profiles: profileSvc, Prefs: prefSvc, Plans: planSvc, Gate: gate}
 		planSvc.AI = &assistant.Planner{LLM: llm, Plans: planSvc, Deps: aiDeps}
 		aiDeps.Plans = planSvc
 		chat.Orchestrator = assistant.NewOrchestrator(llm, aiDeps)
@@ -101,6 +110,12 @@ func New(d Deps) *App {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/", func(w http.ResponseWriter, _ *http.Request) {
 			httpx.JSON(w, http.StatusOK, map[string]string{"name": "NutriQ API", "version": "v1", "docs": "/api/docs"})
+		})
+		r.Group(func(r chi.Router) {
+			// Server-to-server: authenticated by the shared Authorization value and/or HMAC signature, not a user token.
+			r.Use(middleware.RateLimitByIP(d.Limiter, "webhooks", 300, time.Minute, cfg.TrustProxyHeaders))
+			subscriptions.WebhookHandler{S: subSvc, Auth: cfg.RevenueCat.WebhookAuth, SigningSecret: cfg.RevenueCat.WebhookSigningSecret,
+				MaxSkew: cfg.RevenueCat.WebhookMaxSkew}.Routes(r)
 		})
 		authH := auth.Handler{S: authSvc}
 		r.Group(func(r chi.Router) {
@@ -128,7 +143,11 @@ func New(d Deps) *App {
 			// Everything else requires a verified email.
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireVerified(authSvc))
-				subscriptions.Handler{Q: q}.Routes(r)
+				r.Group(func(r chi.Router) {
+					// Sync and restore call RevenueCat: a tighter per-user budget.
+					r.Use(middleware.RateLimitByUser(d.Limiter, "subscriptions", 30, time.Minute))
+					subscriptions.Handler{S: subSvc}.Routes(r)
+				})
 				assistant.StatusHandler{Configured: llm != nil, Model: cfg.OpenAIModel}.Routes(r)
 				foodH := foods.Handler{S: foodSvc}
 				foodH.CalculationRoutes(r)
@@ -137,8 +156,8 @@ func New(d Deps) *App {
 					r.Use(foods.RequireRole(q, foods.CatalogueRoles...))
 					foods.AdminHandler{S: foodSvc}.Routes(r)
 				})
-				mealplans.Handler{S: planSvc, Profiles: profileSvc}.Routes(r)
-				trackingH := tracking.Handler{S: tracking.Service{Q: q, Profiles: profileSvc, Plans: planSvc}}
+				mealplans.Handler{S: planSvc, Profiles: profileSvc, Gate: gate}.Routes(r)
+				trackingH := tracking.Handler{S: tracking.Service{Q: q, Profiles: profileSvc, Plans: planSvc}, Gate: gate}
 				if llm != nil {
 					trackingH.Insights = assistant.InsightWriter{LLM: llm}
 				}
@@ -146,7 +165,7 @@ func New(d Deps) *App {
 				r.Group(func(r chi.Router) {
 					// AI calls are costly: a tighter per-user budget on top of the default limit.
 					r.Use(middleware.RateLimitByUser(d.Limiter, "assistant", 20, time.Minute))
-					assistant.Handler{Chat: chat, Q: q}.Routes(r)
+					assistant.Handler{Chat: chat, Q: q, Quota: gate}.Routes(r)
 				})
 			})
 		})

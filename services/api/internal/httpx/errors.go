@@ -28,6 +28,8 @@ const (
 	CodeAIUnavailable       = "AI_UNAVAILABLE"
 	CodeAIOutputInvalid     = "AI_OUTPUT_INVALID"
 	CodeNotImplemented      = "NOT_IMPLEMENTED"
+	CodePremiumRequired     = "PREMIUM_REQUIRED"
+	CodeAILimitReached      = "AI_LIMIT_REACHED"
 	CodeInternal            = "INTERNAL"
 )
 

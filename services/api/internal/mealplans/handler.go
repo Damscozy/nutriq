@@ -1,6 +1,7 @@
 package mealplans
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
@@ -15,6 +16,23 @@ import (
 type Handler struct {
 	S        Service
 	Profiles profiles.Service
+	// Gate checks subscription entitlements (subscriptions.Gate). Nil disables the checks (tests only).
+	Gate EntitlementGate
+}
+
+// EntitlementGate is implemented by subscriptions.Gate; declared here to avoid an import cycle.
+type EntitlementGate interface {
+	Require(ctx context.Context, uid uuid.UUID, entitlement string) error
+}
+
+// EntAdvancedPlans gates AI-built plans, monthly plans and AI meal replacements.
+const EntAdvancedPlans = "advanced_meal_plans"
+
+func (h Handler) require(r *http.Request, ent string) error {
+	if h.Gate == nil {
+		return nil
+	}
+	return h.Gate.Require(r.Context(), middleware.MustUserID(r.Context()), ent)
 }
 
 func (h Handler) Routes(r chi.Router) {
@@ -81,6 +99,15 @@ func (h Handler) generate(w http.ResponseWriter, r *http.Request) {
 	if err := httpx.Decode(w, r, &req); err != nil {
 		httpx.Fail(w, r, err)
 		return
+	}
+	// Monthly plans and AI-built plans are subscription features. With no AI provider configured the AI path
+	// answers 503 AI_NOT_CONFIGURED from the service instead.
+	wantsAI := (req.UseAI == nil || *req.UseAI) && h.S.AI != nil
+	if req.Period == "monthly" || wantsAI {
+		if err := h.require(r, EntAdvancedPlans); err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
 	}
 	v, err := h.S.Generate(r.Context(), middleware.MustUserID(r.Context()), req)
 	reply(w, r, http.StatusCreated, v, err)
@@ -158,6 +185,12 @@ func (h Handler) replace(w http.ResponseWriter, r *http.Request) {
 	var body ReplaceRequest
 	if r.ContentLength != 0 {
 		if err := httpx.Decode(w, r, &body); err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+	}
+	if body.UseAI != nil && *body.UseAI && h.S.AI != nil {
+		if err := h.require(r, EntAdvancedPlans); err != nil {
 			httpx.Fail(w, r, err)
 			return
 		}

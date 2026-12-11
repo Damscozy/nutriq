@@ -21,7 +21,8 @@ Error (any 4xx/5xx):
 Error codes (stable, the app maps them to UX): `VALIDATION_FAILED`(400/422), `UNAUTHENTICATED`(401),
 `TOKEN_EXPIRED`(401), `INVALID_CREDENTIALS`(401), `EMAIL_NOT_VERIFIED`(403), `FORBIDDEN`(403), `NOT_FOUND`(404),
 `CONFLICT`(409), `EMAIL_TAKEN`(409), `PLAN_NOT_READY`(409), `PLAN_NEEDS_REVALIDATION`(409), `RATE_LIMITED`(429),
-`AI_NOT_CONFIGURED`(503), `AI_UNAVAILABLE`(502), `AI_OUTPUT_INVALID`(502), `INTERNAL`(500).
+`AI_NOT_CONFIGURED`(503), `AI_UNAVAILABLE`(502), `AI_OUTPUT_INVALID`(502), `PREMIUM_REQUIRED`(403),
+`AI_LIMIT_REACHED`(429), `NOT_CONFIGURED`(503), `SERVICE_UNAVAILABLE`(503), `INTERNAL`(500).
 Raw errors / stack traces are never returned. Every response carries header `X-Request-ID`.
 
 ### Auth
@@ -405,5 +406,33 @@ conversation's user; `generate_meal_plan`/`replace_meal` only ever create **draf
 in a draft plan — activation always requires the user's explicit `/activate` call.
 
 ### Subscription
-- `GET /subscription` → `{ tier: "free" | "premium", status: "active" | "expired", renews_at: string | null, provider: null | "app_store" | "play_store" }`
-  (Billing provider integration is out of scope for v1; every user has a `free` row. No fake purchases.)
+Native in-app subscriptions through RevenueCat (ADR-008, docs/subscriptions.md). The backend is authoritative:
+state changes only from authenticated RevenueCat webhooks or the RevenueCat REST API, never from the client.
+Tiers `free | plus | premium`; statuses `active | trialing | cancelled | grace_period | billing_issue | expired | revoked`.
+Access is computed at read time: a paid row whose `expires_at` (and grace period) has passed grants nothing.
+- `GET /subscriptions/status` (also `GET /subscriptions`) → status: `tier`, `status`, `has_premium_access`,
+  `plan_code`, `billing_interval`, `product_id`, `store`, `is_trial`, `will_renew`, `expires_at`,
+  `grace_period_expires_at`, `cancelled_at`, `billing_issue_at`, `refunded_at`, `environment`, `management_url`,
+  `entitlements[]`, `usage.ai_chat { used, limit, window }`, `billing { provider, purchases_enabled, sync_enabled }`.
+- `GET /subscriptions/offerings` → `{ plans[], current_plan_code, current_tier, billing }`. Plans carry store product
+  ids (iOS id; Android `subscription:baseplan`) and features, **never prices**: the app shows the store's price.
+  AI features are omitted when the server has no AI provider.
+- `GET /subscriptions/entitlements` → `{ tier, entitlements: [{ code, name, description, granted, daily_limit, minimum_tier }] }`.
+- `GET /subscriptions/history?before&limit` → `{ items, next_before }` (caller's own changes only).
+- `POST /subscriptions/sync`, `POST /subscriptions/restore` (no body) → `{ status, changed, restored }`. Reads RevenueCat
+  for the authenticated user id only. `503 NOT_CONFIGURED` without a secret key; `503 SERVICE_UNAVAILABLE` if unreachable.
+- `POST /webhooks/revenuecat` (**public**, server-to-server): `Authorization` must equal `REVENUECAT_WEBHOOK_AUTH`
+  and/or `X-RevenueCat-Webhook-Signature` must verify. Stored once per event id, then processed; returns 200
+  `{ status: processed | ignored | duplicate | queued_for_retry }`. `401` bad credentials, `503` when unconfigured.
+- `GET /subscription` (deprecated) → `{ tier, status, renews_at, provider }` for old app builds.
+
+Entitlements (subscription_entitlements; tier mapping in subscription_tier_entitlements):
+| Code | Free | Plus | Premium | Enforced at |
+|---|---|---|---|---|
+| `ai_chat` | 5 / 24 h | 30 / 24 h | 100 / 24 h | `POST /assistant/conversations/{id}/messages` → `429 AI_LIMIT_REACHED` |
+| `advanced_meal_plans` | – | ✓ | ✓ | `POST /meal-plans/generate` with `period=monthly` or AI; `replace` with `use_ai`; assistant plan tools |
+| `nutrition_insights` | – | ✓ | ✓ | `POST /progress/insights` |
+| `advanced_progress_reports` | – | – | ✓ | `GET /progress/summary?period=month`, insights for a month |
+
+`403 PREMIUM_REQUIRED` details: `entitlement`, `feature`, `required_tier`, `current_tier`.
+`429 AI_LIMIT_REACHED` details: `limit`, `used`, `window_hours`, `current_tier`, `upgrade_tier`.

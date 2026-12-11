@@ -28,6 +28,23 @@ type InsightWriter interface {
 type Handler struct {
 	S        Service
 	Insights InsightWriter
+	// Gate checks subscription entitlements (subscriptions.Gate). Nil disables the checks (tests only).
+	Gate interface {
+		Require(ctx context.Context, uid uuid.UUID, entitlement string) error
+	}
+}
+
+// Entitlements checked here (codes from subscription_entitlements).
+const (
+	EntInsights        = "nutrition_insights"
+	EntProgressReports = "advanced_progress_reports"
+)
+
+func (h Handler) require(r *http.Request, ent string) error {
+	if h.Gate == nil {
+		return nil
+	}
+	return h.Gate.Require(r.Context(), uid(r), ent)
 }
 
 func (h Handler) Routes(r chi.Router) {
@@ -157,6 +174,12 @@ func (h Handler) deleteWeight(w http.ResponseWriter, r *http.Request) {
 
 func (h Handler) summary(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	if q.Get("period") == "month" {
+		if err := h.require(r, EntProgressReports); err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+	}
 	v, err := h.S.Summary(r.Context(), uid(r), q.Get("period"), q.Get("end"))
 	respond(w, r, http.StatusOK, v, err)
 }
@@ -168,6 +191,16 @@ func (h Handler) insights(w http.ResponseWriter, r *http.Request) {
 	if err := httpx.Decode(w, r, &body); err != nil {
 		httpx.Fail(w, r, err)
 		return
+	}
+	if err := h.require(r, EntInsights); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	if body.Period == "month" {
+		if err := h.require(r, EntProgressReports); err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
 	}
 	if h.Insights == nil {
 		httpx.Fail(w, r, httpx.NewError(http.StatusServiceUnavailable, httpx.CodeAINotConfigured, "AI insights are not configured on this server."))

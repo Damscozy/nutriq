@@ -81,8 +81,13 @@ func newAIHarness(t *testing.T, llm openai.LLM) *harness {
 	cfg := config.Config{Env: "test", JWTSecret: []byte(strings.Repeat("k", 32)), AccessTokenTTL: 15 * time.Minute,
 		RefreshTokenTTL: 24 * time.Hour, BcryptCost: 4, MailDriver: "log", OpenAIModel: "test-model"}
 	a := app.New(app.Deps{Config: cfg, Pool: pool, Limiter: ratelimit.NewMemory(), Mailer: rec, LLM: llm})
-	h := &harness{t: t, mail: rec, app: a}
+	h := &harness{t: t, mail: rec, app: a, pool: pool}
 	h.srv = newServer(t, a)
+	h.execFn = func(sql string, args ...any) {
+		if _, err := pool.Exec(context.Background(), sql, args...); err != nil {
+			t.Fatalf("exec: %v", err)
+		}
+	}
 	return h
 }
 
@@ -162,6 +167,7 @@ func TestAssistantChatToolsAndPlanProposal(t *testing.T) {
 	h := newAIHarness(t, llm)
 	s := onboarded(t, h, "chat@example.com")
 	other := onboarded(t, h, "chat-other@example.com")
+	h.grantTier(s.userID, "premium", 24*time.Hour) // AI-built plans need advanced_meal_plans
 	today := lagosToday().Format(time.DateOnly)
 	if r := h.do("GET", "/api/v1/assistant/status", s.access, nil); r.data()["configured"] != true || r.data()["model"] != "test-model" {
 		t.Fatalf("status: %v", r.Body)

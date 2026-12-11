@@ -1,4 +1,4 @@
-// Command worker runs background jobs (auth cleanup, queued food imports; push notifications for server-side events in later phases).
+// Command worker runs background jobs (auth cleanup, queued food imports, subscription webhook retries; push notifications for server-side events in later phases).
 package main
 
 import (
@@ -17,6 +17,7 @@ import (
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/jobs"
 	"github.com/nutriq/backend/internal/logging"
+	"github.com/nutriq/backend/internal/subscriptions"
 )
 
 func main() {
@@ -46,6 +47,12 @@ func main() {
 	slog.Info("worker started")
 	importer := foods.Importer{Q: q, Tx: database.PoolTx{Pool: pool}}
 	importJob := jobs.Job{Name: "food_imports", Interval: 15 * time.Second, Run: importer.Tick}
-	jobs.Runner{Redis: rdb, Jobs: []jobs.Job{jobs.CleanupAuth(q), importJob}}.Start(ctx)
+	subSvc := &subscriptions.Service{Q: q, Tx: database.PoolTx{Pool: pool}, WebhookConfigured: cfg.RevenueCat.WebhookConfigured(),
+		AcceptSandbox: cfg.RevenueCat.AcceptSandbox, AIEnabled: cfg.AIConfigured()}
+	if cfg.RevenueCat.APIConfigured() {
+		subSvc.Customers = subscriptions.NewRevenueCatClient(cfg.RevenueCat.APIURL, cfg.RevenueCat.SecretAPIKey)
+	}
+	webhookRetry := jobs.Job{Name: "subscription_webhook_retry", Interval: time.Minute, Run: subSvc.RetryWebhooks}
+	jobs.Runner{Redis: rdb, Jobs: []jobs.Job{jobs.CleanupAuth(q), importJob, webhookRetry}}.Start(ctx)
 	slog.Info("worker stopped")
 }
