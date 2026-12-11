@@ -1,0 +1,111 @@
+# Deploying NutriQ
+
+This guide covers a production deployment of the Go API and worker, and release builds of the Expo app. For a local setup, see the [README](../README.md#run-locally).
+
+## What runs where
+
+| Component | Runs as | Notes |
+|---|---|---|
+| API | `backend/Dockerfile` image, entrypoint `/usr/local/bin/api` | Stateless. Run 2+ replicas behind a TLS-terminating load balancer. |
+| Worker | Same image, entrypoint `/usr/local/bin/worker` | Run **one** replica. It does periodic cleanup (expired refresh tokens and codes). |
+| Seeder | Same image, `/usr/local/bin/seed` | Run once per environment to load the food catalogue. |
+| PostgreSQL 16 | Managed service recommended | Use TLS (`sslmode=require` or `verify-full`). Enable daily backups and point-in-time recovery. |
+| Redis 7 | Managed service recommended | Used for rate limiting. Data loss there is harmless. |
+| Mobile app | EAS Build / EAS Submit | Holds no secrets. It talks only to the API. |
+
+OpenAI is called **only** from the API. Neither the app nor its build ever sees the key.
+
+## 1. Build the image
+
+```bash
+docker build -t registry.example.com/nutriq-api:$(git rev-parse --short HEAD) backend
+docker push registry.example.com/nutriq-api:$(git rev-parse --short HEAD)
+```
+
+The image is distroless and runs as a non-root user. It contains the `api`, `worker` and `seed` binaries.
+
+## 2. Configure
+
+Set these as secrets in your platform (never in the image or the repository):
+
+| Variable | Production value |
+|---|---|
+| `APP_ENV` | `production` (startup fails if `MAIL_DRIVER=log`) |
+| `HTTP_ADDR` | `:8080` |
+| `DATABASE_URL` | `postgres://user:pass@host:5432/nutriq?sslmode=verify-full` |
+| `REDIS_URL` | `rediss://…` for TLS |
+| `JWT_SECRET` | 48+ random bytes: `openssl rand -base64 48`. Rotating it signs everyone out. |
+| `ACCESS_TOKEN_TTL` / `REFRESH_TOKEN_TTL` | defaults `15m` / `720h` |
+| `BCRYPT_COST` | `12` (4–15) |
+| `AUTO_MIGRATE` | `true` runs migrations on API start. To run them as a separate release step, set it to `false` on all but one instance. |
+| `LOG_LEVEL` | `info` |
+| `TRUST_PROXY_HEADERS` | `true` **only** behind a proxy that overwrites `X-Forwarded-For`; rate limiting relies on it |
+| `MAIL_DRIVER` | `smtp` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Your transactional email provider. Quote `MAIL_FROM` in `.env` files: `MAIL_FROM="NutriQ <no-reply@yourdomain>"` |
+| `OPENAI_API_KEY` | Optional. Without it, the assistant, AI planning and AI insights return `503 AI_NOT_CONFIGURED`. |
+| `OPENAI_MODEL`, `OPENAI_BASE_URL` | defaults `gpt-4.1-mini`, `https://api.openai.com/v1` |
+| `EXPO_PUSH_ACCESS_TOKEN` | Reserved for server push (see [Known gaps](#known-gaps)) |
+
+## 3. First release
+
+1. Create the database and a dedicated role that owns it.
+2. Deploy the API. It applies the embedded migrations on start (`AUTO_MIGRATE=true`).
+3. Run the seeder once:
+   ```bash
+   docker run --rm --env-file prod.env registry.example.com/nutriq-api:<tag> /usr/local/bin/seed
+   ```
+   - Seed rows are marked `unverified` (transcribed from USDA FoodData Central) or `pending_review` (recipe estimates). The app shows that status.
+   - Replace them with a verified, machine-imported dataset before you make nutrition claims.
+4. Deploy one worker.
+5. Point health checks at `GET /healthz` (liveness) and `GET /readyz` (checks Postgres and Redis).
+6. Run the smoke test (below) against a **staging** deployment that uses the DEV MAILER. It can't read codes from real email.
+
+Later releases: build, push, then roll the API and the worker. Migrations are forward-only and run before the new code serves traffic.
+
+## 4. Verify a deployment
+
+`scripts/smoke.sh` walks the main journey against a live API, as a throwaway user that it deletes at the end:
+
+- sign-up, email verification, refresh-token rotation and reuse rejection
+- onboarding, plan generation, review and activation
+- completing a meal, water and weight logs (idempotent replays)
+- progress summary, reminder settings, data export and account deletion
+
+It needs the API log, because it reads verification codes from the DEV MAILER:
+
+```bash
+API_URL=https://staging.example.com/api/v1 API_LOG=/path/to/api.log ./scripts/smoke.sh
+```
+
+## 5. Mobile release
+
+1. `cd mobile && npx eas-cli@latest init` links the app to an EAS project. Set `EAS_PROJECT_ID` in the EAS environment.
+2. For each EAS environment (`development`, `preview`, `production`), set `EXPO_PUBLIC_API_URL`, for example `https://api.example.com/api/v1`. It is the only configuration the app needs, and it is public by design.
+3. Build and submit:
+   ```bash
+   npx eas-cli@latest build --profile production --platform all
+   npx eas-cli@latest submit --profile production
+   ```
+4. Notifications:
+   - Meal and water reminders are scheduled **on the device**, so they need no server setup.
+   - Android 13+ asks for notification permission. Exact alarms (`SCHEDULE_EXACT_ALARM`) are declared in `app.config.ts`.
+   - Push tokens are registered with the API only when `EAS_PROJECT_ID` is set and the app runs on a physical device.
+
+## Security and privacy checklist
+
+- [ ] HTTPS only. Turn on HSTS at the load balancer.
+- [ ] Database and Redis are not reachable from the internet. TLS is on.
+- [ ] Secrets live in a secret manager. `.env` files are never committed (`.gitignore` covers them).
+- [ ] `APP_ENV=production` and SMTP are configured. The DEV MAILER refuses to run in production.
+- [ ] Logs contain no personal data. Request logs record IDs, status and latency, not bodies or emails. The DEV MAILER is the only exception and is blocked in production.
+- [ ] Backups are encrypted, and restores are tested.
+- [ ] NDPA:
+  - Users can export everything (`GET /me/export`, "Download my data" in the app) and delete their account (`DELETE /me`, with a password).
+  - Deletion cascades to plans, logs and conversations.
+  - Publish a privacy notice that names OpenAI as a processor if `OPENAI_API_KEY` is set.
+
+## Known gaps
+
+- **Server push sending is not built yet.** Devices register push tokens (`POST /devices`), but the worker does not send pushes yet. ADR-006 describes the planned uses: plan flagged for review and a weekly summary. Local reminders don't depend on it.
+- **Nutrition data** in the seed catalogue is unverified (see step 3).
+- **OpenAI** behaviour has been tested only with a scripted model. Test against your key in staging before launch.
