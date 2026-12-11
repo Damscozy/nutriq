@@ -1153,3 +1153,56 @@ export interface InferredPreference {
   status: 'inferred' | 'confirmed' | 'rejected';
   updated_at: string;
 }
+
+// ---- Households (Phase 11) ----
+export type HouseholdRole = 'owner' | 'adult' | 'member';
+export interface HouseholdAllergy {
+  allergen: string;
+  custom_name: string | null;
+  severity: 'unknown' | 'mild' | 'moderate' | 'severe';
+}
+/** Present only for the caller and for members who turned on share_food_safety. */
+export interface HouseholdFoodSafety {
+  allergy_status: string;
+  allergies: HouseholdAllergy[];
+  dietary_restrictions: string[];
+}
+export interface HouseholdMember {
+  user_id: string;
+  display_name: string;
+  role: HouseholdRole;
+  is_you: boolean;
+  share_food_safety: boolean;
+  food_safety: HouseholdFoodSafety | null;
+  joined_at: string;
+}
+export interface Household {
+  id: string;
+  name: string;
+  your_role: HouseholdRole;
+  members: HouseholdMember[];
+  created_at: string;
+}
+export interface HouseholdInvite {
+  id: string;
+  role: 'adult' | 'member';
+  expires_at: string;
+  created_at: string;
+  /** Only in the response that creates the invite. */
+  code?: string;
+}
+export interface HouseholdMemberCheck {
+  user_id: string;
+  display_name: string;
+  is_you: boolean;
+  shared: boolean;
+  status: EligibilityStatus | 'not_shared';
+  reasons: EligibilityReason[];
+}
+export interface HouseholdFoodCheck {
+  food_id: string;
+  food_name: string;
+  members: HouseholdMemberCheck[];
+  conflict: boolean;
+  not_shared: number;
+}

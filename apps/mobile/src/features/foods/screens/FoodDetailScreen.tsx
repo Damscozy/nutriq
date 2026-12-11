@@ -19,6 +19,8 @@ import {
   NutritionSummary,
   ServingSizeSelector,
 } from '../components';
+import { useHousehold } from '@/features/households/hooks';
+
 import { useFoodDetail, useFoodServings, useRecordFoodView, useToggleFavourite } from '../hooks';
 import { allergenLabel, defaultSelection, FOOD_TYPE_LABELS, gramsFor, scaleNutrients, type PortionSelection } from '../services/portion';
 
@@ -53,6 +55,19 @@ export function FoodDetailScreen() {
         <FoodDetailBody food={detail.data} servings={servings.data} />
       )}
     </>
+  );
+}
+
+/** Shown only to people in a household. */
+function HouseholdCheckLink({ foodId }: { foodId: string }) {
+  const household = useHousehold();
+  if (!household.data) return null;
+  return (
+    <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/household/food/[id]', params: { id: foodId } })}>
+      <Text tone="primary" align="center">
+        Check this for my household
+      </Text>
+    </Pressable>
   );
 }
 
@@ -249,6 +264,7 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
           </Text>
         ) : null}
       </Card>
+      <HouseholdCheckLink foodId={food.id} />
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push({ pathname: '/feedback/food/[id]', params: { id: food.id, name: food.name } })}>

@@ -429,6 +429,47 @@ type FoodTranslation struct {
 	UpdatedAt        time.Time
 }
 
+type Household struct {
+	ID        uuid.UUID
+	Name      string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type HouseholdEvent struct {
+	ID          int64
+	HouseholdID uuid.UUID
+	ActorID     *uuid.UUID
+	SubjectID   *uuid.UUID
+	Action      string
+	Detail      json.RawMessage
+	CreatedAt   time.Time
+}
+
+type HouseholdInvite struct {
+	ID          uuid.UUID
+	HouseholdID uuid.UUID
+	CodeHash    []byte
+	Role        string
+	CreatedBy   *uuid.UUID
+	ExpiresAt   time.Time
+	AcceptedBy  *uuid.UUID
+	AcceptedAt  *time.Time
+	RevokedAt   *time.Time
+	CreatedAt   time.Time
+}
+
+type HouseholdMember struct {
+	HouseholdID     uuid.UUID
+	UserID          uuid.UUID
+	Role            string
+	DisplayName     string
+	ShareFoodSafety bool
+	JoinedAt        time.Time
+	UpdatedAt       time.Time
+}
+
 type HydrationEntry struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

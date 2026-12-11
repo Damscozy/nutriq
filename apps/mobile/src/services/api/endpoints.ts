@@ -4,6 +4,10 @@
  */
 import { API_LONG_TIMEOUT_MS } from '@/config/env';
 import type {
+  Household,
+  HouseholdFoodCheck,
+  HouseholdInvite,
+  HouseholdRole,
   FoodSuggestions,
   InferredPreference,
   RecommendationFeedbackInput,
@@ -319,4 +323,20 @@ export const recommendationsApi = {
   setPreference: (body: Pick<InferredPreference, 'dimension' | 'key' | 'status'>) =>
     api.patch<{ items: InferredPreference[] }>('/recommendations/preferences', body),
   reset: () => api.delete<void>('/recommendations/preferences', undefined, { query: { include_feedback: 'true' } }),
+};
+
+export const householdApi = {
+  get: (o?: Opts) => api.get<Household>('/households/me', o),
+  create: (name: string) => api.post<Household>('/households', { name }, { retries: 0 }),
+  join: (code: string) => api.post<Household>('/households/join', { code }, { retries: 0 }),
+  rename: (name: string) => api.patch<Household>('/households/me', { name }),
+  updateMe: (body: { display_name?: string; share_food_safety?: boolean }) => api.patch<Household>('/households/me/membership', body),
+  leave: () => api.delete<void>('/households/me/membership'),
+  remove: () => api.delete<void>('/households/me'),
+  invites: (o?: Opts) => api.get<{ items: HouseholdInvite[] }>('/households/me/invites', o),
+  invite: (role: 'adult' | 'member') => api.post<HouseholdInvite>('/households/me/invites', { role }, { retries: 0 }),
+  revokeInvite: (id: string) => api.delete<void>(`/households/me/invites/${id}`),
+  setRole: (userId: string, role: HouseholdRole) => api.patch<Household>(`/households/me/members/${userId}`, { role }),
+  removeMember: (userId: string) => api.delete<void>(`/households/me/members/${userId}`),
+  checkFood: (foodId: string, o?: Opts) => api.get<HouseholdFoodCheck>(`/households/me/foods/${foodId}/check`, o),
 };

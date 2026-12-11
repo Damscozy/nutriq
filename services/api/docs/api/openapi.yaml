@@ -23,6 +23,7 @@ tags:
   - { name: analytics }
   - { name: feedback }
   - { name: recommendations }
+  - { name: households }
 paths:
   /:
     get:
@@ -2216,6 +2217,170 @@ paths:
         - { name: include_feedback, in: query, schema: { type: boolean } }
       responses:
         "204": { description: Cleared }
+  /households:
+    post:
+      summary: Create a household with the caller as owner (one household per user)
+      tags: [households]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], additionalProperties: false, properties: { name: { type: string, maxLength: 60 } } }
+      responses:
+        "201": { description: Household }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /households/me:
+    get:
+      summary: The caller's household; food_safety only for members who share it
+      tags: [households]
+      responses:
+        "200":
+          description: Household
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Household" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Rename (owner only)
+      tags: [households]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], additionalProperties: false, properties: { name: { type: string, maxLength: 60 } } }
+      responses:
+        "200":
+          description: Household
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Household" }
+        "403": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete the household for everyone (owner only; accounts are untouched)
+      tags: [households]
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Error" }
+  /households/me/membership:
+    patch:
+      summary: Change your own display name or food-safety sharing
+      tags: [households]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                display_name: { type: string, maxLength: 40 }
+                share_food_safety: { type: boolean }
+      responses:
+        "200":
+          description: Household
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Household" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Leave (an owner must hand over first unless they are the last member)
+      tags: [households]
+      responses:
+        "204": { description: Left }
+        "409": { $ref: "#/components/responses/Error" }
+  /households/me/invites:
+    get:
+      summary: Open invites, without codes (owner and adults)
+      tags: [households]
+      responses:
+        "200": { description: "{ items: HouseholdInvite[] }" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a one-time invite code (valid 7 days; only owners can invite adults)
+      tags: [households]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { role: { type: string, enum: [adult, member] } } }
+      responses:
+        "201":
+          description: Invite with its code (shown once)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HouseholdInvite" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /households/me/invites/{id}:
+    delete:
+      summary: Cancel an open invite
+      tags: [households]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "204": { description: Cancelled }
+        "404": { $ref: "#/components/responses/Error" }
+  /households/join:
+    post:
+      summary: Join with an invite code (10 attempts an hour); sharing starts off
+      tags: [households]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], additionalProperties: false, properties: { code: { type: string } } }
+      responses:
+        "200":
+          description: Household
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Household" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /households/me/members/{userID}:
+    patch:
+      summary: Change a member's role (owner only); role owner hands over ownership
+      tags: [households]
+      parameters: [{ name: userID, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [role], additionalProperties: false, properties: { role: { type: string, enum: [owner, adult, member] } } }
+      responses:
+        "200":
+          description: Household
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Household" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove a member (owner only)
+      tags: [households]
+      parameters: [{ name: userID, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "204": { description: Removed }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /households/me/events:
+    get:
+      summary: Membership history (latest 50; no health details)
+      tags: [households]
+      responses:
+        "200": { description: "{ items }" }
+  /households/me/foods/{id}/check:
+    get:
+      summary: Check one food against the caller and every member who shares food safety
+      tags: [households]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: Per-member results
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HouseholdFoodCheck" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -2320,6 +2485,64 @@ components:
                   plans_flagged: { type: array, items: { type: string, format: uuid } }
                   changed_sections: { type: array, items: { type: string } }
   schemas:
+    Household:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        your_role: { type: string, enum: [owner, adult, member] }
+        created_at: { type: string, format: date-time }
+        members:
+          type: array
+          items:
+            type: object
+            properties:
+              user_id: { type: string, format: uuid }
+              display_name: { type: string }
+              role: { type: string, enum: [owner, adult, member] }
+              is_you: { type: boolean }
+              share_food_safety: { type: boolean }
+              joined_at: { type: string, format: date-time }
+              food_safety:
+                description: Only for the caller and members who share it
+                type: [object, "null"]
+                properties:
+                  allergy_status: { type: string }
+                  dietary_restrictions: { type: array, items: { type: string } }
+                  allergies:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        allergen: { type: string }
+                        custom_name: { type: [string, "null"] }
+                        severity: { type: string, enum: [unknown, mild, moderate, severe] }
+    HouseholdInvite:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string, enum: [adult, member] }
+        expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        code: { type: string, description: Only in the create response }
+    HouseholdFoodCheck:
+      type: object
+      properties:
+        food_id: { type: string, format: uuid }
+        food_name: { type: string }
+        conflict: { type: boolean }
+        not_shared: { type: integer }
+        members:
+          type: array
+          items:
+            type: object
+            properties:
+              user_id: { type: string, format: uuid }
+              display_name: { type: string }
+              is_you: { type: boolean }
+              shared: { type: boolean }
+              status: { type: string, enum: [eligible, excluded, requires_review, insufficient_data, not_shared] }
+              reasons: { type: array, items: { type: object } }
     FoodSuggestions:
       type: object
       properties:

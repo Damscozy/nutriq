@@ -473,6 +473,23 @@ docs/recommendation-engine.md. Requires a verified email. Suggestions only ever 
 - `GET /recommendations/preferences` → `{ items: InferredPreference[] }`; `PATCH` `{ dimension, key, status:
   inferred|confirmed|rejected }` → `{ items }`; `DELETE ?include_feedback=true` → `204` (profile is untouched).
 
+### Households (Phase 11)
+docs/households.md. Requires a verified email. One household per user, up to 8 members. Profiles are never merged.
+Members see each other's display name and role only; `food_safety` (allergy status, allergies with severity,
+dietary restrictions) appears for a member only while they have `share_food_safety` on (and always for yourself).
+- `POST /households` `{ name }` → `201 Household`; `GET /households/me` → `Household` (404 when not in one);
+  `PATCH /households/me` `{ name }` and `DELETE /households/me` (owner).
+- `PATCH /households/me/membership` `{ display_name?, share_food_safety? }` (own only); `DELETE` leaves (an owner
+  with other members gets `409` until they hand over).
+- Invites (owner; adults can invite `member`s): `POST /households/me/invites` `{ role: adult|member }` → `201`
+  with `code` (shown once, stored hashed, one use, 7 days); `GET` lists open invites without codes;
+  `DELETE /households/me/invites/{id}`. `POST /households/join` `{ code }` (10 an hour) → `Household`.
+- Owner: `PATCH /households/me/members/{userID}` `{ role: owner|adult|member }` (`owner` hands over);
+  `DELETE /households/me/members/{userID}`. `GET /households/me/events` → membership history.
+- `GET /households/me/foods/{id}/check` → `{ food_id, food_name, conflict, not_shared, members[{ user_id,
+  display_name, is_you, shared, status: eligible|excluded|requires_review|insufficient_data|not_shared, reasons }] }`.
+  Uses the normal eligibility rules per member; members who do not share are never evaluated.
+
 ### Subscription
 Native in-app subscriptions through RevenueCat (ADR-008, docs/subscriptions.md). The backend is authoritative:
 state changes only from authenticated RevenueCat webhooks or the RevenueCat REST API, never from the client.
