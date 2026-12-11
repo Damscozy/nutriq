@@ -1,0 +1,8 @@
+{
+  "name": "@nutriq/api-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NutriQ REST API v1 contract: OpenAPI document, prose contract and TypeScript types",
+  "types": "src/index.ts",
+  "files": ["src", "openapi.yaml", "contract.md"]
+}

@@ -1,0 +1,202 @@
+/**
+ * Typed endpoint functions — one per contract route (packages/api-contracts/contract.md). Feature hooks call these.
+ * Paths are relative to EXPO_PUBLIC_API_URL (which includes /api/v1).
+ */
+import { API_LONG_TIMEOUT_MS } from '@/config/env';
+import type {
+  AssistantStatus,
+  AuthResponse,
+  AuthTokens,
+  ChatMessage,
+  Conversation,
+  Dashboard,
+  DataExport,
+  DeviceRegistration,
+  Food,
+  FoodCategory,
+  GeneratePlanRequest,
+  HydrationDay,
+  HydrationEntry,
+  HydrationHistoryPoint,
+  HydrationRecommendation,
+  Meal,
+  MealPlan,
+  MealPlanSummary,
+  MealSlotConfig,
+  NutritionTargets,
+  OnboardingCompleteResponse,
+  OnboardingState,
+  OnboardingSubmission,
+  Paginated,
+  PlanStatus,
+  PlanValidation,
+  Preferences,
+  PreferencesInput,
+  PreferencesUpdateResponse,
+  Profile,
+  ProfilePatch,
+  ProgressInsights,
+  ProgressSummary,
+  ReminderSettings,
+  ScheduleResponse,
+  ScheduleUpdateResponse,
+  Subscription,
+  Substitute,
+  User,
+  WeightEntry,
+} from '@/types/api';
+import { api } from './instance';
+
+type Opts = { signal?: AbortSignal };
+
+export const authApi = {
+  signup: (body: { email: string; password: string; first_name: string }) =>
+    api.post<AuthResponse>('/auth/signup', body, { auth: false }),
+  login: (body: { email: string; password: string }) => api.post<AuthResponse>('/auth/login', body, { auth: false }),
+  refresh: (refresh_token: string) => api.post<AuthTokens>('/auth/refresh', { refresh_token }, { auth: false }),
+  logout: (refresh_token: string) => api.post<void>('/auth/logout', { refresh_token }, { retries: 0 }),
+  verifyEmail: (code: string) => api.post<User>('/auth/verify-email', { code }),
+  resendVerification: () => api.post<void>('/auth/resend-verification'),
+  forgotPassword: (email: string) => api.post<void>('/auth/forgot-password', { email }, { auth: false }),
+  resetPassword: (body: { email: string; code: string; new_password: string }) =>
+    api.post<void>('/auth/reset-password', body, { auth: false }),
+};
+
+export const accountApi = {
+  me: (o?: Opts) => api.get<User>('/me', o),
+  deleteAccount: (password: string) => api.delete<void>('/me', { password }),
+  exportData: () => api.get<DataExport>('/me/export', { timeoutMs: API_LONG_TIMEOUT_MS }),
+};
+
+export const onboardingApi = {
+  get: <T = Record<string, unknown>>(o?: Opts) => api.get<OnboardingState<T>>('/onboarding', o),
+  save: <T = Record<string, unknown>>(current_step: number, data: T) =>
+    api.put<OnboardingState<T>>('/onboarding', { current_step, data }),
+  complete: (submission: OnboardingSubmission) => api.post<OnboardingCompleteResponse>('/onboarding/complete', submission),
+};
+
+export const profileApi = {
+  get: (o?: Opts) => api.get<Profile>('/profile', o),
+  /** Returns the profile plus plan ids flagged for revalidation (from `X-Plans-Flagged`). */
+  patch: async (patch: ProfilePatch): Promise<{ profile: Profile; plans_flagged: string[] }> => {
+    const res = await api.request<Profile>('PATCH', '/profile', { body: patch });
+    const header = res.headers.get('X-Plans-Flagged');
+    const plans_flagged = header ? header.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    return { profile: res.data, plans_flagged };
+  },
+  getPreferences: (o?: Opts) => api.get<Preferences>('/preferences', o),
+  putPreferences: (prefs: PreferencesInput) => api.put<PreferencesUpdateResponse>('/preferences', prefs),
+  targets: (o?: Opts) => api.get<NutritionTargets>('/nutrition/targets', o),
+};
+
+export interface FoodQuery {
+  q?: string;
+  category?: string;
+  diet?: string;
+  country?: string;
+  exclude_allergens?: string[];
+  ids?: string[];
+  limit?: number;
+  cursor?: string | null;
+}
+
+export const foodsApi = {
+  list: (query: FoodQuery, o?: Opts) =>
+    api.get<Paginated<Food>>('/foods', { ...o, query: { ...query, cursor: query.cursor ?? undefined } }),
+  categories: (o?: Opts) => api.get<FoodCategory[]>('/foods/categories', o),
+  get: (id: string, o?: Opts) => api.get<Food>(`/foods/${encodeURIComponent(id)}`, o),
+};
+
+export const mealPlansApi = {
+  list: (status?: PlanStatus, o?: Opts) => api.get<MealPlanSummary[]>('/meal-plans', { ...o, query: { status } }),
+  active: (o?: Opts) => api.get<MealPlan>('/meal-plans/active', o),
+  get: (id: string, o?: Opts) => api.get<MealPlan>(`/meal-plans/${id}`, o),
+  generate: (body: GeneratePlanRequest) =>
+    api.post<MealPlan>('/meal-plans/generate', body, { timeoutMs: API_LONG_TIMEOUT_MS }),
+  review: (planId: string, mealId: string, decision: 'accept' | 'reject') =>
+    api.post<Meal>(`/meal-plans/${planId}/meals/${mealId}/review`, { decision }),
+  replaceMeal: (planId: string, mealId: string, body: { reason?: string; use_ai?: boolean }) =>
+    api.post<Meal>(`/meal-plans/${planId}/meals/${mealId}/replace`, body, { timeoutMs: API_LONG_TIMEOUT_MS }),
+  validate: (planId: string) => api.post<PlanValidation>(`/meal-plans/${planId}/validate`),
+  activate: (planId: string) => api.post<MealPlan>(`/meal-plans/${planId}/activate`),
+  revalidate: (planId: string) => api.post<MealPlan>(`/meal-plans/${planId}/revalidate`),
+  remove: (planId: string) => api.delete<void>(`/meal-plans/${planId}`),
+};
+
+export interface MealActionBody {
+  client_id: string;
+  occurred_at: string;
+}
+
+export const mealsApi = {
+  range: (from: string, to: string, o?: Opts) => api.get<Meal[]>('/meals', { ...o, query: { from, to } }),
+  get: (id: string, o?: Opts) => api.get<Meal>(`/meals/${id}`, o),
+  patch: (id: string, body: { scheduled_time?: string; is_favourite?: boolean }) => api.patch<Meal>(`/meals/${id}`, body),
+  complete: (id: string, body: MealActionBody) => api.post<Meal>(`/meals/${id}/complete`, body),
+  skip: (id: string, body: MealActionBody) => api.post<Meal>(`/meals/${id}/skip`, body),
+  reset: (id: string, body: MealActionBody) => api.post<Meal>(`/meals/${id}/reset`, body),
+  substitutes: (id: string, itemId: string, limit = 8, o?: Opts) =>
+    api.get<Substitute[]>(`/meals/${id}/items/${itemId}/substitutes`, { ...o, query: { limit } }),
+  substitute: (id: string, itemId: string, food_id: string) =>
+    api.post<Meal>(`/meals/${id}/items/${itemId}/substitute`, { food_id }),
+  favourites: (o?: Opts) => api.get<Meal[]>('/meals/favourites', o),
+};
+
+export const scheduleApi = {
+  get: (o?: Opts) => api.get<ScheduleResponse>('/schedule', o),
+  put: (slots: MealSlotConfig[]) => api.put<ScheduleUpdateResponse>('/schedule', { slots }),
+};
+
+export const remindersApi = {
+  getSettings: (o?: Opts) => api.get<ReminderSettings>('/reminders/settings', o),
+  putSettings: (s: Omit<ReminderSettings, 'updated_at'> & { updated_at?: string }) =>
+    api.put<ReminderSettings>('/reminders/settings', s),
+  registerDevice: (body: DeviceRegistration) => api.post<void>('/devices', body),
+  unregisterDevice: (pushToken: string) => api.delete<void>(`/devices/${encodeURIComponent(pushToken)}`),
+};
+
+export const hydrationApi = {
+  day: (date: string, o?: Opts) => api.get<HydrationDay>('/hydration/day', { ...o, query: { date } }),
+  addEntry: (body: { client_id: string; amount_ml: number; logged_at: string }) =>
+    api.post<HydrationEntry>('/hydration/entries', body),
+  deleteEntry: (id: string) => api.delete<void>(`/hydration/entries/${id}`),
+  history: (from: string, to: string, o?: Opts) =>
+    api.get<HydrationHistoryPoint[]>('/hydration/history', { ...o, query: { from, to } }),
+  recommendation: (o?: Opts) => api.get<HydrationRecommendation>('/hydration/recommendation', o),
+  setTarget: (target_ml: number) => api.put<{ target_ml: number }>('/hydration/target', { target_ml }),
+};
+
+export const progressApi = {
+  addWeight: (body: { client_id: string; weight_kg: number; recorded_at: string; note?: string }) =>
+    api.post<WeightEntry>('/progress/weights', body),
+  weights: (from: string, to: string, o?: Opts) =>
+    api.get<WeightEntry[]>('/progress/weights', { ...o, query: { from, to } }),
+  deleteWeight: (id: string) => api.delete<void>(`/progress/weights/${id}`),
+  summary: (period: 'week' | 'month', end: string, o?: Opts) =>
+    api.get<ProgressSummary>('/progress/summary', { ...o, query: { period, end } }),
+  insights: (period: 'week' | 'month') =>
+    api.post<ProgressInsights>('/progress/insights', { period }, { timeoutMs: API_LONG_TIMEOUT_MS }),
+};
+
+export const dashboardApi = {
+  get: (date: string, o?: Opts) => api.get<Dashboard>('/dashboard', { ...o, query: { date } }),
+};
+
+export const assistantApi = {
+  status: (o?: Opts) => api.get<AssistantStatus>('/assistant/status', o),
+  suggestions: (o?: Opts) => api.get<string[]>('/assistant/suggestions', o),
+  conversations: (o?: Opts) => api.get<Conversation[]>('/assistant/conversations', o),
+  createConversation: (title?: string) => api.post<Conversation>('/assistant/conversations', title ? { title } : {}),
+  deleteConversation: (id: string) => api.delete<void>(`/assistant/conversations/${id}`),
+  /** Non-streaming send; also the fallback when streaming is unavailable (same client_id = idempotent). */
+  send: (id: string, body: { client_id: string; content: string }) =>
+    api.post<{ user_message: ChatMessage; assistant_message: ChatMessage }>(`/assistant/conversations/${id}/messages`, body, {
+      timeoutMs: API_LONG_TIMEOUT_MS,
+    }),
+  messages: (id: string, params: { before?: string; limit?: number } = {}, o?: Opts) =>
+    api.get<ChatMessage[]>(`/assistant/conversations/${id}/messages`, { ...o, query: { limit: 50, ...params } }),
+};
+
+export const subscriptionApi = {
+  get: (o?: Opts) => api.get<Subscription>('/subscription', o),
+};

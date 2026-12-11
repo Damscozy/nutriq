@@ -3,9 +3,9 @@ node_modules/
 .env.local
 *.log
 .DS_Store
-backend/bin/
-mobile/.expo/
-mobile/dist/
-mobile/ios/
-mobile/android/
+services/api/bin/
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/ios/
+apps/mobile/android/
 coverage/

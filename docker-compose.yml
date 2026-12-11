@@ -1,12 +1,12 @@
 # Local development stack: Postgres, Redis, API and worker.
-# Usage: cp .env.example .env && cp backend/.env.example backend/.env, set the passwords, then docker compose up --build
+# Usage: cp .env.example .env && cp services/api/.env.example services/api/.env, set the passwords, then docker compose up --build
 # Database credentials come from the git-ignored root .env file; none are hard-coded here.
 name: nutriq
 services:
   postgres:
     image: postgres:16-alpine
     env_file: .env   # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]   # host access for local tools only
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -16,7 +16,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -24,8 +24,8 @@ services:
       retries: 10
 
   api:
-    build: ./backend
-    env_file: backend/.env
+    build: ./services/api
+    env_file: services/api/.env
     environment:
       DATABASE_URL: ${COMPOSE_DATABASE_URL:?set COMPOSE_DATABASE_URL in .env}
       REDIS_URL: redis://redis:6379/0
@@ -33,17 +33,24 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+    healthcheck:
+      # The image has no shell or curl; the api binary probes its own /ready endpoint.
+      test: ["CMD", "/usr/local/bin/api", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   worker:
-    build: ./backend
+    build: ./services/api
     entrypoint: ["/usr/local/bin/worker"]
-    env_file: backend/.env
+    env_file: services/api/.env
     environment:
       DATABASE_URL: ${COMPOSE_DATABASE_URL:?set COMPOSE_DATABASE_URL in .env}
       REDIS_URL: redis://redis:6379/0
     depends_on:
-      api: { condition: service_started }
+      api: { condition: service_healthy }
     restart: unless-stopped
 
 volumes:

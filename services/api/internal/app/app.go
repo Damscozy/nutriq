@@ -1,0 +1,158 @@
+// Package app wires domain modules into the HTTP router. cmd/api and the integration tests both use it.
+package app
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+
+	apidocs "github.com/nutriq/backend/docs/api"
+	"github.com/nutriq/backend/internal/assistant"
+	"github.com/nutriq/backend/internal/auth"
+	"github.com/nutriq/backend/internal/config"
+	"github.com/nutriq/backend/internal/database"
+	"github.com/nutriq/backend/internal/database/db"
+	"github.com/nutriq/backend/internal/foods"
+	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/integrations/openai"
+	"github.com/nutriq/backend/internal/mealplans"
+	"github.com/nutriq/backend/internal/middleware"
+	"github.com/nutriq/backend/internal/notifications/mailer"
+	"github.com/nutriq/backend/internal/onboarding"
+	"github.com/nutriq/backend/internal/platform/ratelimit"
+	"github.com/nutriq/backend/internal/preferences"
+	"github.com/nutriq/backend/internal/profiles"
+	"github.com/nutriq/backend/internal/subscriptions"
+	"github.com/nutriq/backend/internal/tracking"
+	"github.com/nutriq/backend/internal/users"
+)
+
+type Deps struct {
+	Config  config.Config
+	Pool    *pgxpool.Pool
+	Redis   *redis.Client // optional; readiness reports it when set
+	Limiter ratelimit.Limiter
+	Mailer  mailer.Mailer
+	// LLM overrides the AI provider (tests use a scripted fake). When nil, a real OpenAI client is created only
+	// if OPENAI_API_KEY is configured; otherwise AI endpoints return 503 AI_NOT_CONFIGURED.
+	LLM openai.LLM
+}
+
+type App struct {
+	Router http.Handler
+	Auth   *auth.Service
+}
+
+func New(d Deps) *App {
+	q := db.New(d.Pool)
+	tx := database.PoolTx{Pool: d.Pool}
+	cfg := d.Config
+	issuer := auth.TokenIssuer{Secret: cfg.JWTSecret, TTL: cfg.AccessTokenTTL}
+	authSvc := auth.NewService(q, tx, issuer, d.Mailer, cfg.RefreshTokenTTL, cfg.BcryptCost)
+	profileSvc := profiles.Service{Q: q, Tx: tx}
+	prefSvc := preferences.Service{Q: q, Tx: tx}
+	foodSvc := foods.Service{Q: q}
+
+	llm := d.LLM
+	if llm == nil && cfg.AIConfigured() {
+		llm = openai.New(cfg.OpenAIAPIKey, cfg.OpenAIModel, cfg.OpenAIBaseURL)
+	}
+	planSvc := mealplans.Service{Q: q, Tx: tx}
+	chat := assistant.Chat{Q: q}
+	if llm != nil {
+		aiDeps := assistant.Deps{Q: q, Profiles: profileSvc, Prefs: prefSvc, Plans: planSvc}
+		planSvc.AI = &assistant.Planner{LLM: llm, Plans: planSvc, Deps: aiDeps}
+		aiDeps.Plans = planSvc
+		chat.Orchestrator = assistant.NewOrchestrator(llm, aiDeps)
+	}
+
+	r := chi.NewRouter()
+	r.Use(middleware.RequestID, middleware.Recoverer, middleware.SecurityHeaders, middleware.CORS(cfg.CORSAllowedOrigins), middleware.AccessLog)
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, httpx.ErrNotFound) })
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		httpx.Fail(w, r, httpx.NewError(http.StatusMethodNotAllowed, httpx.CodeValidation, "Method not allowed."))
+	})
+
+	// Liveness never touches dependencies; readiness checks Postgres and Redis. /healthz and /readyz are aliases.
+	for _, p := range []string{"/health", "/healthz"} {
+		r.Get(p, func(w http.ResponseWriter, _ *http.Request) {
+			httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		})
+	}
+	r.Get("/ready", readiness(d))
+	r.Get("/readyz", readiness(d))
+	apidocs.Mount(r)
+
+	r.Route("/api/v1", func(r chi.Router) {
+		r.Get("/", func(w http.ResponseWriter, _ *http.Request) {
+			httpx.JSON(w, http.StatusOK, map[string]string{"name": "NutriQ API", "version": "v1", "docs": "/api/docs"})
+		})
+		authH := auth.Handler{S: authSvc}
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.RateLimitByIP(d.Limiter, "auth", 10, time.Minute, cfg.TrustProxyHeaders))
+			authH.PublicRoutes(r)
+		})
+		r.Group(func(r chi.Router) {
+			// Token refresh runs routinely in the background, so it gets its own, larger bucket.
+			r.Use(middleware.RateLimitByIP(d.Limiter, "refresh", 30, time.Minute, cfg.TrustProxyHeaders))
+			authH.RefreshRoutes(r)
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.Authenticate(issuer))
+			r.Use(middleware.RateLimitByUser(d.Limiter, "default", 120, time.Minute))
+
+			// Allowed before email verification (contract: /me, /auth/*, /onboarding*, /profile, /preferences, /foods*).
+			authH.AuthedRoutes(r)
+			users.Handler{S: users.Service{Q: q, Auth: authSvc, Profiles: profileSvc, Preferences: prefSvc}}.Routes(r)
+			onboarding.Handler{S: onboarding.Service{Q: q, Tx: tx}}.Routes(r)
+			profiles.Handler{S: profileSvc}.Routes(r)
+			preferences.Handler{S: prefSvc}.Routes(r)
+			foods.Handler{S: foodSvc}.Routes(r)
+
+			// Everything else requires a verified email.
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireVerified(authSvc))
+				subscriptions.Handler{Q: q}.Routes(r)
+				assistant.StatusHandler{Configured: llm != nil, Model: cfg.OpenAIModel}.Routes(r)
+				mealplans.Handler{S: planSvc, Profiles: profileSvc}.Routes(r)
+				trackingH := tracking.Handler{S: tracking.Service{Q: q, Profiles: profileSvc, Plans: planSvc}}
+				if llm != nil {
+					trackingH.Insights = assistant.InsightWriter{LLM: llm}
+				}
+				trackingH.Routes(r)
+				r.Group(func(r chi.Router) {
+					// AI calls are costly: a tighter per-user budget on top of the default limit.
+					r.Use(middleware.RateLimitByUser(d.Limiter, "assistant", 20, time.Minute))
+					assistant.Handler{Chat: chat, Q: q}.Routes(r)
+				})
+			})
+		})
+	})
+	return &App{Router: r, Auth: authSvc}
+}
+
+func readiness(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		status := map[string]string{"postgres": "ok", "redis": "ok"}
+		ok := true
+		if err := d.Pool.Ping(ctx); err != nil {
+			status["postgres"], ok = "unavailable", false
+		}
+		if d.Redis == nil {
+			status["redis"] = "not_configured"
+		} else if err := d.Redis.Ping(ctx).Err(); err != nil {
+			status["redis"], ok = "unavailable", false
+		}
+		code := http.StatusOK
+		if !ok {
+			code = http.StatusServiceUnavailable
+		}
+		httpx.JSON(w, code, status)
+	}
+}
