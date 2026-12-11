@@ -702,6 +702,197 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
+  /hydration/day:
+    get:
+      tags: [hydration]
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: "Defaults to today in the user's timezone" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/HydrationDay" } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /hydration/entries:
+    post:
+      tags: [hydration]
+      summary: Log water (idempotent by client_id)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [client_id, amount_ml, logged_at], properties: { client_id: { type: string, format: uuid }, amount_ml: { type: integer, minimum: 10, maximum: 3000 }, logged_at: { type: string, format: date-time } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/HydrationEntry" } } }
+        "200":
+          description: Replay of an already stored client_id
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/HydrationEntry" } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /hydration/entries/{id}:
+    delete:
+      tags: [hydration]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
+  /hydration/history:
+    get:
+      tags: [hydration]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: One point per day (max 93 days, default last 7)
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { type: object, properties: { date: { type: string, format: date }, total_ml: { type: integer }, target_ml: { type: integer } } } } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /hydration/recommendation:
+    get:
+      tags: [hydration]
+      responses:
+        "200":
+          description: Weight and activity based guideline
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { recommended_ml: { type: integer }, rationale: { type: array, items: { type: string } }, disclaimer: { type: string } } } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /hydration/target:
+    put:
+      tags: [hydration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [target_ml], properties: { target_ml: { type: integer, minimum: 500, maximum: 6000 } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { target_ml: { type: integer } } } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /progress/weights:
+    get:
+      tags: [progress]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/WeightEntry" } } } }
+    post:
+      tags: [progress]
+      summary: Log weight (idempotent by client_id; the newest entry updates the profile weight)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [client_id, weight_kg, recorded_at], properties: { client_id: { type: string, format: uuid }, weight_kg: { type: number, minimum: 20, maximum: 400 }, recorded_at: { type: string, format: date-time }, note: { type: string, maxLength: 200, nullable: true } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/WeightEntry" } } }
+        "200":
+          description: Replay
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/WeightEntry" } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /progress/weights/{id}:
+    delete:
+      tags: [progress]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
+  /progress/summary:
+    get:
+      tags: [progress]
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: [week, month], default: week } }
+        - { name: end, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/ProgressSummary" } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /progress/insights:
+    post:
+      tags: [progress]
+      summary: AI observations about the summary (non-causal). 503 AI_NOT_CONFIGURED without a model.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { period: { type: string, enum: [week, month] } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { summary: { type: string }, observations: { type: array, items: { type: string } }, disclaimer: { type: string }, generated_at: { type: string, format: date-time } } } } }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /reminders/settings:
+    get:
+      tags: [reminders]
+      responses:
+        "200":
+          description: Stored settings or defaults (updated_at null)
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/ReminderSettings" } } }
+    put:
+      tags: [reminders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReminderSettings" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/ReminderSettings" } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /devices:
+    post:
+      tags: [reminders]
+      summary: Register or refresh a push token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [push_token, platform, timezone], properties: { push_token: { type: string }, platform: { type: string, enum: [ios, android] }, timezone: { type: string } } }
+      responses:
+        "204": { description: Registered }
+        "422": { $ref: "#/components/responses/Error" }
+  /devices/{token}:
+    delete:
+      tags: [reminders]
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Removed }
   /subscription:
     get:
       tags: [subscription]
@@ -965,6 +1156,64 @@ components:
             days: { type: array, items: { type: object, properties: { date: { type: string, format: date }, completed: { type: integer }, planned: { type: integer } } } }
         active_plan: { allOf: [{ $ref: "#/components/schemas/MealPlanSummary" }], nullable: true }
         flagged_plan: { allOf: [{ $ref: "#/components/schemas/MealPlanSummary" }], nullable: true, description: "Active plan suspended because restrictions changed" }
+    HydrationEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        client_id: { type: string, format: uuid }
+        amount_ml: { type: integer }
+        logged_at: { type: string, format: date-time }
+    HydrationDay:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        target_ml: { type: integer }
+        total_ml: { type: integer }
+        entries: { type: array, items: { $ref: "#/components/schemas/HydrationEntry" } }
+    WeightEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        weight_kg: { type: number }
+        recorded_at: { type: string, format: date-time }
+        note: { type: string, nullable: true }
+    ProgressSummary:
+      type: object
+      properties:
+        period: { type: string, enum: [week, month] }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        weight: { type: object, properties: { start_kg: { type: number, nullable: true }, current_kg: { type: number, nullable: true }, target_kg: { type: number, nullable: true }, change_kg: { type: number, nullable: true } } }
+        adherence: { type: object, properties: { planned: { type: integer }, completed: { type: integer }, skipped: { type: integer }, rate: { type: number } } }
+        hydration: { type: object, properties: { average_ml: { type: integer }, days_target_met: { type: integer } } }
+        averages: { $ref: "#/components/schemas/Macros" }
+        days:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              meals_planned: { type: integer }
+              meals_completed: { type: integer }
+              meals_skipped: { type: integer }
+              consumed: { $ref: "#/components/schemas/Macros" }
+              water_ml: { type: integer }
+              water_target_ml: { type: integer }
+    ReminderSettings:
+      type: object
+      properties:
+        meal_reminders_enabled: { type: boolean }
+        slot_enabled: { type: object, additionalProperties: { type: boolean } }
+        lead_minutes: { type: integer, minimum: 0, maximum: 60 }
+        missed_meal_enabled: { type: boolean }
+        missed_meal_delay_minutes: { type: integer, minimum: 15, maximum: 180 }
+        snooze_minutes: { type: integer, minimum: 5, maximum: 60 }
+        quiet_hours: { type: object, properties: { enabled: { type: boolean }, start: { type: string }, end: { type: string } } }
+        hydration_reminders_enabled: { type: boolean }
+        hydration_interval_minutes: { type: integer, minimum: 30, maximum: 240 }
+        hydration_window: { type: object, properties: { start: { type: string }, end: { type: string } } }
+        voice: { type: object, properties: { enabled: { type: boolean }, rate: { type: number }, pitch: { type: number }, language: { type: string } } }
+        updated_at: { type: string, format: date-time, nullable: true }
     Conversation:
       type: object
       properties:

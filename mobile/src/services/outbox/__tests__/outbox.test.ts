@@ -1,13 +1,15 @@
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 
 import { ApiError } from '@/services/api/errors';
-import { mealsApi } from '@/services/api/endpoints';
+import { hydrationApi, mealsApi, progressApi } from '@/services/api/endpoints';
 import type { Meal } from '@/types/api';
 
-import { flushOutbox, mapMeals, queueMealAction, useOutboxStore } from '../outbox';
+import { flushOutbox, mapMeals, pendingWaterMl, pendingWeights, queueMealAction, queueWater, queueWeight, useOutboxStore } from '../outbox';
 
 jest.mock('@/services/api/endpoints', () => ({
   mealsApi: { complete: jest.fn(), skip: jest.fn(), reset: jest.fn() },
+  hydrationApi: { addEntry: jest.fn() },
+  progressApi: { addWeight: jest.fn() },
 }));
 
 const base: Meal = {
@@ -76,4 +78,31 @@ describe('outbox', () => {
     expect(useOutboxStore.getState().rejected).toHaveLength(1);
     expect(api.skip).toHaveBeenCalledTimes(1);
   });
+
+  it('queues water and weight logs offline and sends them in order', async () => {
+    onlineManager.setOnline(false);
+    const qc = client();
+    const invalidate = jest.spyOn(qc, 'invalidateQueries');
+    const noon = new Date(2026, 11, 14, 12, 0);
+    queueWater(qc, 250, noon);
+    queueWater(qc, 500, noon);
+    queueWeight(qc, 70.4, noon, '  morning ');
+    const items = useOutboxStore.getState().items;
+    expect(pendingWaterMl(items, '2026-12-14')).toBe(750);
+    expect(pendingWaterMl(items, '2026-12-15')).toBe(0);
+    expect(pendingWeights(items)).toEqual([expect.objectContaining({ weight_kg: 70.4, note: 'morning' })]);
+
+    onlineManager.setOnline(true);
+    const order: string[] = [];
+    (hydrationApi.addEntry as jest.Mock).mockImplementation(async (b: { amount_ml: number }) => order.push(`water ${b.amount_ml}`));
+    (progressApi.addWeight as jest.Mock).mockImplementation(async (b: { weight_kg: number }) => order.push(`weight ${b.weight_kg}`));
+    await flushOutbox(qc);
+    expect(order).toEqual(['water 250', 'water 500', 'weight 70.4']);
+    expect(hydrationApi.addEntry).toHaveBeenCalledWith({ client_id: expect.any(String), amount_ml: 250, logged_at: noon.toISOString() });
+    expect(useOutboxStore.getState().items).toHaveLength(0);
+    const keys = invalidate.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey));
+    expect(keys).toEqual(expect.arrayContaining(['["hydration"]', '["progress"]', '["profile"]', '["dashboard"]']));
+    expect(keys).not.toContain('["meals"]');
+  });
 });
+

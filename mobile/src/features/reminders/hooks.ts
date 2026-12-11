@@ -1,0 +1,55 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+
+import { addDaysISO } from '@/features/plans/model';
+import { mealsApi, remindersApi } from '@/services/api/endpoints';
+import { clearReminders, configureNotifications, registerPushDevice, startReminderListeners, syncReminders } from '@/services/notifications/reminders';
+import { queryKeys } from '@/services/query/client';
+import { onSignOut } from '@/stores/session-store';
+import type { ReminderSettings } from '@/types/api';
+import { todayISO } from '@/utils/format';
+
+export function useReminderSettings() {
+  return useQuery({ queryKey: queryKeys.reminders, queryFn: ({ signal }) => remindersApi.getSettings({ signal }) });
+}
+
+export function useSaveReminderSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (s: ReminderSettings) => remindersApi.putSettings(s),
+    onSuccess: (s) => qc.setQueryData(queryKeys.reminders, s),
+  });
+}
+
+/** Upcoming meals used for reminders: today and the next two days. */
+export function useUpcomingMeals() {
+  const from = todayISO();
+  const to = addDaysISO(from, 2);
+  return useQuery({ queryKey: queryKeys.meals(from, to), queryFn: ({ signal }) => mealsApi.range(from, to, { signal }) });
+}
+
+/**
+ * Keeps local reminders in step with the active plan and the settings, wires notification taps and actions, and
+ * clears everything on sign-out so the next person on this device never gets someone else's reminders.
+ */
+export function useReminderSync(): void {
+  const qc = useQueryClient();
+  const settings = useReminderSettings();
+  const meals = useUpcomingMeals();
+
+  useEffect(() => {
+    void configureNotifications();
+    const stop = startReminderListeners(qc);
+    const unsub = onSignOut(() => void clearReminders());
+    void registerPushDevice().catch(() => undefined);
+    return () => {
+      stop();
+      unsub();
+    };
+  }, [qc]);
+
+  useEffect(() => {
+    if (!settings.data || !meals.data) return;
+    void syncReminders(meals.data, settings.data).catch(() => undefined);
+  }, [settings.data, meals.data]);
+}

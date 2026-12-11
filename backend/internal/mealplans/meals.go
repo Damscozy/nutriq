@@ -33,6 +33,11 @@ func (s Service) mealsDTO(ctx context.Context, q *db.Queries, userID uuid.UUID, 
 	return out, nil
 }
 
+// MealsByRows converts stored meals (already scoped to the user) into the contract shape.
+func (s Service) MealsByRows(ctx context.Context, userID uuid.UUID, rows []db.Meal) ([]Meal, error) {
+	return s.mealsDTO(ctx, s.Q, userID, rows)
+}
+
 // MealsInRange returns meals of the active plan between two dates (inclusive).
 func (s Service) MealsInRange(ctx context.Context, userID uuid.UUID, from, to time.Time) ([]Meal, error) {
 	if to.Before(from) || to.Sub(from) > (maxRangeDays-1)*24*time.Hour {
