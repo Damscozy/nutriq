@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.local
+*.log
+.DS_Store
+backend/bin/
+mobile/.expo/
+mobile/dist/
+mobile/ios/
+mobile/android/
+coverage/
