@@ -70,4 +70,7 @@ export const queryKeys = {
   substitutes: (mealId: string, itemId: string) => ['meals', 'substitutes', mealId, itemId] as const,
   favourites: ['meals', 'favourites'] as const,
   schedule: ['schedule'] as const,
+  conversations: ['assistant', 'conversations'] as const,
+  chatMessages: (id: string) => ['assistant', 'messages', id] as const,
+  suggestions: ['assistant', 'suggestions'] as const,
 };

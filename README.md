@@ -10,7 +10,7 @@ REST contract: [`docs/api/contract.md`](docs/api/contract.md) (OpenAPI served at
 |---|---|---|
 | 1. Foundations | Schema + migrations, auth, onboarding, profile, preferences, food catalogue, design system, navigation | ✅ |
 | 2. Meal planning | Rule-based planning engine, nutrition validator, plan review/activation, meals (complete/skip with offline outbox), substitutions, schedule, dashboard; Home, My Plan, plan review and meal detail screens | ✅ |
-| 3. AI assistant | OpenAI tool-calling orchestrator, SSE chat, plan proposals | ⏳ |
+| 3. AI assistant | OpenAI tool-calling orchestrator (10 tools), SSE chat with retry, AI planner producing validated draft plans; chat screens | ✅ (needs `OPENAI_API_KEY` to run) |
 | 4. Daily life | Reminders + voice, hydration, progress, data export/delete UI | ⏳ |
 
 ## What needs credentials

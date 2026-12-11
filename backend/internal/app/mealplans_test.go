@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func list(v any) []any { l, _ := v.([]any); return l }
+func list(v any) []any         { l, _ := v.([]any); return l }
 func obj(v any) map[string]any { m, _ := v.(map[string]any); return m }
 
 func lagosToday() time.Time {

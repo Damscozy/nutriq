@@ -23,6 +23,8 @@ import (
 // with use_ai=true fail with 503 AI_NOT_CONFIGURED (never a silent fallback).
 type AIPlanner interface {
 	GeneratePlan(ctx context.Context, userID uuid.UUID, req GenerateRequest) (Plan, error)
+	// ProposeMeal returns a single checked meal for a slot, avoiding the listed foods.
+	ProposeMeal(ctx context.Context, userID uuid.UUID, st SlotTarget, avoid []string, reason string) (PlannedMeal, error)
 }
 
 type Service struct {
@@ -190,23 +192,7 @@ func (s Service) Generate(ctx context.Context, userID uuid.UUID, req GenerateReq
 	if err != nil {
 		return Plan{}, err
 	}
-	targetsJSON, _ := json.Marshal(uc.Targets)
-	var planID uuid.UUID
-	err = s.Tx.InTx(ctx, func(q *db.Queries) error {
-		plan, err := q.CreateMealPlan(ctx, db.CreateMealPlanParams{UserID: userID, Title: planTitle(req.Period, dates[0], dates[len(dates)-1]),
-			Period: req.Period, StartDate: dates[0], EndDate: dates[len(dates)-1], Source: "engine", Targets: targetsJSON})
-		if err != nil {
-			return err
-		}
-		planID = plan.ID
-		for _, m := range meals {
-			if err := insertMeal(ctx, q, userID, plan.ID, m, "pending"); err != nil {
-				return err
-			}
-		}
-		_, err = s.refreshValidation(ctx, q, userID, plan, uc)
-		return err
-	})
+	planID, err := s.persistPlan(ctx, userID, req.Period, dates, meals, "engine", uc)
 	if err != nil {
 		return Plan{}, err
 	}
@@ -220,12 +206,19 @@ func insertMeal(ctx context.Context, q *db.Queries, userID, planID uuid.UUID, m 
 		label = &l
 	}
 	row, err := q.CreateMeal(ctx, db.CreateMealParams{PlanID: planID, UserID: userID, Date: m.Date, Slot: m.Slot.Slot,
-		CustomLabel: label, ScheduledTime: m.Slot.Time, Name: m.Name, Description: m.Description, Instructions: []string{},
-		ReviewStatus: review, RecommendationReason: &m.Reason})
+		CustomLabel: label, ScheduledTime: m.Slot.Time, Name: m.Name, Description: m.Description, Instructions: nonNil(m.Instructions),
+		PrepMinutes: m.PrepMinutes, ReviewStatus: review, RecommendationReason: &m.Reason})
 	if err != nil {
 		return err
 	}
 	return insertItems(ctx, q, row.ID, m.Items)
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
 }
 
 func insertItems(ctx context.Context, q *db.Queries, mealID uuid.UUID, items []PlannedItem) error {
@@ -490,17 +483,62 @@ func (s Service) Replace(ctx context.Context, userID, planID, mealID uuid.UUID, 
 	if req.Reason != nil && len(*req.Reason) > 300 {
 		return Meal{}, httpx.Validation(map[string]string{"reason": "must be at most 300 characters"})
 	}
+	uc, err := s.loadUser(ctx, s.Q, userID, true)
+	if err != nil {
+		return Meal{}, err
+	}
+	// The AI proposal is fetched before the transaction (it can take seconds); it is re-checked inside it.
+	var aiMeal *PlannedMeal
 	if req.UseAI != nil && *req.UseAI {
 		if s.AI == nil {
 			return Meal{}, ErrAINotConfigured
 		}
+		st, current, err := s.SlotTargetForMeal(ctx, userID, planID, mealID)
+		if err != nil {
+			return Meal{}, err
+		}
+		reason := ""
+		if req.Reason != nil {
+			reason = httpx.CleanText(*req.Reason, 300)
+		}
+		pm, err := s.AI.ProposeMeal(ctx, userID, st, []string{current.Name}, reason)
+		if err != nil {
+			return Meal{}, err
+		}
+		aiMeal = &pm
+	}
+	return s.replaceCore(ctx, userID, planID, mealID, req.Reason, aiMeal, uc)
+}
+
+// ReplaceWithProposal replaces a meal in a draft plan with an AI-proposed meal (assistant replace_meal tool).
+// Active plans are never changed by the AI; the user replaces meals there from the app.
+func (s Service) ReplaceWithProposal(ctx context.Context, userID, planID, mealID uuid.UUID, pm ProposalMeal) (Meal, error) {
+	plan, err := s.Q.GetMealPlan(ctx, db.GetMealPlanParams{ID: planID, UserID: userID})
+	if err != nil {
+		return Meal{}, notFound(err)
+	}
+	if plan.Status != "draft" {
+		return Meal{}, httpx.NewError(http.StatusConflict, httpx.CodeConflict, "Only meals in draft plans can be changed by the assistant.")
+	}
+	st, _, err := s.SlotTargetForMeal(ctx, userID, planID, mealID)
+	if err != nil {
+		return Meal{}, err
+	}
+	planned, err := s.CheckProposedMeal(ctx, userID, st, pm)
+	if err != nil {
+		return Meal{}, err
 	}
 	uc, err := s.loadUser(ctx, s.Q, userID, true)
 	if err != nil {
 		return Meal{}, err
 	}
+	return s.replaceCore(ctx, userID, planID, mealID, nil, &planned, uc)
+}
+
+func (s Service) replaceCore(ctx context.Context, userID, planID, mealID uuid.UUID, userReason *string, aiMeal *PlannedMeal, uc userContext) (Meal, error) {
+	req := ReplaceRequest{Reason: userReason}
 	var row db.Meal
-	err = s.Tx.InTx(ctx, func(q *db.Queries) error {
+	err := s.Tx.InTx(ctx, func(q *db.Queries) error {
 		plan, err := q.GetMealPlanForUpdate(ctx, db.GetMealPlanForUpdateParams{ID: planID, UserID: userID})
 		if err != nil {
 			return notFound(err)
@@ -528,8 +566,16 @@ func (s Service) Replace(ctx context.Context, userID, planID, mealID uuid.UUID, 
 		eng := s.engine(uc, uint64(time.Now().UnixNano()))
 		eng.Targets = targets
 		var planned PlannedMeal
+		if aiMeal != nil {
+			planned = *aiMeal
+			for _, it := range planned.Items {
+				if msg := uc.R.Violation(it.Food); msg != "" {
+					return ErrAIOutputInvalid
+				}
+			}
+		}
 		// Prefer a meal that shares no food with the current one; retry a few times before accepting overlap.
-		for attempt := 0; attempt < 6; attempt++ {
+		for attempt := 0; aiMeal == nil && attempt < 6; attempt++ {
 			planned, err = eng.Meal(st, avoid)
 			if err != nil {
 				break
@@ -555,7 +601,8 @@ func (s Service) Replace(ctx context.Context, userID, planID, mealID uuid.UUID, 
 			}
 		}
 		row, err = q.ReplaceMealContent(ctx, db.ReplaceMealContentParams{ID: m.ID, UserID: userID, Name: planned.Name,
-			Description: planned.Description, Instructions: []string{}, ReviewStatus: review, RecommendationReason: &reason})
+			Description: planned.Description, Instructions: nonNil(planned.Instructions), PrepMinutes: planned.PrepMinutes,
+			ReviewStatus: review, RecommendationReason: &reason})
 		if err != nil {
 			return err
 		}

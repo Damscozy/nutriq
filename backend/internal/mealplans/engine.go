@@ -47,6 +47,9 @@ type PlannedMeal struct {
 	Description string
 	Reason      string
 	Items       []PlannedItem
+	// Optional, set for AI meals only (the engine does not invent recipes).
+	Instructions []string
+	PrepMinutes  *int32
 }
 
 func (m PlannedMeal) Totals() nutrition.Macros {

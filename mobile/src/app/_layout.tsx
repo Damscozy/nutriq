@@ -53,6 +53,7 @@ function RootNavigator() {
           <Stack.Screen name="plan/generate" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plan/[id]" />
           <Stack.Screen name="meal/[id]" />
+          <Stack.Screen name="assistant/[id]" />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>
