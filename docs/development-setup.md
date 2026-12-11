@@ -16,32 +16,23 @@
 make setup
 ```
 
-This creates the three git-ignored env files from their templates and installs Go modules and npm packages. Then edit them:
-
-| File | Set |
-|---|---|
-| `.env` (root, used by Docker Compose) | `POSTGRES_PASSWORD`, and the same password inside `COMPOSE_DATABASE_URL` |
-| `services/api/.env` | `DATABASE_URL` (same password, host `localhost`), and `JWT_SECRET` from `openssl rand -base64 48` |
-| `apps/mobile/.env.local` | `EXPO_PUBLIC_API_URL` (see the comments in the file for simulator, emulator and device addresses) |
+This creates the three git-ignored env files from their templates (with a random `JWT_SECRET`) and installs Go modules and npm packages. The defaults work as they are: the local database user and password are `nutriq`/`nutriq`, for local development only. If you change `POSTGRES_PASSWORD` in the root `.env`, use the same password in `DATABASE_URL` in `services/api/.env`. Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` for your simulator, emulator or device.
 
 Everything else has a working development default. Never put real credentials in the `*.example` files.
 
 ## 2. Run the backend
 
-**Option A: everything in Docker.**
-
 ```bash
-make up        # builds the image; starts postgres, redis, api (:8080) and worker; waits until healthy
-make logs      # follow api + worker logs (the DEV MAILER prints verification codes here)
-make down
+make run       # postgres + redis in Docker, then the API (:8080) and worker on the host; Ctrl-C stops both
 ```
 
-**Option B: infrastructure in Docker, API on the host** (faster edit-run loop):
+`make run` frees port 8080 first (it stops a Docker API container or an old host process). The API migrates on start (`AUTO_MIGRATE=true`) and seeds the dev food catalogue. Verification codes and reset links print in the same terminal.
+
+Other ways to run it:
 
 ```bash
-make infra-up  # postgres + redis only, bound to 127.0.0.1
-make api       # migrates on start (AUTO_MIGRATE=true) and seeds the dev food catalogue
-make worker    # optional, in another terminal
+make api       # only the API on the host
+make up        # everything in Docker; make logs to follow, make down to stop
 ```
 
 Check it:

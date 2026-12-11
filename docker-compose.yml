@@ -1,11 +1,17 @@
-# Local development stack: Postgres, Redis, API and worker.
-# Usage: cp .env.example .env && cp services/api/.env.example services/api/.env, set the passwords, then docker compose up --build
-# Database credentials come from the git-ignored root .env file; none are hard-coded here.
+# Local development stack.
+#
+#   make run                      # Postgres + Redis here, API and worker on the host (recommended)
+#   docker compose up -d --build  # everything in Docker
+#
+# The database defaults (nutriq/nutriq) are for local development only. Override them in the git-ignored root .env.
 name: nutriq
 services:
   postgres:
     image: postgres:16-alpine
-    env_file: .env   # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nutriq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nutriq}
+      POSTGRES_DB: ${POSTGRES_DB:-nutriq}
     ports: ["127.0.0.1:5432:5432"]   # host access for local tools only
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
@@ -27,7 +33,7 @@ services:
     build: ./services/api
     env_file: services/api/.env
     environment:
-      DATABASE_URL: ${COMPOSE_DATABASE_URL:?set COMPOSE_DATABASE_URL in .env}
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-postgres://nutriq:nutriq@postgres:5432/nutriq?sslmode=disable}
       REDIS_URL: redis://redis:6379/0
     ports: ["8080:8080"]
     depends_on:
@@ -47,7 +53,7 @@ services:
     entrypoint: ["/usr/local/bin/worker"]
     env_file: services/api/.env
     environment:
-      DATABASE_URL: ${COMPOSE_DATABASE_URL:?set COMPOSE_DATABASE_URL in .env}
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-postgres://nutriq:nutriq@postgres:5432/nutriq?sslmode=disable}
       REDIS_URL: redis://redis:6379/0
     depends_on:
       api: { condition: service_healthy }
