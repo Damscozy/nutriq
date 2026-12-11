@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
+import { useReminderSync } from '@/features/reminders/hooks';
 import { fontFamilies, useTheme } from '@/theme';
 
 const TABS: { name: string; title: string; icon: TabIconName }[] = [
@@ -13,6 +14,8 @@ const TABS: { name: string; title: string; icon: TabIconName }[] = [
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  // Signed-in and onboarded: keep local meal/water reminders in step with the plan and settings.
+  useReminderSync();
   return (
     <Tabs
       screenOptions={{

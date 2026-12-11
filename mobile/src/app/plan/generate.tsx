@@ -1,0 +1,112 @@
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { FormError } from '@/components/forms/FormError';
+import { Button, Card, Chip, Screen, SelectionCard, Text, TextField } from '@/components/ui';
+import { useGeneratePlan } from '@/features/plans/hooks';
+import { addDaysISO, longDate, nextMonday } from '@/features/plans/model';
+import { useAssistantStatus } from '@/features/profile/hooks';
+import { ApiError, errorMessage } from '@/services/api/errors';
+import { useIsOnline } from '@/stores/network-store';
+import { useTheme } from '@/theme';
+import type { PlanPeriod } from '@/types/api';
+import { todayISO } from '@/utils/format';
+
+const PERIODS: { value: PlanPeriod; title: string; description: string }[] = [
+  { value: 'daily', title: 'One day', description: 'A single day of meals — quick to review.' },
+  { value: 'weekly', title: 'One week', description: 'Seven days with variety across the week.' },
+  { value: 'monthly', title: 'One month', description: 'A 7-day rotation repeated across the month.' },
+];
+
+export default function GeneratePlan() {
+  const { spacing } = useTheme();
+  const online = useIsOnline();
+  const ai = useAssistantStatus();
+  const generate = useGeneratePlan();
+  const today = todayISO();
+  const starts = [
+    { value: today, label: 'Today' },
+    { value: addDaysISO(today, 1), label: 'Tomorrow' },
+    { value: nextMonday(today), label: 'Next Monday' },
+  ];
+  const [period, setPeriod] = useState<PlanPeriod>('weekly');
+  const [start, setStart] = useState(today);
+  const [notes, setNotes] = useState('');
+  const aiConfigured = ai.data?.configured === true;
+  const [useAI, setUseAI] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const fieldErrors = generate.error instanceof ApiError ? generate.error.details : {};
+
+  const submit = () =>
+    generate.mutate(
+      { period, start_date: start, notes: notes.trim() || undefined, use_ai: aiConfigured && useAI, confirmed: true },
+      { onSuccess: (plan) => router.replace(`/plan/${plan.id}`) },
+    );
+
+  return (
+    <Screen
+      keyboard
+      footer={
+        <View style={{ gap: spacing.sm }}>
+          {!online ? <Text tone="warning">You’re offline. Generating a plan needs an internet connection.</Text> : null}
+          <Button title="Generate plan for review" disabled={!consent || !online} loading={generate.isPending} onPress={submit} />
+        </View>
+      }>
+      <Stack.Screen options={{ headerShown: true, title: 'New meal plan' }} />
+      <Text variant="h1" accessibilityRole="header">
+        Create a meal plan
+      </Text>
+      <Text tone="secondary">
+        We build meals only from catalogue foods that fit your diet, allergies, intolerances, exclusions and budget. Nothing becomes active until you
+        review and accept every meal.
+      </Text>
+
+      <Text variant="h2">How long?</Text>
+      {PERIODS.map((p) => (
+        <SelectionCard key={p.value} title={p.title} description={p.description} selected={period === p.value} onPress={() => setPeriod(p.value)} />
+      ))}
+
+      <Text variant="h2">Starting</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        {starts.map((s) => (
+          <Chip key={s.label} label={s.label} selected={start === s.value} onPress={() => setStart(s.value)} />
+        ))}
+      </View>
+      <Text variant="caption" tone="secondary">
+        {longDate(start)}
+      </Text>
+
+      <Card style={{ gap: spacing.sm }}>
+        <Text variant="bodyStrong">Planner</Text>
+        {aiConfigured ? (
+          <>
+            <SelectionCard title="AI planner" description="Uses your notes; every suggestion is checked against your restrictions." selected={useAI} onPress={() => setUseAI(true)} />
+            <SelectionCard title="Rule-based planner" description="Deterministic planner built into NutriQ." selected={!useAI} onPress={() => setUseAI(false)} />
+          </>
+        ) : (
+          <Text tone="secondary">
+            The AI planner is not configured on this server yet, so your plan will come from NutriQ’s rule-based planner. It is labelled as such in
+            the app.
+          </Text>
+        )}
+        {aiConfigured && useAI ? (
+          <TextField label="Notes for the planner (optional)" value={notes} onChangeText={setNotes} maxLength={500} multiline error={fieldErrors.notes} />
+        ) : null}
+      </Card>
+
+      <SelectionCard
+        multi
+        title="I understand this is general guidance"
+        description="Plans are estimates based on my profile, not medical advice. I’ll review each meal before activating the plan."
+        selected={consent}
+        onPress={() => setConsent((c) => !c)}
+      />
+
+      {generate.error ? (
+        <FormError message={fieldErrors.profile ?? fieldErrors.start_date ?? errorMessage(generate.error)} />
+      ) : null}
+      {fieldErrors.profile ? <Button title="Complete my profile" variant="secondary" onPress={() => router.push('/profile')} /> : null}
+    </Screen>
+  );
+}

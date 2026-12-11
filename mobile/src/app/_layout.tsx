@@ -7,6 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
 import { routeFor, useSessionStore } from '@/stores/session-store';
 import { AppThemeProvider, useTheme } from '@/theme';
@@ -49,6 +50,14 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={route === 'app'}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="plan/generate" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]" />
+          <Stack.Screen name="meal/[id]" />
+          <Stack.Screen name="assistant/[id]" />
+          <Stack.Screen name="hydration" />
+          <Stack.Screen name="settings/reminders" />
+          <Stack.Screen name="settings/profile" />
+          <Stack.Screen name="settings/delete-account" />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>
@@ -61,8 +70,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     const stop = startQueryEnvironment();
+    const stopOutbox = startOutbox(queryClient);
     void restore();
-    return stop;
+    return () => {
+      stopOutbox();
+      stop();
+    };
   }, [restore]);
 
   if (!fontsLoaded) return null;
