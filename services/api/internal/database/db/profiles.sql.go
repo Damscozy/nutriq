@@ -102,7 +102,7 @@ func (q *Queries) GetPreferences(ctx context.Context, userID uuid.UUID) (Prefere
 }
 
 const getProfile = `-- name: GetProfile :one
-SELECT user_id, first_name, date_of_birth, biological_sex, country_code, height_cm, weight_kg, target_weight_kg, goal, activity_level, exercise_days_per_week, wake_time, sleep_time, work_routine, meal_frequency, meal_slots, budget_amount, budget_period, currency, timezone, language, theme, hydration_target_ml, updated_at, region, weight_unit, height_unit, secondary_goals, goal_description, food_preference_notes, allergy_status, meal_preferences, budget_min_amount, onboarding_completed_at, created_at FROM profiles WHERE user_id = $1
+SELECT user_id, first_name, date_of_birth, biological_sex, country_code, height_cm, weight_kg, target_weight_kg, goal, activity_level, exercise_days_per_week, wake_time, sleep_time, work_routine, meal_frequency, meal_slots, budget_amount, budget_period, currency, timezone, language, theme, hydration_target_ml, updated_at, region, weight_unit, height_unit, secondary_goals, goal_description, food_preference_notes, allergy_status, meal_preferences, budget_min_amount, onboarding_completed_at, created_at, volume_unit, date_format FROM profiles WHERE user_id = $1
 `
 
 func (q *Queries) GetProfile(ctx context.Context, userID uuid.UUID) (Profile, error) {
@@ -144,6 +144,8 @@ func (q *Queries) GetProfile(ctx context.Context, userID uuid.UUID) (Profile, er
 		&i.BudgetMinAmount,
 		&i.OnboardingCompletedAt,
 		&i.CreatedAt,
+		&i.VolumeUnit,
+		&i.DateFormat,
 	)
 	return i, err
 }
@@ -457,10 +459,10 @@ INSERT INTO profiles (
     weight_unit, height_unit, goal, secondary_goals, goal_description, activity_level, exercise_days_per_week,
     food_preference_notes, allergy_status, wake_time, sleep_time, work_routine, meal_frequency, meal_slots,
     meal_preferences, budget_amount, budget_min_amount, budget_period, currency, timezone, language, theme,
-    hydration_target_ml, updated_at
+    hydration_target_ml, volume_unit, date_format, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25,
-    $26, $27, $28, $29, $30, $31, $32, now()
+    $26, $27, $28, $29, $30, $31, $32, $33, $34, now()
 )
 ON CONFLICT (user_id) DO UPDATE SET
     first_name = EXCLUDED.first_name, date_of_birth = EXCLUDED.date_of_birth, biological_sex = EXCLUDED.biological_sex,
@@ -474,8 +476,9 @@ ON CONFLICT (user_id) DO UPDATE SET
     meal_preferences = EXCLUDED.meal_preferences, budget_amount = EXCLUDED.budget_amount,
     budget_min_amount = EXCLUDED.budget_min_amount, budget_period = EXCLUDED.budget_period,
     currency = EXCLUDED.currency, timezone = EXCLUDED.timezone, language = EXCLUDED.language, theme = EXCLUDED.theme,
-    hydration_target_ml = EXCLUDED.hydration_target_ml, updated_at = now()
-RETURNING user_id, first_name, date_of_birth, biological_sex, country_code, height_cm, weight_kg, target_weight_kg, goal, activity_level, exercise_days_per_week, wake_time, sleep_time, work_routine, meal_frequency, meal_slots, budget_amount, budget_period, currency, timezone, language, theme, hydration_target_ml, updated_at, region, weight_unit, height_unit, secondary_goals, goal_description, food_preference_notes, allergy_status, meal_preferences, budget_min_amount, onboarding_completed_at, created_at
+    hydration_target_ml = EXCLUDED.hydration_target_ml, volume_unit = EXCLUDED.volume_unit,
+    date_format = EXCLUDED.date_format, updated_at = now()
+RETURNING user_id, first_name, date_of_birth, biological_sex, country_code, height_cm, weight_kg, target_weight_kg, goal, activity_level, exercise_days_per_week, wake_time, sleep_time, work_routine, meal_frequency, meal_slots, budget_amount, budget_period, currency, timezone, language, theme, hydration_target_ml, updated_at, region, weight_unit, height_unit, secondary_goals, goal_description, food_preference_notes, allergy_status, meal_preferences, budget_min_amount, onboarding_completed_at, created_at, volume_unit, date_format
 `
 
 type UpsertProfileParams struct {
@@ -511,6 +514,8 @@ type UpsertProfileParams struct {
 	Language            string
 	Theme               string
 	HydrationTargetMl   *int32
+	VolumeUnit          string
+	DateFormat          *string
 }
 
 func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) (Profile, error) {
@@ -547,6 +552,8 @@ func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) (P
 		arg.Language,
 		arg.Theme,
 		arg.HydrationTargetMl,
+		arg.VolumeUnit,
+		arg.DateFormat,
 	)
 	var i Profile
 	err := row.Scan(
@@ -585,6 +592,8 @@ func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) (P
 		&i.BudgetMinAmount,
 		&i.OnboardingCompletedAt,
 		&i.CreatedAt,
+		&i.VolumeUnit,
+		&i.DateFormat,
 	)
 	return i, err
 }

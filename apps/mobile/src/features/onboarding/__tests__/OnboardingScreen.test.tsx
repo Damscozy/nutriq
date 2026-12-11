@@ -53,6 +53,8 @@ function serverProfile(): Profile {
     timezone: 'UTC',
     theme: 'system',
     hydration_target_ml: null,
+    volume_unit: 'ml',
+    date_format: null,
     first_name: 'Ada',
     onboarding_completed_at: null,
     updated_at: '',

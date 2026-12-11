@@ -208,9 +208,15 @@ export interface ProfileBudget {
   /** ISO-4217, default NGN */
   currency: string;
 }
+export type VolumeUnit = 'ml' | 'fl_oz';
+export type DateFormat = 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' | 'YYYY/MM/DD';
 export interface ProfileSettings {
   theme: ThemePreference;
   hydration_target_ml: number | null;
+  /** Display only; hydration is stored in ml. */
+  volume_unit: VolumeUnit;
+  /** null uses the region's date format. */
+  date_format: DateFormat | null;
 }
 export interface Profile
   extends ProfilePersonal,
@@ -973,4 +979,37 @@ export interface Paginated<T> {
 }
 export interface ApiErrorBody {
   error: { code: ApiErrorCode | string; message: string; details?: Record<string, string>; request_id?: string };
+}
+
+// ---- Regions (Phase 11) ----
+export type RegionStatus = 'active' | 'beta' | 'disabled';
+export type FoodCoverage = 'curated' | 'partial' | 'none';
+export type MeasurementSystem = 'metric' | 'imperial';
+export interface Currency {
+  code: string;
+  name: string;
+  symbol: string;
+  /** ISO 4217 exponent: money is stored as integer minor units. */
+  minor_unit: number;
+  enabled: boolean;
+}
+export interface Region {
+  country_code: string;
+  name: string;
+  default_currency: string;
+  default_language: string;
+  supported_languages: string[];
+  default_timezone: string;
+  measurement_system: MeasurementSystem;
+  date_format: DateFormat;
+  /** 0 = Sunday */
+  first_day_of_week: number;
+  status: RegionStatus;
+  food_coverage: FoodCoverage;
+  sort_order: number;
+  updated_at: string;
+}
+export interface RegionCatalogue {
+  regions: Region[];
+  currencies: Currency[];
 }

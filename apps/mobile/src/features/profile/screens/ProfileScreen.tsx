@@ -111,6 +111,11 @@ export function ProfileScreen() {
         </View>
       </Card>
       <Card style={{ gap: spacing.sm }}>
+        <Text variant="h2">Region and units</Text>
+        <Text tone="secondary">Country, currency, water units and date format.</Text>
+        <Button title="Region and units" variant="secondary" onPress={() => router.push('/settings/region')} />
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Notifications</Text>
         <Text tone="secondary">Meal and water reminders, quiet hours and read-aloud voice.</Text>
         <Button title="Notification preferences" variant="secondary" onPress={() => router.push('/settings/reminders')} />

@@ -28,6 +28,7 @@ import (
 	"github.com/nutriq/backend/internal/platform/ratelimit"
 	"github.com/nutriq/backend/internal/preferences"
 	"github.com/nutriq/backend/internal/profiles"
+	"github.com/nutriq/backend/internal/regions"
 	"github.com/nutriq/backend/internal/subscriptions"
 	"github.com/nutriq/backend/internal/tracking"
 	"github.com/nutriq/backend/internal/users"
@@ -67,7 +68,8 @@ func New(d Deps) *App {
 		RefreshTTL: cfg.RefreshTokenTTL, BcryptCost: cfg.BcryptCost, Password: cfg.Password, ResetTTL: cfg.PasswordResetTTL,
 		ResetURL: cfg.PasswordResetURL, TermsVersion: cfg.TermsVersion, PrivacyVersion: cfg.PrivacyVersion, GoogleVerifier: gv,
 	})
-	profileSvc := profiles.Service{Q: q, Tx: tx}
+	regionSvc := regions.Service{Q: q, Tx: tx}
+	profileSvc := profiles.Service{Q: q, Tx: tx, Regions: regionSvc}
 	prefSvc := preferences.Service{Q: q, Tx: tx}
 	foodSvc := foods.Service{Q: q, Tx: tx, Eligibility: eligibility.Checker{Q: q}}
 
@@ -136,6 +138,7 @@ func New(d Deps) *App {
 			users.Handler{S: users.Service{Q: q, Auth: authSvc, Profiles: profileSvc, Preferences: prefSvc}}.Routes(r)
 			onboarding.Handler{S: onboarding.Service{Q: q, Tx: tx, Profiles: profileSvc}}.Routes(r)
 			profiles.Handler{S: profileSvc}.Routes(r)
+			regions.Handler{S: regionSvc}.Routes(r)
 			preferences.Handler{S: prefSvc}.Routes(r)
 			foods.Handler{S: foodSvc}.Routes(r)
 			foods.Handler{S: foodSvc}.FavouriteRoutes(r)
@@ -155,6 +158,11 @@ func New(d Deps) *App {
 					// Catalogue management: role checked against the database on every request.
 					r.Use(foods.RequireRole(q, foods.CatalogueRoles...))
 					foods.AdminHandler{S: foodSvc}.Routes(r)
+				})
+				r.Group(func(r chi.Router) {
+					// Regional configuration changes what every user can select: admin only.
+					r.Use(foods.RequireRole(q, "admin"))
+					regions.Handler{S: regionSvc}.AdminRoutes(r)
 				})
 				mealplans.Handler{S: planSvc, Profiles: profileSvc, Gate: gate}.Routes(r)
 				trackingH := tracking.Handler{S: tracking.Service{Q: q, Profiles: profileSvc, Plans: planSvc}, Gate: gate}
