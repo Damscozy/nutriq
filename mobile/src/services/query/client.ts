@@ -61,4 +61,13 @@ export const queryKeys = {
   foods: (q: object) => ['foods', q] as const,
   foodCategories: ['foods', 'categories'] as const,
   assistantStatus: ['assistant', 'status'] as const,
+  dashboard: (date: string) => ['dashboard', date] as const,
+  plans: (status?: string) => ['mealPlans', 'list', status ?? 'all'] as const,
+  plan: (id: string) => ['mealPlans', 'detail', id] as const,
+  activePlan: ['mealPlans', 'active'] as const,
+  meals: (from: string, to: string) => ['meals', 'range', from, to] as const,
+  meal: (id: string) => ['meals', 'detail', id] as const,
+  substitutes: (mealId: string, itemId: string) => ['meals', 'substitutes', mealId, itemId] as const,
+  favourites: ['meals', 'favourites'] as const,
+  schedule: ['schedule'] as const,
 };
