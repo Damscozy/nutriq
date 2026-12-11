@@ -1,0 +1,450 @@
+openapi: 3.1.0
+info:
+  title: NutriQ API
+  version: "1.0.0"
+  description: |
+    Versioned REST API for the NutriQ mobile app. The binding contract is `docs/api/contract.md` in the repository
+    root; this document mirrors it. All success bodies are wrapped as `{ "data": ... }`; all errors as
+    `{ "error": { code, message, details?, request_id } }`. Every response carries `X-Request-ID`.
+servers:
+  - url: /api/v1
+security:
+  - bearer: []
+tags:
+  - { name: auth }
+  - { name: account }
+  - { name: onboarding }
+  - { name: profile }
+  - { name: foods }
+  - { name: assistant }
+  - { name: subscription }
+paths:
+  /auth/signup:
+    post:
+      tags: [auth]
+      security: []
+      summary: Create an account (a 6-digit verification code is emailed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, first_name]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 72, description: ">=1 letter and >=1 digit" }
+                first_name: { type: string, maxLength: 60 }
+      responses:
+        "201": { $ref: "#/components/responses/AuthResponse" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/AuthResponse" }
+        "401": { $ref: "#/components/responses/Error" }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      security: []
+      summary: Rotate the refresh token. Re-using a rotated token revokes the whole session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } }
+      responses:
+        "200":
+          description: New tokens
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/AuthTokens" } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /auth/logout:
+    post:
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } }
+      responses:
+        "204": { description: Session revoked }
+  /auth/verify-email:
+    post:
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string, pattern: "^[0-9]{6}$" } } }
+      responses:
+        "200": { $ref: "#/components/responses/User" }
+        "422": { $ref: "#/components/responses/Error" }
+  /auth/resend-verification:
+    post:
+      tags: [auth]
+      responses:
+        "204": { description: Code re-sent }
+  /auth/forgot-password:
+    post:
+      tags: [auth]
+      security: []
+      summary: Always 202 (no user enumeration)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email], properties: { email: { type: string } } }
+      responses:
+        "202": { description: Accepted }
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      security: []
+      summary: Reset with the emailed code. Revokes all sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code, new_password]
+              properties:
+                email: { type: string }
+                code: { type: string }
+                new_password: { type: string }
+      responses:
+        "204": { description: Password changed }
+        "422": { $ref: "#/components/responses/Error" }
+  /auth/oauth/{provider}:
+    post:
+      tags: [auth]
+      security: []
+      summary: Reserved for Google / Apple sign-in
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [google, apple] } }
+      responses:
+        "501": { $ref: "#/components/responses/Error" }
+  /me:
+    get:
+      tags: [account]
+      responses:
+        "200": { $ref: "#/components/responses/User" }
+    delete:
+      tags: [account]
+      summary: Permanently delete the account and all personal data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [password], properties: { password: { type: string } } }
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+  /me/export:
+    get:
+      tags: [account]
+      summary: Export all personal data (NDPA data portability)
+      responses:
+        "200": { description: JSON export }
+  /onboarding:
+    get:
+      tags: [onboarding]
+      responses:
+        "200": { $ref: "#/components/responses/OnboardingState" }
+    put:
+      tags: [onboarding]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_step, data]
+              properties:
+                current_step: { type: integer, minimum: 1, maximum: 9 }
+                data: { type: object }
+      responses:
+        "200": { $ref: "#/components/responses/OnboardingState" }
+  /onboarding/complete:
+    post:
+      tags: [onboarding]
+      summary: Validate and save the onboarding submission. Does not generate a plan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [profile, preferences]
+              properties:
+                profile: { $ref: "#/components/schemas/Profile" }
+                preferences: { $ref: "#/components/schemas/PreferencesInput" }
+      responses:
+        "200": { description: "{ user, profile, preferences, targets }" }
+        "422": { $ref: "#/components/responses/Error" }
+  /profile:
+    get:
+      tags: [profile]
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Profile" } } }
+    patch:
+      tags: [profile]
+      summary: Partial update. Changing diet_type flags plans (ids in X-Plans-Flagged).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Profile" }
+      responses:
+        "200": { description: Updated profile }
+        "422": { $ref: "#/components/responses/Error" }
+  /preferences:
+    get:
+      tags: [profile]
+      responses:
+        "200": { description: Preferences }
+    put:
+      tags: [profile]
+      summary: Replace preferences. Restriction changes flag existing plans for revalidation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PreferencesInput" }
+      responses:
+        "200": { description: "{ preferences, plans_flagged }" }
+  /nutrition/targets:
+    get:
+      tags: [profile]
+      responses:
+        "200":
+          description: Targets
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/NutritionTargets" } } }
+  /foods:
+    get:
+      tags: [foods]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: diet, in: query, schema: { type: string } }
+        - { name: country, in: query, schema: { type: string } }
+        - { name: exclude_allergens, in: query, schema: { type: string }, description: comma-separated }
+        - { name: ids, in: query, schema: { type: string }, description: comma-separated uuids }
+        - { name: limit, in: query, schema: { type: integer, maximum: 50, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Page of foods
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Food" } }
+                      next_cursor: { type: [string, "null"] }
+  /foods/categories:
+    get:
+      tags: [foods]
+      responses:
+        "200": { description: "FoodCategory[]" }
+  /foods/{id}:
+    get:
+      tags: [foods]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Food
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Food" } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /assistant/status:
+    get:
+      tags: [assistant]
+      summary: Whether the AI provider is configured (no mock fallback)
+      responses:
+        "200": { description: "{ configured, model }" }
+  /subscription:
+    get:
+      tags: [subscription]
+      responses:
+        "200": { description: "{ tier, status, renews_at, provider }" }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Error:
+      description: Error envelope
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  details: { type: object, additionalProperties: { type: string } }
+                  request_id: { type: string }
+    AuthResponse:
+      description: User and tokens
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+                  tokens: { $ref: "#/components/schemas/AuthTokens" }
+    User:
+      description: User
+      content:
+        application/json:
+          schema: { type: object, properties: { data: { $ref: "#/components/schemas/User" } } }
+    OnboardingState:
+      description: Onboarding progress
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  current_step: { type: integer }
+                  data: { type: object }
+                  completed: { type: boolean }
+                  updated_at: { type: string, format: date-time }
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        email_verified: { type: boolean }
+        first_name: { type: string }
+        onboarding_completed: { type: boolean }
+        created_at: { type: string, format: date-time }
+    AuthTokens:
+      type: object
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        access_expires_at: { type: string, format: date-time }
+        refresh_expires_at: { type: string, format: date-time }
+    Macros:
+      type: object
+      properties:
+        calories: { type: number }
+        protein_g: { type: number }
+        carbs_g: { type: number }
+        fat_g: { type: number }
+    NutritionTargets:
+      allOf:
+        - $ref: "#/components/schemas/Macros"
+        - type: object
+          properties:
+            water_ml: { type: integer }
+            method: { type: string, examples: [mifflin_st_jeor, incomplete_profile] }
+            notes: { type: array, items: { type: string } }
+    MealSlotConfig:
+      type: object
+      properties:
+        slot: { type: string, enum: [breakfast, morning_snack, lunch, afternoon_snack, dinner, custom] }
+        label: { type: string }
+        time: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$" }
+        enabled: { type: boolean }
+    Profile:
+      type: object
+      properties:
+        first_name: { type: string }
+        date_of_birth: { type: [string, "null"], format: date }
+        gender: { type: [string, "null"], enum: [female, male, other, prefer_not_to_say, null] }
+        country_code: { type: string }
+        height_cm: { type: [number, "null"] }
+        weight_kg: { type: [number, "null"] }
+        target_weight_kg: { type: [number, "null"] }
+        unit_system: { type: string, enum: [metric, imperial] }
+        goal: { type: [string, "null"] }
+        diet_type: { type: [string, "null"] }
+        diet_type_other: { type: [string, "null"] }
+        activity_level: { type: [string, "null"] }
+        exercise_days_per_week: { type: [integer, "null"] }
+        wake_time: { type: [string, "null"] }
+        sleep_time: { type: [string, "null"] }
+        work_routine: { type: [string, "null"] }
+        meal_frequency: { type: [integer, "null"], enum: [3, 4, 5, null] }
+        meal_slots: { type: array, items: { $ref: "#/components/schemas/MealSlotConfig" } }
+        budget_amount: { type: [number, "null"] }
+        budget_period: { type: [string, "null"], enum: [daily, weekly, null] }
+        currency: { type: string }
+        timezone: { type: string }
+        language: { type: string }
+        theme: { type: string, enum: [system, light, dark] }
+        hydration_target_ml: { type: [integer, "null"] }
+        updated_at: { type: string, format: date-time, readOnly: true }
+    PreferencesInput:
+      type: object
+      properties:
+        favourite_food_ids: { type: array, items: { type: string, format: uuid } }
+        disliked_food_ids: { type: array, items: { type: string, format: uuid } }
+        excluded_ingredients: { type: array, items: { type: string } }
+        allergies: { type: array, items: { type: string } }
+        intolerances: { type: array, items: { type: string } }
+        preferred_cuisines: { type: array, items: { type: string } }
+    Food:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        local_names: { type: array, items: { type: string } }
+        category: { type: string }
+        country_code: { type: [string, "null"] }
+        image_url: { type: [string, "null"] }
+        description: { type: string }
+        ingredients: { type: array, items: { type: string } }
+        serving_size_g: { type: number }
+        serving_description: { type: string }
+        per_100g: { $ref: "#/components/schemas/Macros" }
+        per_serving: { $ref: "#/components/schemas/Macros" }
+        diet_tags: { type: array, items: { type: string } }
+        allergens: { type: array, items: { type: string } }
+        price_estimate:
+          type: [object, "null"]
+          properties: { amount: { type: number }, currency: { type: string }, per_g: { type: number } }
+        source:
+          type: object
+          properties:
+            name: { type: string }
+            reference: { type: [string, "null"] }
+            verification_status: { type: string, enum: [verified, unverified, pending_review] }
