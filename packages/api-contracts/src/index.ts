@@ -267,28 +267,206 @@ export interface NutritionTargets extends Macros {
   notes: string[];
 }
 
+export type FoodType = 'ingredient' | 'prepared_meal';
+export type NutrientBasis = 'measured' | 'label' | 'calculated' | 'estimated';
+export type CatalogueAllergen = 'peanut' | 'tree_nut' | 'milk' | 'egg' | 'fish' | 'shellfish' | 'soy' | 'wheat_gluten' | 'sesame';
+export type FoodSort = 'name' | 'relevance' | 'popular' | 'energy_asc' | 'energy_desc' | 'protein_desc';
+
 export interface Food {
   id: string;
+  slug: string;
   name: string;
+  /** alternative and local names, including common spellings */
   local_names: string[];
   category: string;
+  category_name: string;
+  food_type: FoodType;
+  cuisine: string | null;
   country_code: string | null;
+  preparation_method: string | null;
   image_url: string | null;
   description: string;
   ingredients: string[];
   serving_size_g: number;
   serving_description: string;
-  per_100g: Macros & { fiber_g: number | null };
-  per_serving: Macros;
+  /** false when the catalogue has no energy/macro values yet; per_100g and per_serving are then null */
+  has_nutrition: boolean;
+  per_100g: (Macros & { fiber_g: number | null }) | null;
+  per_serving: Macros | null;
   diet_tags: DietType[];
   allergens: string[];
   price_estimate: { amount: number; currency: string; per_g: number } | null;
   source: { name: string; reference: string | null; verification_status: VerificationStatus };
+  status: 'active' | 'archived';
 }
 export interface FoodCategory {
   slug: string;
   name: string;
+  parent: string | null;
+  /** active foods in the category and its subcategories */
   count: number;
+}
+
+export interface NutrientDefinition {
+  code: string;
+  name: string;
+  unit: 'kcal' | 'g' | 'mg' | 'µg';
+}
+export interface NutrientValue extends NutrientDefinition {
+  /** amount per per_quantity per_unit (normally per 100 g) */
+  amount: number;
+  per_quantity: number;
+  per_unit: 'g' | 'ml';
+  basis: NutrientBasis;
+  verification_status: VerificationStatus;
+  source_id: string;
+  source_reference: string | null;
+  reviewed_at: string | null;
+}
+export interface FoodServing {
+  id: string;
+  label: string;
+  quantity: number;
+  unit: string;
+  grams: number;
+  is_default: boolean;
+  basis: 'measured' | 'label' | 'estimated';
+  verification_status: VerificationStatus;
+  source_id: string;
+  source_reference: string | null;
+}
+export interface DataSource {
+  id: string;
+  slug: string;
+  name: string;
+  kind: 'composition_database' | 'food_label' | 'professional_review' | 'recipe_calculation' | 'estimate';
+  publisher: string | null;
+  version: string | null;
+  url: string | null;
+}
+export interface FoodVerification {
+  /** lowest status across energy and macros; "none" when there is no data */
+  status: VerificationStatus | 'none';
+  basis: NutrientBasis | 'mixed' | 'none';
+  reviewed_at: string | null;
+  summary: string;
+}
+export interface FoodDetail extends Food {
+  preparation_method_detail: { slug: string; name: string } | null;
+  nutrients: NutrientValue[];
+  /** tracked nutrient codes with no value for this food */
+  missing_nutrients: string[];
+  servings: FoodServing[];
+  allergen_details: { allergen: CatalogueAllergen; presence: 'contains' | 'may_contain'; notes: string | null }[];
+  dietary_attributes: string[];
+  ingredient_details: {
+    position: number;
+    name: string;
+    food_id: string | null;
+    food_slug: string | null;
+    food_name: string | null;
+    grams_per_100g: number | null;
+    notes: string | null;
+  }[];
+  images: { url: string; alt_text: string; attribution: string | null; licence: string | null; is_primary: boolean }[];
+  sources: DataSource[];
+  verification: FoodVerification;
+  nutrient_definitions: NutrientDefinition[];
+}
+export interface UnitConversion {
+  unit: string;
+  grams_per_unit: number;
+  /** mass: universal; serving: the food's own record; density: derived from one of its volume records */
+  basis: 'mass' | 'serving' | 'density';
+  note: string;
+}
+export interface FoodServings {
+  food_id: string;
+  servings: FoodServing[];
+  conversions: UnitConversion[];
+}
+export interface RecentFoodSearch {
+  query: string;
+  searched_at: string;
+}
+export interface PopularFood extends Food {
+  /** distinct users who ate or accepted it in the last 90 days */
+  users: number;
+}
+
+/** Give either unit (with quantity) or serving_id (quantity = number of servings). */
+export interface CalculationItem {
+  food_id: string;
+  quantity: number;
+  unit?: string;
+  serving_id?: string;
+}
+export interface NutrientAmount {
+  code: string;
+  name: string;
+  unit: string;
+  amount: number;
+  basis?: NutrientBasis;
+  verification_status?: VerificationStatus;
+  /** on totals: false when some items lack this nutrient (the total is partial) */
+  complete?: boolean;
+  missing_items?: number;
+}
+export interface CalculationWarning {
+  code:
+    | 'ASSUMED_SERVING'
+    | 'NO_NUTRITION_DATA'
+    | 'PARTIAL_TOTAL'
+    | 'NUTRIENT_UNAVAILABLE'
+    | 'ESTIMATED_VALUES'
+    | 'UNVERIFIED_VALUES'
+    | 'RAW_WEIGHT_BASIS';
+  message: string;
+  food_id?: string;
+  nutrient?: string;
+}
+export interface CalculationResult {
+  items: {
+    food_id: string;
+    name: string;
+    quantity: number;
+    unit: string;
+    serving_id: string | null;
+    grams: number;
+    conversion: string;
+    nutrients: NutrientAmount[];
+    missing_nutrients: string[];
+    all_values_verified: boolean;
+    source_ids: string[];
+  }[];
+  totals: NutrientAmount[];
+  total_grams: number;
+  complete: boolean;
+  all_values_verified: boolean;
+  warnings: CalculationWarning[];
+  sources: DataSource[];
+}
+export interface RecipeCalculationInput {
+  items: CalculationItem[];
+  /** servings the batch yields */
+  servings: number;
+  cooked_weight_g?: number;
+  scale_to_servings?: number;
+}
+export interface RecipeCalculationResult {
+  batch: Omit<CalculationResult, 'sources'>;
+  servings: number;
+  per_serving: NutrientAmount[];
+  per_100g: NutrientAmount[];
+  per_100g_basis: 'cooked_weight' | 'raw_ingredient_weight';
+  scaled?: {
+    servings: number;
+    factor: number;
+    items: { index: number; food_id: string; quantity: number; unit: string; serving_id: string | null; grams: number }[];
+    totals: NutrientAmount[];
+  };
+  warnings: CalculationWarning[];
+  sources: DataSource[];
 }
 
 export interface MealItem {
@@ -595,6 +773,8 @@ export interface ApiEnvelope<T> {
 export interface Paginated<T> {
   items: T[];
   next_cursor: string | null;
+  /** total matches, where the endpoint reports it (food search) */
+  total?: number;
 }
 export interface ApiErrorBody {
   error: { code: ApiErrorCode | string; message: string; details?: Record<string, string>; request_id?: string };
