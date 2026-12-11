@@ -1,4 +1,4 @@
-// Command worker runs background jobs (cleanup now; push notifications for server-side events in later phases).
+// Command worker runs background jobs (auth cleanup, queued food imports; push notifications for server-side events in later phases).
 package main
 
 import (
@@ -7,12 +7,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 
 	"github.com/nutriq/backend/internal/config"
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
+	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/jobs"
 	"github.com/nutriq/backend/internal/logging"
 )
@@ -42,6 +44,8 @@ func main() {
 
 	q := db.New(pool)
 	slog.Info("worker started")
-	jobs.Runner{Redis: rdb, Jobs: []jobs.Job{jobs.CleanupAuth(q)}}.Start(ctx)
+	importer := foods.Importer{Q: q, Tx: database.PoolTx{Pool: pool}}
+	importJob := jobs.Job{Name: "food_imports", Interval: 15 * time.Second, Run: importer.Tick}
+	jobs.Runner{Redis: rdb, Jobs: []jobs.Job{jobs.CleanupAuth(q), importJob}}.Start(ctx)
 	slog.Info("worker stopped")
 }

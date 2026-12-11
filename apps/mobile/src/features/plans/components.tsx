@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { Button, Card, Text } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
-import type { Meal, MealPlanSummary, PlanValidation, VerificationStatus } from '@/types/api';
+import type { Meal, MealPlanSummary, PlanValidation, FoodVerificationStatus } from '@/types/api';
 import { MIN_TOUCH, useTheme } from '@/theme';
 import { formatKcal, formatMoney } from '@/utils/format';
 import { slotLabel } from './model';
@@ -15,9 +15,16 @@ export function SourceBadge({ source }: { source: MealPlanSummary['source'] }) {
   return <Pill label={source === 'ai' ? 'AI-generated' : 'Rule-based planner'} tone="info" />;
 }
 
-export function VerificationNote({ status }: { status: VerificationStatus }) {
+const NOTE: Record<Exclude<FoodVerificationStatus, 'verified'>, string> = {
+  estimated: 'Estimate · not yet reviewed',
+  unverified: 'Unverified values',
+  incomplete: 'Incomplete values',
+  rejected: 'Values rejected',
+};
+
+export function VerificationNote({ status }: { status: FoodVerificationStatus }) {
   if (status === 'verified') return null;
-  return <Pill label={status === 'pending_review' ? 'Estimate · pending review' : 'Unverified values'} tone="warning" />;
+  return <Pill label={NOTE[status]} tone="warning" />;
 }
 
 const STATUS: Record<Meal['status'], { label: string; tone: 'neutral' | 'success' | 'warning' }> = {

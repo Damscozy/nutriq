@@ -56,10 +56,15 @@ const maxBodyBytes = 1 << 20
 
 // Decode strictly parses a JSON body (unknown fields rejected, 1 MiB cap).
 func Decode(w http.ResponseWriter, r *http.Request, dst any) error {
+	return DecodeLimit(w, r, dst, maxBodyBytes)
+}
+
+// DecodeLimit is Decode with a custom body size limit (for uploads such as catalogue imports).
+func DecodeLimit(w http.ResponseWriter, r *http.Request, dst any, maxBytes int64) error {
 	if ct := r.Header.Get("Content-Type"); ct != "" && !strings.HasPrefix(ct, "application/json") {
 		return BadRequest("Content-Type must be application/json.")
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {

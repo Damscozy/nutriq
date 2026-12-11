@@ -26,6 +26,8 @@ function useApplyProfileUpdate() {
     qc.setQueryData(queryKeys.profile, res.profile);
     void qc.invalidateQueries({ queryKey: queryKeys.targets });
     void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    // Food lists and details carry the user's eligibility result: recompute it after any profile change.
+    void qc.invalidateQueries({ queryKey: ['foods'] });
     if (res.plans_flagged.length > 0) void qc.invalidateQueries({ queryKey: ['mealPlans'] });
   };
 }
@@ -51,6 +53,8 @@ export function useUpdatePreferences() {
     mutationFn: (prefs: PreferencesInput) => profileApi.putPreferences(prefs),
     onSuccess: (res) => {
       qc.setQueryData(queryKeys.preferences, res.preferences);
+      // Exclusions and intolerances change food eligibility; favourites change the favourite flags.
+      void qc.invalidateQueries({ queryKey: ['foods'] });
       if (res.plans_flagged.length > 0) void qc.invalidateQueries({ queryKey: ['mealPlans'] });
     },
   });

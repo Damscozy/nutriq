@@ -25,7 +25,7 @@ packages/api-contracts/ API contract      infrastructure/      scripts (smoke te
 | 2. Meal planning | Rule-based planning engine, nutrition validator, plan review/activation, meals (complete/skip with offline outbox), substitutions, schedule, dashboard; Home, My Plan, plan review and meal detail screens | ✅ |
 | 3. AI assistant | OpenAI tool-calling orchestrator (10 tools), SSE chat with retry, AI planner producing validated draft plans; chat screens | ✅ (needs `OPENAI_API_KEY` to run) |
 | 4. Daily life | Water and weight logging (offline outbox), progress summary + charts, AI insights, local meal/water reminders with snooze, quiet hours and missed-meal check-ins, opt-in voice read-out, profile editing, data export and account deletion | ✅ |
-| Roadmap Phase 3. Food catalogue | 81 foods (USDA FDC SR Legacy values plus labelled Nigerian dish estimates), 14 nutrients with provenance, per-food servings, Nigerian-spelling search, deterministic nutrition and recipe engine, admin API with audit log; Explore foods and food detail screens (ADR-007) | ✅ |
+| Roadmap Phase 3. Food catalogue | 102 foods (USDA FDC SR Legacy values plus labelled Nigerian dish estimates), 22 nutrients with provenance, category tree, per-food servings, Nigerian-spelling search with filters, allergy-aware eligibility, favourites, background CSV/JSON imports, deterministic nutrition and recipe engine, admin API with audit log; discovery, search, category, detail and favourites screens (ADR-007) | ✅ |
 
 ## What needs credentials
 

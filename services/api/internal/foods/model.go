@@ -37,9 +37,11 @@ type Food struct {
 	LocalNames         []string          `json:"local_names"`
 	Category           string            `json:"category"`
 	CategoryName       string            `json:"category_name"`
+	RootCategory       string            `json:"root_category"`
 	FoodType           string            `json:"food_type"`
 	Cuisine            *string           `json:"cuisine"`
 	CountryCode        *string           `json:"country_code"`
+	Region             *string           `json:"region"`
 	PreparationMethod  *string           `json:"preparation_method"`
 	ImageURL           *string           `json:"image_url"`
 	Description        string            `json:"description"`
@@ -51,9 +53,35 @@ type Food struct {
 	PerServing         *nutrition.Macros `json:"per_serving"`
 	DietTags           []string          `json:"diet_tags"`
 	Allergens          []string          `json:"allergens"`
+	AllergenStatus     string            `json:"allergen_status"`
 	PriceEstimate      *Price            `json:"price_estimate"`
 	Source             Source            `json:"source"`
 	Status             string            `json:"status"`
+	CreatedAt          time.Time         `json:"created_at"`
+	// Eligibility is the caller's personal suitability result; present only when requested by a signed-in user.
+	Eligibility *Eligibility `json:"eligibility,omitempty"`
+	IsFavourite *bool        `json:"is_favourite,omitempty"`
+}
+
+// Eligibility statuses (Phase 3 food eligibility service).
+const (
+	Eligible         = "eligible"
+	Excluded         = "excluded"
+	RequiresReview   = "requires_review"
+	InsufficientData = "insufficient_data"
+)
+
+// Eligibility says whether a food suits one user's allergies and dietary restrictions, and why.
+type Eligibility struct {
+	Status  string              `json:"status"`
+	Reasons []EligibilityReason `json:"reasons"`
+}
+
+type EligibilityReason struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	// Effect is what the reason does to the result: exclude, review, insufficient or info.
+	Effect string `json:"effect"`
 }
 
 func Per100Macros(f db.Food) nutrition.Macros {
@@ -72,7 +100,8 @@ func PriceFor(f db.Food, grams float64) *float64 {
 func ToFood(f db.Food, categoryNames map[string]string) Food {
 	out := Food{
 		ID: f.ID, Slug: f.Slug, Name: f.Name, LocalNames: f.LocalNames, Category: f.Category, CategoryName: categoryNames[f.Category],
-		FoodType: f.FoodType, Cuisine: f.Cuisine, CountryCode: f.CountryCode, PreparationMethod: f.PreparationMethod,
+		RootCategory: f.RootCategory, FoodType: f.FoodType, Cuisine: f.Cuisine, CountryCode: f.CountryCode, Region: f.Region,
+		PreparationMethod: f.PreparationMethod, AllergenStatus: f.AllergenStatus, CreatedAt: f.CreatedAt.UTC(),
 		ImageURL: f.ImageUrl, Description: f.Description, Ingredients: f.Ingredients, ServingSizeG: f.ServingSizeG,
 		ServingDescription: f.ServingDescription, HasNutrition: f.HasCoreNutrition,
 		DietTags: f.DietTags, Allergens: f.Allergens, Status: f.Status,
@@ -110,6 +139,8 @@ type NutrientValue struct {
 type ServingOut struct {
 	ID                 uuid.UUID `json:"id"`
 	Label              string    `json:"label"`
+	Description        *string   `json:"description"`
+	VolumeML           *float64  `json:"volume_ml"`
 	Quantity           float64   `json:"quantity"`
 	Unit               string    `json:"unit"`
 	Grams              float64   `json:"grams"`
@@ -121,9 +152,29 @@ type ServingOut struct {
 }
 
 type AllergenOut struct {
-	Allergen string  `json:"allergen"`
-	Presence string  `json:"presence"`
-	Notes    *string `json:"notes"`
+	Allergen           string  `json:"allergen"`
+	Name               string  `json:"name"`
+	Presence           string  `json:"presence"`
+	Notes              *string `json:"notes"`
+	VerificationStatus string  `json:"verification_status"`
+	// Via names the linked ingredient food the allergen comes from; empty for the food's own record.
+	Via *string `json:"via"`
+}
+
+type AttributeOut struct {
+	Code               string `json:"code"`
+	Name               string `json:"name"`
+	Value              bool   `json:"value"`
+	Basis              string `json:"basis"`
+	VerificationStatus string `json:"verification_status"`
+}
+
+type TranslationOut struct {
+	LanguageCode     string   `json:"language_code"`
+	Region           *string  `json:"region"`
+	DisplayName      string   `json:"display_name"`
+	AlternativeNames []string `json:"alternative_names"`
+	Notes            *string  `json:"notes"`
 }
 
 type IngredientOut struct {
@@ -132,13 +183,17 @@ type IngredientOut struct {
 	FoodID       *uuid.UUID `json:"food_id"`
 	FoodSlug     *string    `json:"food_slug"`
 	FoodName     *string    `json:"food_name"`
+	Quantity     *float64   `json:"quantity"`
+	Unit         *string    `json:"unit"`
 	GramsPer100g *float64   `json:"grams_per_100g"`
-	Notes        *string    `json:"notes"`
+	Notes        *string    `json:"preparation_notes"`
 }
 
 type ImageOut struct {
 	URL         string  `json:"url"`
 	AltText     string  `json:"alt_text"`
+	ImageType   string  `json:"image_type"`
+	Source      *string `json:"source"`
 	Attribution *string `json:"attribution"`
 	Licence     *string `json:"licence"`
 	IsPrimary   bool    `json:"is_primary"`
@@ -151,7 +206,7 @@ type Named struct {
 
 // Verification summarises how trustworthy a food's numbers are, for the badge on the detail screen.
 type Verification struct {
-	Status     string     `json:"status"` // lowest status across core nutrients; "none" when there is no data
+	Status     string     `json:"status"` // verified | estimated | unverified | incomplete | rejected (food level)
 	Basis      string     `json:"basis"`  // measured | label | calculated | estimated | mixed | none
 	ReviewedAt *time.Time `json:"reviewed_at"`
 	Summary    string     `json:"summary"`
@@ -163,8 +218,9 @@ type FoodDetail struct {
 	Nutrients               []NutrientValue    `json:"nutrients"`
 	MissingNutrients        []string           `json:"missing_nutrients"`
 	Servings                []ServingOut       `json:"servings"`
+	Translations            []TranslationOut   `json:"translations"`
 	AllergenDetails         []AllergenOut      `json:"allergen_details"`
-	DietaryAttributes       []string           `json:"dietary_attributes"`
+	DietaryAttributes       []AttributeOut     `json:"dietary_attributes"`
 	IngredientDetails       []IngredientOut    `json:"ingredient_details"`
 	Images                  []ImageOut         `json:"images"`
 	Sources                 []nutrition.Source `json:"sources"`

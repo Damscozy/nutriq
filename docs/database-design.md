@@ -36,7 +36,7 @@ Handlers never touch the database. Services call sqlc queries, and multi-stateme
 |---|---|
 | Accounts and auth | `users` (`full_name`, `status`, `email_verified_at`), `user_auth_identities` (Google `sub` → user), `user_consents` (Terms/Privacy version accepted, with source), `refresh_tokens` (rotation families), `auth_codes` (email verification), `password_reset_tokens` (hashed, single use) |
 | Profile | `onboarding_progress` (resume step, completed steps, draft), `profiles` (1:1 facts, see below), `user_dietary_restrictions`, `user_allergies`, `user_food_preferences`, `profile_change_log`, `preferences` (favourite/disliked foods, excluded ingredients) |
-| Catalogue (Phase 3) | `foods` (core record plus summary columns), `food_categories` (two levels), `food_preparation_methods`, `food_data_sources`, `nutrients` (nutrient definitions), `food_nutrients`, `food_serving_sizes`, `food_ingredients`, `food_allergens`, `food_dietary_attributes`, `food_images`, `food_search` (tsvector document), `food_audit_log`, `user_food_searches` (recent searches) |
+| Catalogue (Phase 3) | `foods` (core record plus summary columns), `food_categories` (tree via `parent_slug`), `food_translations`, `food_preparation_methods`, `food_data_sources`, `nutrients` (nutrient definitions), `food_nutrients`, `food_serving_sizes`, `food_ingredients`, `food_allergens`, `food_dietary_attributes`, `food_images`, `food_search` (tsvector document), `food_audit_log`, `user_food_searches` (recent searches), `user_favourite_foods`, `food_import_jobs`, `food_import_errors` |
 | Planning | `meal_plans`, `meals`, `meal_items`, `meal_actions` (idempotent complete/skip log) |
 | Daily life | `hydration_entries`, `body_measurements` (weight/height snapshots from logs, onboarding and profile edits), `reminder_settings`, `devices` (push tokens) |
 | Assistant | `conversations`, `chat_messages` |
@@ -59,6 +59,7 @@ Handlers never touch the database. Services call sqlc queries, and multi-stateme
 - `foods.status` is `active` or `archived`. Archived foods disappear from search and planning, but existing meal items keep their foreign keys.
 - `food_audit_log` records every admin write (actor, action, changed fields). `users.role` is `user`, `admin` or `nutrition_data_manager`.
 - `user_food_searches` keeps each user's 20 latest normalised queries (primary key `user_id, normalised`).
+- Migration 00004 adds: value statuses `verified | estimated | unverified | rejected` (food level adds `incomplete`); food types `ingredient | prepared_food | recipe | beverage`; `foods.region` and `foods.allergen_status` (`complete | derived | incomplete`); eight more nutrients; quantity, unit and preparation notes on `food_ingredients`; notes on `food_allergens`; licence, attribution and access date on `food_data_sources`; `image_type` and source on `food_images`; `food_translations`; `user_favourite_foods` (primary key `user_id, food_id`); `food_import_jobs` and `food_import_errors` for background imports. SQL functions `food_category_tree(slug)` and `food_category_root(slug)` walk the category tree.
 
 ## Connection management
 
