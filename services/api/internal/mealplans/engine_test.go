@@ -18,17 +18,9 @@ import (
 
 func catalogue(t *testing.T) []db.Food {
 	t.Helper()
-	params, err := foods.SeedParams()
+	out, err := foods.SeedSummaries()
 	if err != nil {
 		t.Fatal(err)
-	}
-	out := make([]db.Food, len(params))
-	for i, p := range params {
-		out[i] = db.Food{ID: uuid.New(), Slug: p.Slug, Name: p.Name, LocalNames: p.LocalNames, Category: p.Category,
-			Ingredients: p.Ingredients, ServingSizeG: p.ServingSizeG, ServingDescription: p.ServingDescription,
-			Kcal100g: p.Kcal100g, Protein100g: p.Protein100g, Carbs100g: p.Carbs100g, Fat100g: p.Fat100g,
-			DietTags: p.DietTags, Allergens: p.Allergens, MealRoles: p.MealRoles, PriceAmount: p.PriceAmount,
-			PriceCurrency: p.PriceCurrency, PricePerG: p.PricePerG, VerificationStatus: p.VerificationStatus}
 	}
 	return out
 }
@@ -233,7 +225,7 @@ func TestSubstitutePortionMatchesCaloriesAndProtein(t *testing.T) {
 func TestValidateFlagsViolationsAndCalories(t *testing.T) {
 	all := catalogue(t)
 	peanut := bySlug(all, "groundnuts-roasted")
-	rice := bySlug(all, "white-rice-boiled")
+	rice := bySlug(all, "jollof-rice") // a recipe estimate, so the plan carries UNVERIFIED_NUTRITION
 	m1 := db.Meal{ID: uuid.New(), Name: "Snack", Date: dates(1)[0]}
 	m2 := db.Meal{ID: uuid.New(), Name: "Lunch", Date: dates(1)[0]}
 	in := ValidationInput{

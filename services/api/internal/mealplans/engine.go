@@ -176,10 +176,10 @@ func (e *Engine) Meal(st SlotTarget, avoid map[uuid.UUID]bool) (PlannedMeal, err
 		}
 	case "breakfast":
 		carbs := e.pool(func(f db.Food) bool {
-			return has(f, "breakfast") && f.Category != "eggs_dairy" && !has(f, "protein")
+			return has(f, "breakfast") && !isDairyOrEgg(f) && !has(f, "protein")
 		})
 		prots := e.pool(func(f db.Food) bool {
-			return (has(f, "breakfast") && has(f, "protein")) || (has(f, "breakfast") && f.Category == "eggs_dairy")
+			return (has(f, "breakfast") && has(f, "protein")) || (has(f, "breakfast") && isDairyOrEgg(f))
 		})
 		c, okC := pick(carbs)
 		p, okP := pick(prots)
@@ -229,7 +229,7 @@ func (e *Engine) Meal(st SlotTarget, avoid map[uuid.UUID]bool) (PlannedMeal, err
 		if okP {
 			comps = append(comps, component{p, 0.3, "protein"})
 		}
-		sides := e.pool(func(f db.Food) bool { return has(f, "side") && f.Category != "grains_starches" })
+		sides := e.pool(func(f db.Food) bool { return has(f, "side") && !isStarch(f) })
 		exclude := []db.Food{base}
 		if okP {
 			exclude = append(exclude, p)
@@ -459,4 +459,11 @@ func (e *Engine) reason(m PlannedMeal, st SlotTarget) string {
 		}
 	}
 	return strings.Join(parts, " ")
+}
+
+func isDairyOrEgg(f db.Food) bool { return f.Category == "dairy" || f.Category == "eggs" }
+
+// isStarch is true for the starchy staples (rice, grains, tubers and swallows).
+func isStarch(f db.Food) bool {
+	return f.Category == "rice_grains" || f.Category == "tubers" || f.Category == "swallows"
 }

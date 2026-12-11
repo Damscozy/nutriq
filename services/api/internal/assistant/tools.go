@@ -179,7 +179,7 @@ func registry() map[string]Tool {
 			Def: openai.ToolDef{Name: "search_food_database", Description: "Search the food catalogue. Only returns foods that are safe for this user's diet, allergies, intolerances and exclusions. Use the returned food_id values in plans.",
 				Parameters: schema(`{"type":"object","additionalProperties":false,"properties":{
  "query":{"type":"string","description":"name, local name or ingredient; empty for all"},
- "category":{"type":"string","enum":["grains_starches","swallows","legumes","soups_stews","proteins","fish_seafood","eggs_dairy","vegetables","fruits","snacks","breakfast"]},
+ "category":{"type":"string","enum":["rice_grains","tubers","swallows","legumes","fruits","vegetables","meat_poultry","eggs","fish_seafood","dairy","nuts_seeds","oils_fats","snacks","beverages","soups_stews","prepared_meals"]},
  "meal_role":{"type":"string","enum":["base","protein","side","soup","snack","breakfast"]},
  "limit":{"type":"integer","minimum":1,"maximum":40}}}`)},
 			Run: func(ctx context.Context, d Deps, st *turnState, raw json.RawMessage) (any, error) {

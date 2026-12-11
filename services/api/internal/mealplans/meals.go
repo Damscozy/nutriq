@@ -250,7 +250,7 @@ func (sc subContext) build(f db.Food) Substitute {
 	if f.PriceCurrency != nil && *f.PriceCurrency == sc.uc.Currency {
 		price = foods.PriceFor(f, g)
 	}
-	return Substitute{Food: foods.ToFood(f), Grams: g, Macros: mac.Rounded(), PriceEstimate: price, MatchBasis: basis, Delta: mac.Sub(om).Rounded()}
+	return Substitute{Food: foods.ToFood(f, nil), Grams: g, Macros: mac.Rounded(), PriceEstimate: price, MatchBasis: basis, Delta: mac.Sub(om).Rounded()}
 }
 
 func (s Service) Substitutes(ctx context.Context, userID, mealID, itemID uuid.UUID, limit int) ([]Substitute, error) {

@@ -4,33 +4,65 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
+	"sort"
 
+	"github.com/google/uuid"
+
+	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
+	"github.com/nutriq/backend/internal/foods/fdc"
 	"github.com/nutriq/backend/internal/foods/seeddata"
+	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/nutrition"
 )
 
+const (
+	SourceFDC      = "usda-fdc-sr-legacy"
+	SourceEstimate = "nutriq-recipe-estimate"
+)
+
+// seedFood is one entry of seeddata/foods.json. Nutrition comes from exactly one of: an FDC record (by NDB
+// number, values machine-extracted into fdc_sr_legacy.json), a labelled NutriQ estimate, or nothing at all.
 type seedFood struct {
-	Slug               string   `json:"slug"`
-	Name               string   `json:"name"`
-	LocalNames         []string `json:"local_names"`
-	Category           string   `json:"category"`
-	CountryCode        *string  `json:"country_code"`
-	Description        string   `json:"description"`
-	Ingredients        []string `json:"ingredients"`
-	ServingSizeG       float64  `json:"serving_size_g"`
-	ServingDescription string   `json:"serving_description"`
-	Kcal               float64  `json:"kcal_100g"`
-	Protein            float64  `json:"protein_100g"`
-	Carbs              float64  `json:"carbs_100g"`
-	Fat                float64  `json:"fat_100g"`
-	Fiber              *float64 `json:"fiber_100g"`
-	Animal             string   `json:"animal"`
-	Allergens          []string `json:"allergens"`
-	MealRoles          []string `json:"meal_roles"`
-	PriceNGNPer100g    *float64 `json:"price_ngn_per_100g"`
-	SourceName         string   `json:"source_name"`
-	SourceReference    *string  `json:"source_reference"`
-	VerificationStatus string   `json:"verification_status"`
+	Slug              string   `json:"slug"`
+	Name              string   `json:"name"`
+	AltNames          []string `json:"alt_names"`
+	Category          string   `json:"category"`
+	FoodType          string   `json:"food_type"`
+	Cuisine           *string  `json:"cuisine"`
+	CountryCode       *string  `json:"country_code"`
+	PreparationMethod *string  `json:"preparation_method"`
+	Description       string   `json:"description"`
+	Ingredients       []struct {
+		Name     string  `json:"name"`
+		FoodSlug *string `json:"food_slug"`
+	} `json:"ingredients"`
+	Nutrition *struct {
+		FDCNDB   int                `json:"fdc_ndb"`
+		Match    string             `json:"match"` // exact | proxy
+		Note     string             `json:"note"`
+		Estimate map[string]float64 `json:"estimate"`
+	} `json:"nutrition"`
+	Servings []struct {
+		Label    string  `json:"label"`
+		Quantity float64 `json:"quantity"`
+		Unit     string  `json:"unit"`
+		Grams    float64 `json:"grams"`
+		Default  bool    `json:"default"`
+	} `json:"servings"`
+	Allergens []struct {
+		Allergen string `json:"allergen"`
+		Presence string `json:"presence"`
+	} `json:"allergens"`
+	Animal          string   `json:"animal"`
+	MealRoles       []string `json:"meal_roles"`
+	PriceNGNPer100g *float64 `json:"price_ngn_per_100g"`
+}
+
+type fdcDoc struct {
+	Version string     `json:"version"`
+	Foods   []fdc.Food `json:"foods"`
 }
 
 // DietTagsFor derives compatible diets from the most restrictive animal ingredient present.
@@ -48,52 +80,282 @@ func DietTagsFor(animal string) ([]string, error) {
 	return nil, fmt.Errorf("unknown animal class %q", animal)
 }
 
-// SeedParams decodes the embedded catalogue into upsert parameters.
-func SeedParams() ([]db.UpsertFoodParams, error) {
+func loadSeed() ([]seedFood, map[int]fdc.Food, error) {
 	var items []seedFood
 	if err := json.Unmarshal(seeddata.FoodsJSON, &items); err != nil {
-		return nil, fmt.Errorf("decode seed foods: %w", err)
+		return nil, nil, fmt.Errorf("decode seed foods: %w", err)
 	}
-	ngn := "NGN"
-	out := make([]db.UpsertFoodParams, 0, len(items))
+	var doc fdcDoc
+	if err := json.Unmarshal(seeddata.FDCJSON, &doc); err != nil {
+		return nil, nil, fmt.Errorf("decode FDC extract: %w", err)
+	}
+	byNDB := map[int]fdc.Food{}
+	for _, f := range doc.Foods {
+		byNDB[f.NDB] = f
+	}
+	return items, byNDB, nil
+}
+
+// SeedNDBNumbers lists the SR Legacy records the seed catalogue references (input for cmd/fdc-extract).
+func SeedNDBNumbers() ([]int, error) {
+	var items []seedFood
+	if err := json.Unmarshal(seeddata.FoodsJSON, &items); err != nil {
+		return nil, err
+	}
+	seen := map[int]bool{}
+	var out []int
+	for _, it := range items {
+		if it.Nutrition != nil && it.Nutrition.FDCNDB != 0 && !seen[it.Nutrition.FDCNDB] {
+			seen[it.Nutrition.FDCNDB] = true
+			out = append(out, it.Nutrition.FDCNDB)
+		}
+	}
+	sort.Ints(out)
+	return out, nil
+}
+
+func strp(s string) *string { return &s }
+
+// SeedInputs converts the seed catalogue into FoodInputs. Ingredient links are returned separately by slug
+// because ids only exist after the first pass.
+func SeedInputs() ([]FoodInput, map[string][]*string, error) {
+	items, byNDB, err := loadSeed()
+	if err != nil {
+		return nil, nil, err
+	}
+	out := make([]FoodInput, 0, len(items))
+	links := map[string][]*string{}
 	for _, it := range items {
 		tags, err := DietTagsFor(it.Animal)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", it.Slug, err)
+			return nil, nil, fmt.Errorf("%s: %w", it.Slug, err)
 		}
-		p := db.UpsertFoodParams{
-			Slug: it.Slug, Name: it.Name, LocalNames: nonNil(it.LocalNames), Category: it.Category, CountryCode: it.CountryCode,
-			Description: it.Description, Ingredients: nonNil(it.Ingredients), ServingSizeG: it.ServingSizeG,
-			ServingDescription: it.ServingDescription, Kcal100g: it.Kcal, Protein100g: it.Protein, Carbs100g: it.Carbs,
-			Fat100g: it.Fat, Fiber100g: it.Fiber, DietTags: tags, Allergens: nonNil(it.Allergens), MealRoles: nonNil(it.MealRoles),
-			SourceName: it.SourceName, SourceReference: it.SourceReference, VerificationStatus: it.VerificationStatus,
+		in := FoodInput{Slug: it.Slug, Name: it.Name, AltNames: it.AltNames, Category: it.Category, FoodType: it.FoodType,
+			Cuisine: it.Cuisine, CountryCode: it.CountryCode, PreparationMethod: it.PreparationMethod, Description: it.Description,
+			DietaryAttributes: tags, MealRoles: it.MealRoles, Status: "active"}
+		if in.MealRoles == nil {
+			in.MealRoles = []string{}
 		}
 		if it.PriceNGNPer100g != nil {
-			per := 100.0
-			p.PriceAmount, p.PriceCurrency, p.PricePerG = it.PriceNGNPer100g, &ngn, &per
+			in.Price = &PriceInput{Amount: *it.PriceNGNPer100g, Currency: "NGN", PerG: 100}
 		}
-		out = append(out, p)
+		for _, ing := range it.Ingredients {
+			in.Ingredients = append(in.Ingredients, IngredientInput{Name: ing.Name})
+			links[it.Slug] = append(links[it.Slug], ing.FoodSlug)
+		}
+		for _, a := range it.Allergens {
+			in.Allergens = append(in.Allergens, AllergenInput{Allergen: a.Allergen, Presence: a.Presence})
+		}
+		fdcStatus := ""
+		switch {
+		case it.Nutrition == nil:
+			// No published composition data yet: the food is listed without numbers rather than with invented ones.
+		case it.Nutrition.FDCNDB != 0:
+			rec, ok := byNDB[it.Nutrition.FDCNDB]
+			if !ok {
+				return nil, nil, fmt.Errorf("%s: NDB %d missing from fdc_sr_legacy.json; run cmd/fdc-extract", it.Slug, it.Nutrition.FDCNDB)
+			}
+			fdcStatus = "verified"
+			ref := fmt.Sprintf("FDC %d (NDB %d): %s", rec.FDCID, rec.NDB, rec.Description)
+			if it.Nutrition.Match == "proxy" {
+				// A measured record for a similar food: real data, but its fit for this food needs review.
+				fdcStatus = "pending_review"
+				ref = "Closest available record, " + ref
+				if it.Nutrition.Note != "" {
+					ref += ". " + it.Nutrition.Note
+				}
+			}
+			codes := make([]string, 0, len(rec.Nutrients))
+			for c := range rec.Nutrients {
+				codes = append(codes, c)
+			}
+			sort.Strings(codes)
+			for _, c := range codes {
+				in.Nutrients = append(in.Nutrients, NutrientInput{Code: c, Amount: rec.Nutrients[c], PerQuantity: 100, PerUnit: "g",
+					Basis: "measured", VerificationStatus: fdcStatus, Source: SourceFDC, SourceReference: strp(ref)})
+			}
+			for _, p := range rec.Portions {
+				unit, ok := fdc.PortionUnit(p)
+				if !ok {
+					continue
+				}
+				in.Servings = append(in.Servings, ServingInput{Label: fdc.PortionLabel(p), Quantity: p.Amount, Unit: unit,
+					Grams: math.Round(p.GramWeight*100) / 100, Basis: "measured", VerificationStatus: fdcStatus, Source: SourceFDC,
+					SourceReference: strp(fmt.Sprintf("FDC %d household measure", rec.FDCID))})
+			}
+		default:
+			note := it.Nutrition.Note
+			codes := make([]string, 0, len(it.Nutrition.Estimate))
+			for c := range it.Nutrition.Estimate {
+				codes = append(codes, c)
+			}
+			sort.Strings(codes)
+			for _, c := range codes {
+				in.Nutrients = append(in.Nutrients, NutrientInput{Code: c, Amount: it.Nutrition.Estimate[c], PerQuantity: 100, PerUnit: "g",
+					Basis: "estimated", VerificationStatus: "pending_review", Source: SourceEstimate, SourceReference: strp(note)})
+			}
+		}
+		// Local servings from the seed file are NutriQ estimates; they go first and win the default.
+		var local []ServingInput
+		for _, s := range it.Servings {
+			local = append(local, ServingInput{Label: s.Label, Quantity: s.Quantity, Unit: s.Unit, Grams: s.Grams, IsDefault: s.Default,
+				Basis: "estimated", VerificationStatus: "pending_review", Source: SourceEstimate})
+		}
+		merged := append(local, in.Servings...)
+		in.Servings = dedupeServings(merged)
+		in.Normalise()
+		out = append(out, in)
+	}
+	return out, links, nil
+}
+
+func dedupeServings(in []ServingInput) []ServingInput {
+	seen := map[string]bool{}
+	out := make([]ServingInput, 0, len(in))
+	for _, s := range in {
+		if seen[s.Label] {
+			continue
+		}
+		seen[s.Label] = true
+		out = append(out, s)
+	}
+	return out
+}
+
+// Seed upserts the embedded catalogue by slug. Safe to run repeatedly; it never deletes foods (plans may
+// reference them) and writes no audit entries.
+func Seed(ctx context.Context, q *db.Queries) (int, error) {
+	inputs, links, err := SeedInputs()
+	if err != nil {
+		return 0, err
+	}
+	l, err := LoadLookups(ctx, q)
+	if err != nil {
+		return 0, err
+	}
+	ids := map[string]uuid.UUID{}
+	save := func(in FoodInput) error {
+		if err := in.Validate(l); err != nil {
+			return fmt.Errorf("%s: %w (%v)", in.Slug, err, detailsOf(err))
+		}
+		var id *uuid.UUID
+		if f, err := q.GetFoodBySlug(ctx, in.Slug); err == nil {
+			id = &f.ID
+		} else if !database.IsNotFound(err) {
+			return err
+		}
+		saved, err := Save(ctx, q, l, id, in, nil, "")
+		if err != nil {
+			return fmt.Errorf("save %s: %w (%v)", in.Slug, err, detailsOf(err))
+		}
+		ids[in.Slug] = saved
+		return nil
+	}
+	for _, in := range inputs {
+		if err := save(in); err != nil {
+			return 0, err
+		}
+	}
+	// Second pass: link ingredients to catalogue foods now that every slug has an id.
+	for _, in := range inputs {
+		changed := false
+		for i, slug := range links[in.Slug] {
+			if slug == nil {
+				continue
+			}
+			id, ok := ids[*slug]
+			if !ok {
+				return 0, fmt.Errorf("%s: ingredient links unknown food %q", in.Slug, *slug)
+			}
+			in.Ingredients[i].FoodID = &id
+			changed = true
+		}
+		if changed {
+			if err := save(in); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return len(inputs), nil
+}
+
+func detailsOf(err error) map[string]string {
+	if e := httpx.AsError(err); e != nil {
+		return e.Details
+	}
+	return nil
+}
+
+// SeedSummaries returns the planning view (db.Food summary columns) of seed foods that have core nutrition,
+// computed the same way as RefreshFoodSummary. Used by unit tests that need the catalogue without a database.
+func SeedSummaries() ([]db.Food, error) {
+	inputs, _, err := SeedInputs()
+	if err != nil {
+		return nil, err
+	}
+	var out []db.Food
+	for _, in := range inputs {
+		amt := map[string]NutrientInput{}
+		for _, n := range in.Nutrients {
+			amt[n.Code] = n
+		}
+		core := []string{"energy_kcal", "protein", "carbohydrate", "fat"}
+		ok := true
+		status := "verified"
+		for _, c := range core {
+			n, has := amt[c]
+			if !has {
+				ok = false
+				break
+			}
+			if n.VerificationStatus == "pending_review" || status == "pending_review" {
+				status = "pending_review"
+			} else if n.VerificationStatus == "unverified" {
+				status = "unverified"
+			}
+		}
+		if !ok || in.Status != "active" {
+			continue
+		}
+		r1 := func(v float64) float64 { return math.Round(v*10) / 10 }
+		f := db.Food{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte("nutriq-food:"+in.Slug)), Slug: in.Slug, Name: in.Name, LocalNames: in.AltNames,
+			Category: in.Category, Kcal100g: r1(amt["energy_kcal"].Amount), Protein100g: r1(amt["protein"].Amount),
+			Carbs100g: r1(amt["carbohydrate"].Amount), Fat100g: r1(amt["fat"].Amount), DietTags: in.DietaryAttributes,
+			MealRoles: in.MealRoles, VerificationStatus: status, Status: in.Status, HasCoreNutrition: true, FoodType: in.FoodType,
+			ServingSizeG: 100, ServingDescription: "100 g"}
+		if fib, has := amt["fibre"]; has {
+			v := r1(fib.Amount)
+			f.Fiber100g = &v
+		}
+		for _, ing := range in.Ingredients {
+			f.Ingredients = append(f.Ingredients, ing.Name)
+		}
+		for _, a := range in.Allergens {
+			f.Allergens = append(f.Allergens, a.Allergen)
+		}
+		sort.Strings(f.Allergens)
+		for _, s := range in.Servings {
+			if s.IsDefault {
+				f.ServingSizeG, f.ServingDescription = s.Grams, s.Label
+			}
+		}
+		if in.Price != nil {
+			f.PriceAmount, f.PriceCurrency, f.PricePerG = &in.Price.Amount, &in.Price.Currency, &in.Price.PerG
+		}
+		out = append(out, f)
 	}
 	return out, nil
 }
 
-// Seed upserts the embedded catalogue by slug. Safe to run repeatedly.
-func Seed(ctx context.Context, q *db.Queries) (int, error) {
-	params, err := SeedParams()
+// NutrientDefsFromDB loads nutrient definitions in display order.
+func NutrientDefsFromDB(ctx context.Context, q *db.Queries) ([]nutrition.NutrientDef, error) {
+	ns, err := q.ListNutrients(ctx)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	for _, p := range params {
-		if _, err := q.UpsertFood(ctx, p); err != nil {
-			return 0, fmt.Errorf("upsert %s: %w", p.Slug, err)
-		}
+	out := make([]nutrition.NutrientDef, 0, len(ns))
+	for _, n := range ns {
+		out = append(out, toDef(n))
 	}
-	return len(params), nil
-}
-
-func nonNil(s []string) []string {
-	if s == nil {
-		return []string{}
-	}
-	return s
+	return out, nil
 }

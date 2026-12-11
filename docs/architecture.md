@@ -77,7 +77,8 @@ One Go binary per role (`api`, `worker`, `migrate`, `seed`) built from one modul
 | `users`, `auth` | Accounts, export and deletion; sign-up, verification, JWT access and rotating refresh tokens |
 | `profiles`, `preferences`, `onboarding` | Personal data, restrictions, onboarding flow |
 | `nutrition` | Target calculations (Mifflin-St Jeor, macros, water) |
-| `foods` | Food catalogue with nutrition provenance |
+| `foods` | Food catalogue (child tables per nutrient, serving, allergen, ingredient, image), search, admin API with audit log |
+| `nutrition` | Deterministic nutrition engine: unit conversion, totals, recipes, missing-data warnings (ADR-007) |
 | `mealplans` | Planning engine, validator, reviews, meals, substitutions, schedule, dashboard |
 | `assistant` (AI) | OpenAI tool-calling orchestrator, AI planner, insights (`integrations/openai` holds the HTTP client) |
 | `tracking` (progress) | Hydration, weight, progress summary, reminder settings, devices |
@@ -95,3 +96,4 @@ Handlers decode and validate input, call a service and write an envelope. Servic
 - [ADR-004 Meal planning engine & nutrition data provenance](adr/ADR-004-meal-planning-and-nutrition-data.md)
 - [ADR-005 Offline support & sync](adr/ADR-005-offline-sync.md)
 - [ADR-006 Reminders & notifications](adr/ADR-006-reminders.md)
+- [ADR-007 Food catalogue & nutrition engine](adr/ADR-007-food-catalogue-and-nutrition-engine.md)

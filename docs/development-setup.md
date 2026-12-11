@@ -108,6 +108,8 @@ API_URL=http://localhost:8080/api/v1 API_LOG=/tmp/api.log make smoke
 | Change SQL queries | edit `services/api/internal/database/queries/*.sql`, then `make -C services/api sqlc` |
 | Change the API contract | edit `packages/api-contracts/*`, then `make contracts` (see [api-conventions.md](api-conventions.md)) |
 | Reset local data | `docker compose down -v` (**deletes the local database volume**) |
+| Grant catalogue admin rights | `cd services/api && go run ./cmd/admin grant-role -email you@example.com -role nutrition_data_manager` (or `admin`, `user`) |
+| Refresh USDA nutrient values | download the [FDC SR Legacy JSON](https://fdc.nal.usda.gov/download-datasets) (CC0), then `cd services/api && go run ./cmd/fdc-extract -in FoodData_Central_sr_legacy_food_json_2018-04.json` (rewrites `internal/foods/seeddata/fdc_sr_legacy.json` for the NDB numbers the seed uses) and `go run ./cmd/seed` |
 | Every command | `make help` |
 
 ## Environment variables

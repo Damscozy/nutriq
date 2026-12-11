@@ -27,16 +27,16 @@ Handlers never touch the database. Services call sqlc queries, and multi-stateme
 - **Numbers:** `numeric(p, s)` for measured values and money (`weight_kg numeric(5,1)`, `budget_amount numeric(12,2)`). Never `float` for money.
 - **Flexible data:** `jsonb` only for documents read and written whole: onboarding drafts, meal slot lists, plan targets and validation results, reminder settings. Anything filtered or joined on is a real column.
 - **Idempotency:** offline-capable writes carry a client-generated `client_id` with `UNIQUE (user_id, client_id)` (or a composite primary key), and inserts use `ON CONFLICT DO NOTHING`.
-- **Search:** `pg_trgm` GIN index on `foods.name` for fuzzy search. `citext` for case-insensitive email.
+- **Search:** `food_search.document` (tsvector, `simple` config over unaccented names, alternative names, cuisine, category and ingredients) with a GIN index, plus `pg_trgm` on `foods.name` for spelling variants. `citext` for case-insensitive email.
 - **Secrets:** refresh tokens, verification codes and password-reset tokens are stored as SHA-256 hashes, and passwords as bcrypt hashes. No plaintext secrets in the database.
 
-## Current schema (25 tables)
+## Current schema (38 tables)
 
 | Area | Tables |
 |---|---|
 | Accounts and auth | `users` (`full_name`, `status`, `email_verified_at`), `user_auth_identities` (Google `sub` → user), `user_consents` (Terms/Privacy version accepted, with source), `refresh_tokens` (rotation families), `auth_codes` (email verification), `password_reset_tokens` (hashed, single use) |
 | Profile | `onboarding_progress` (resume step, completed steps, draft), `profiles` (1:1 facts, see below), `user_dietary_restrictions`, `user_allergies`, `user_food_preferences`, `profile_change_log`, `preferences` (favourite/disliked foods, excluded ingredients) |
-| Catalogue | `foods` (nutrition per 100 g, provenance and `verification_status`) |
+| Catalogue (Phase 3) | `foods` (core record plus summary columns), `food_categories` (two levels), `food_preparation_methods`, `food_data_sources`, `nutrients` (nutrient definitions), `food_nutrients`, `food_serving_sizes`, `food_ingredients`, `food_allergens`, `food_dietary_attributes`, `food_images`, `food_search` (tsvector document), `food_audit_log`, `user_food_searches` (recent searches) |
 | Planning | `meal_plans`, `meals`, `meal_items`, `meal_actions` (idempotent complete/skip log) |
 | Daily life | `hydration_entries`, `body_measurements` (weight/height snapshots from logs, onboarding and profile edits), `reminder_settings`, `devices` (push tokens) |
 | Assistant | `conversations`, `chat_messages` |
@@ -49,6 +49,16 @@ Handlers never touch the database. Services call sqlc queries, and multi-stateme
 - `user_dietary_restrictions.restriction` is a code (`vegetarian`, `vegan`, `pescatarian`, `halal`, `gluten_free`, `dairy_free`, `low_sodium`, `other` + details). The engine enforces the diet, halal, gluten-free and dairy-free ones; `low_sodium` and `other` are recorded and shared with the assistant but not checked automatically.
 - Changing restrictions or allergies flags active plans `needs_revalidation`.
 - `profile_change_log` records which section and field names changed and from where (onboarding, profile, assistant). It never stores the values.
+
+### Food catalogue (Phase 3, see ADR-007)
+
+- **Child tables are the source of truth.** `food_nutrients` has one row per food and nutrient, stored per 100 g (or 100 ml), with `source_id`, `source_reference`, `basis` (`measured`, `label`, `calculated`, `estimated`), `verification_status` and `reviewed_at`. A CHECK forbids `estimated` + `verified`. A missing nutrient has no row; it is never stored as zero.
+- **Nutrients are rows, not columns.** Adding a nutrient is an INSERT into `nutrients` (code, unit, FDC nutrient id), not a schema change.
+- **Servings are per food.** `food_serving_sizes` holds the label, quantity, unit and gram weight of each household measure, with its own source and verification. At most one default per food (partial unique index). There is no universal cup, piece or plate weight.
+- **Summary columns on `foods`** (`kcal_100g`, macros, `allergens`, `diet_tags`, `ingredients`, `serving_size_g`, `image_url`, `verification_status`, `source_name`, `has_core_nutrition`) are recomputed by `RefreshFoodSummary` in the same transaction as every catalogue write. The meal planner and assistant read these columns; the API detail endpoints read the child tables.
+- `foods.status` is `active` or `archived`. Archived foods disappear from search and planning, but existing meal items keep their foreign keys.
+- `food_audit_log` records every admin write (actor, action, changed fields). `users.role` is `user`, `admin` or `nutrition_data_manager`.
+- `user_food_searches` keeps each user's 20 latest normalised queries (primary key `user_id, normalised`).
 
 ## Connection management
 

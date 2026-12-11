@@ -13,8 +13,18 @@ import type {
   Dashboard,
   DataExport,
   DeviceRegistration,
+  CalculationItem,
+  CalculationResult,
   Food,
   FoodCategory,
+  FoodDetail,
+  FoodServings,
+  FoodSort,
+  FoodType,
+  PopularFood,
+  RecentFoodSearch,
+  RecipeCalculationInput,
+  RecipeCalculationResult,
   GeneratePlanRequest,
   HydrationDay,
   HydrationEntry,
@@ -104,19 +114,41 @@ export const profileApi = {
 export interface FoodQuery {
   q?: string;
   category?: string;
+  food_type?: FoodType;
+  cuisine?: string;
+  ingredient?: string;
   diet?: string;
   country?: string;
   exclude_allergens?: string[];
   ids?: string[];
+  has_nutrition?: boolean;
+  sort?: FoodSort;
   limit?: number;
   cursor?: string | null;
 }
 
+function foodQuery(query: FoodQuery) {
+  return {
+    ...query,
+    cursor: query.cursor ?? undefined,
+    has_nutrition: query.has_nutrition ? 'true' : undefined,
+    exclude_allergens: query.exclude_allergens?.length ? query.exclude_allergens.join(',') : undefined,
+    ids: query.ids?.length ? query.ids.join(',') : undefined,
+  };
+}
+
 export const foodsApi = {
-  list: (query: FoodQuery, o?: Opts) =>
-    api.get<Paginated<Food>>('/foods', { ...o, query: { ...query, cursor: query.cursor ?? undefined } }),
+  list: (query: FoodQuery, o?: Opts) => api.get<Paginated<Food>>('/foods', { ...o, query: foodQuery(query) }),
+  /** Ranked search; the first page is saved to the user's recent searches. */
+  search: (query: FoodQuery & { q: string }, o?: Opts) => api.get<Paginated<Food>>('/foods/search', { ...o, query: foodQuery(query) }),
+  recentSearches: (o?: Opts) => api.get<RecentFoodSearch[]>('/foods/search/recent', o),
+  clearRecentSearches: () => api.delete<void>('/foods/search/recent'),
+  popular: (o?: Opts) => api.get<PopularFood[]>('/foods/popular', o),
   categories: (o?: Opts) => api.get<FoodCategory[]>('/foods/categories', o),
-  get: (id: string, o?: Opts) => api.get<Food>(`/foods/${encodeURIComponent(id)}`, o),
+  get: (id: string, o?: Opts) => api.get<FoodDetail>(`/foods/${encodeURIComponent(id)}`, o),
+  servings: (id: string, o?: Opts) => api.get<FoodServings>(`/foods/${encodeURIComponent(id)}/servings`, o),
+  calculate: (items: CalculationItem[]) => api.post<CalculationResult>('/nutrition/calculate', { items }),
+  calculateRecipe: (body: RecipeCalculationInput) => api.post<RecipeCalculationResult>('/recipes/calculate', body),
 };
 
 export const mealPlansApi = {

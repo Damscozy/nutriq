@@ -2,1699 +2,3184 @@
  {
   "slug": "white-rice-boiled",
   "name": "White rice (boiled)",
-  "local_names": [
-   "Rice"
+  "alt_names": [
+   "Plain rice",
+   "Boiled rice",
+   "White rice"
   ],
-  "category": "grains_starches",
+  "category": "rice_grains",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Plain boiled long-grain white rice.",
   "ingredients": [
-   "white rice",
-   "water"
+   {
+    "name": "white rice"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 200,
-  "serving_description": "1 cup cooked",
-  "kcal_100g": 130,
-  "protein_100g": 2.7,
-  "carbs_100g": 28.2,
-  "fat_100g": 0.3,
-  "fiber_100g": 0.4,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 20045,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 150,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 20045 Rice, white, long-grain, regular, enriched, cooked",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 150
  },
  {
   "slug": "jollof-rice",
   "name": "Jollof rice",
-  "local_names": [
-   "Party jollof"
+  "alt_names": [
+   "Party jollof",
+   "Jollof",
+   "Jellof rice",
+   "Jolof rice"
   ],
-  "category": "grains_starches",
+  "category": "rice_grains",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "stewed",
   "description": "Rice cooked in a spiced tomato and pepper base. Values vary by recipe and oil used.",
   "ingredients": [
-   "parboiled rice",
-   "tomato",
-   "tatashe (red bell pepper)",
-   "onion",
-   "vegetable oil",
-   "stock seasoning"
+   {
+    "name": "parboiled rice",
+    "food_slug": "rice-white-raw"
+   },
+   {
+    "name": "tomato",
+    "food_slug": "tomatoes-raw"
+   },
+   {
+    "name": "tatashe (red bell pepper)",
+    "food_slug": "tatashe-raw"
+   },
+   {
+    "name": "onion",
+    "food_slug": "onion-raw"
+   },
+   {
+    "name": "vegetable oil",
+    "food_slug": "groundnut-oil"
+   },
+   {
+    "name": "stock seasoning"
+   }
   ],
-  "serving_size_g": 250,
-  "serving_description": "1 plate (about 1¼ cups)",
-  "kcal_100g": 150,
-  "protein_100g": 2.8,
-  "carbs_100g": 25.0,
-  "fat_100g": 4.2,
-  "fiber_100g": 0.8,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 150,
+    "protein": 2.8,
+    "carbohydrate": 25.0,
+    "fat": 4.2,
+    "fibre": 0.8
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 plate",
+    "quantity": 1.0,
+    "unit": "plate",
+    "grams": 250,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 400,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 400
  },
  {
   "slug": "ofada-rice",
   "name": "Ofada rice (boiled)",
-  "local_names": [
+  "alt_names": [
    "Ofada",
    "Abakaliki rice"
   ],
-  "category": "grains_starches",
+  "category": "rice_grains",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Local unpolished Nigerian rice, boiled plain.",
   "ingredients": [
-   "ofada rice",
-   "water"
+   {
+    "name": "ofada rice"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 200,
-  "serving_description": "1 cup cooked",
-  "kcal_100g": 125,
-  "protein_100g": 2.7,
-  "carbs_100g": 25.6,
-  "fat_100g": 1.0,
-  "fiber_100g": 1.8,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 20037,
+   "match": "proxy",
+   "note": "USDA cooked brown long-grain rice used as the closest available record for unpolished ofada rice."
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 250,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": "Approximated from brown rice, cooked",
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 250
  },
  {
   "slug": "nigerian-fried-rice",
   "name": "Nigerian fried rice",
-  "local_names": [],
-  "category": "grains_starches",
+  "alt_names": [
+   "Fried rice"
+  ],
+  "category": "rice_grains",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "fried",
   "description": "Rice stir-fried with vegetables and curry. Values exclude added meat.",
   "ingredients": [
-   "rice",
-   "mixed vegetables",
-   "liver (optional)",
-   "curry",
-   "vegetable oil"
+   {
+    "name": "rice",
+    "food_slug": "rice-white-raw"
+   },
+   {
+    "name": "mixed vegetables"
+   },
+   {
+    "name": "liver (optional)"
+   },
+   {
+    "name": "curry"
+   },
+   {
+    "name": "vegetable oil",
+    "food_slug": "groundnut-oil"
+   }
   ],
-  "serving_size_g": 250,
-  "serving_description": "1 plate",
-  "kcal_100g": 165,
-  "protein_100g": 3.5,
-  "carbs_100g": 25.0,
-  "fat_100g": 5.5,
-  "fiber_100g": 1.0,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 165,
+    "protein": 3.5,
+    "carbohydrate": 25.0,
+    "fat": 5.5,
+    "fibre": 1.0
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 plate",
+    "quantity": 1,
+    "unit": "plate",
+    "grams": 250,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 450,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 450
  },
  {
   "slug": "spaghetti-boiled",
   "name": "Spaghetti (boiled)",
-  "local_names": [
+  "alt_names": [
    "Spag"
   ],
-  "category": "grains_starches",
+  "category": "rice_grains",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Plain boiled spaghetti.",
   "ingredients": [
-   "wheat pasta",
-   "water"
+   {
+    "name": "wheat pasta"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 200,
-  "serving_description": "1 cup cooked",
-  "kcal_100g": 158,
-  "protein_100g": 5.8,
-  "carbs_100g": 30.9,
-  "fat_100g": 0.9,
-  "fiber_100g": 1.8,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 20121,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [
-   "wheat_gluten"
+   {
+    "allergen": "wheat_gluten",
+    "presence": "contains"
+   }
   ],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 200,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 20121 Pasta, cooked, enriched, without added salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 200
  },
  {
   "slug": "yam-boiled",
   "name": "Yam (boiled)",
-  "local_names": [
+  "alt_names": [
    "Isu",
    "Ji",
    "Doya"
   ],
-  "category": "grains_starches",
+  "category": "tubers",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Boiled white yam slices.",
   "ingredients": [
-   "yam",
-   "water"
+   {
+    "name": "yam",
+    "food_slug": "yam-raw"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 200,
-  "serving_description": "2 medium slices",
-  "kcal_100g": 116,
-  "protein_100g": 1.5,
-  "carbs_100g": 27.5,
-  "fat_100g": 0.1,
-  "fiber_100g": 3.9,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11602,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "2 medium slices",
+    "quantity": 2.0,
+    "unit": "slice",
+    "grams": 200,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base",
    "breakfast"
   ],
-  "price_ngn_per_100g": 150,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11602 Yam, cooked, boiled, drained, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 150
  },
  {
   "slug": "yam-porridge",
   "name": "Yam porridge (asaro)",
-  "local_names": [
-   "Asaro"
+  "alt_names": [
+   "Asaro",
+   "Yam pottage"
   ],
-  "category": "grains_starches",
+  "category": "prepared_meals",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "stewed",
   "description": "Yam cooked soft in a pepper and palm-oil sauce.",
   "ingredients": [
-   "yam",
-   "palm oil",
-   "pepper",
-   "onion",
-   "crayfish (optional)"
+   {
+    "name": "yam",
+    "food_slug": "yam-raw"
+   },
+   {
+    "name": "palm oil",
+    "food_slug": "palm-oil"
+   },
+   {
+    "name": "pepper",
+    "food_slug": "scotch-bonnet-raw"
+   },
+   {
+    "name": "onion",
+    "food_slug": "onion-raw"
+   },
+   {
+    "name": "crayfish (optional)"
+   }
   ],
-  "serving_size_g": 300,
-  "serving_description": "1 bowl",
-  "kcal_100g": 130,
-  "protein_100g": 1.6,
-  "carbs_100g": 23.0,
-  "fat_100g": 3.8,
-  "fiber_100g": 2.6,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 130,
+    "protein": 1.6,
+    "carbohydrate": 23.0,
+    "fat": 3.8,
+    "fibre": 2.6
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 bowl",
+    "quantity": 1,
+    "unit": "bowl",
+    "grams": 300,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 300,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 300
  },
  {
   "slug": "plantain-boiled",
   "name": "Plantain (boiled)",
-  "local_names": [
-   "Ogede"
+  "alt_names": [
+   "Boiled plantain",
+   "Ogede sise"
   ],
-  "category": "grains_starches",
+  "category": "tubers",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Boiled plantain.",
   "ingredients": [
-   "ripe or unripe plantain",
-   "water"
+   {
+    "name": "ripe or unripe plantain"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 150,
-  "serving_description": "1 medium plantain",
-  "kcal_100g": 116,
-  "protein_100g": 0.8,
-  "carbs_100g": 31.2,
-  "fat_100g": 0.2,
-  "fiber_100g": 2.3,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9278,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium plantain",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 150,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base",
    "breakfast"
   ],
-  "price_ngn_per_100g": 150,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 09278 Plantains, cooked",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 150
  },
  {
   "slug": "dodo-fried-plantain",
   "name": "Fried plantain (dodo)",
-  "local_names": [
-   "Dodo"
+  "alt_names": [
+   "Dodo",
+   "Fried plantain",
+   "Fried ripe plantain"
   ],
-  "category": "grains_starches",
+  "category": "tubers",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "fried",
   "description": "Ripe plantain slices fried in vegetable oil.",
   "ingredients": [
-   "ripe plantain",
-   "vegetable oil",
-   "salt"
+   {
+    "name": "ripe plantain",
+    "food_slug": "plantain-ripe-raw"
+   },
+   {
+    "name": "vegetable oil",
+    "food_slug": "groundnut-oil"
+   },
+   {
+    "name": "salt"
+   }
   ],
-  "serving_size_g": 120,
-  "serving_description": "1 medium plantain, sliced",
-  "kcal_100g": 230,
-  "protein_100g": 1.0,
-  "carbs_100g": 37.0,
-  "fat_100g": 9.0,
-  "fiber_100g": 2.3,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9447,
+   "match": "proxy",
+   "note": "USDA \"Plantains, yellow, fried, Latino restaurant\" used as the closest available record for dodo."
+  },
+  "servings": [
+   {
+    "label": "1 medium plantain (sliced)",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 120,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base",
    "side",
    "snack"
   ],
-  "price_ngn_per_100g": 250,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 250
  },
  {
   "slug": "sweet-potato-boiled",
   "name": "Sweet potato (boiled)",
-  "local_names": [
+  "alt_names": [
    "Anamo"
   ],
-  "category": "grains_starches",
+  "category": "tubers",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Boiled sweet potato without skin.",
   "ingredients": [
-   "sweet potato",
-   "water"
+   {
+    "name": "sweet potato"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 150,
-  "serving_description": "1 medium potato",
-  "kcal_100g": 76,
-  "protein_100g": 1.4,
-  "carbs_100g": 17.7,
-  "fat_100g": 0.1,
-  "fiber_100g": 2.5,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11510,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium potato",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 150,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base",
    "breakfast"
   ],
-  "price_ngn_per_100g": 120,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11510 Sweet potato, cooked, boiled, without skin",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 120
  },
  {
   "slug": "irish-potato-boiled",
   "name": "Irish potato (boiled)",
-  "local_names": [],
-  "category": "grains_starches",
+  "alt_names": [],
+  "category": "tubers",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Boiled potato without skin.",
   "ingredients": [
-   "potato",
-   "water"
+   {
+    "name": "potato"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 150,
-  "serving_description": "1 medium potato",
-  "kcal_100g": 86,
-  "protein_100g": 1.7,
-  "carbs_100g": 20.0,
-  "fat_100g": 0.1,
-  "fiber_100g": 1.8,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11367,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium potato",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 150,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 250,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11367 Potatoes, boiled, cooked without skin, flesh, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 250
  },
  {
   "slug": "white-bread",
   "name": "White bread (sliced)",
-  "local_names": [
+  "alt_names": [
    "Agege bread (similar)"
   ],
-  "category": "grains_starches",
+  "category": "rice_grains",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "baked",
   "description": "Commercial white bread. Agege bread is similar but usually higher in sugar.",
   "ingredients": [
-   "wheat flour",
-   "yeast",
-   "sugar",
-   "salt"
+   {
+    "name": "wheat flour"
+   },
+   {
+    "name": "yeast"
+   },
+   {
+    "name": "sugar"
+   },
+   {
+    "name": "salt"
+   }
   ],
-  "serving_size_g": 60,
-  "serving_description": "2 slices",
-  "kcal_100g": 266,
-  "protein_100g": 7.6,
-  "carbs_100g": 50.6,
-  "fat_100g": 3.3,
-  "fiber_100g": 2.4,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 18069,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "2 slices",
+    "quantity": 2.0,
+    "unit": "slice",
+    "grams": 60,
+    "default": true
+   }
+  ],
   "allergens": [
-   "wheat_gluten"
+   {
+    "allergen": "wheat_gluten",
+    "presence": "contains"
+   }
   ],
+  "animal": "none",
   "meal_roles": [
    "breakfast",
    "base"
   ],
-  "price_ngn_per_100g": 250,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 18069 Bread, white, commercially prepared",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 250
  },
  {
   "slug": "oats-porridge",
   "name": "Oat porridge (made with water)",
-  "local_names": [
+  "alt_names": [
+   "Oatmeal",
    "Oats"
   ],
-  "category": "breakfast",
+  "category": "rice_grains",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Oats cooked in water.",
   "ingredients": [
-   "rolled oats",
-   "water"
+   {
+    "name": "rolled oats"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 240,
-  "serving_description": "1 cup cooked",
-  "kcal_100g": 71,
-  "protein_100g": 2.5,
-  "carbs_100g": 12.0,
-  "fat_100g": 1.5,
-  "fiber_100g": 1.7,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 8121,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [
-   "wheat_gluten"
+   {
+    "allergen": "wheat_gluten",
+    "presence": "contains"
+   }
   ],
+  "animal": "none",
   "meal_roles": [
    "breakfast"
   ],
-  "price_ngn_per_100g": 300,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 08121 Cereals, oats, regular and quick, cooked with water, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 300
  },
  {
   "slug": "pap-ogi",
   "name": "Pap (ogi / akamu)",
-  "local_names": [
+  "alt_names": [
    "Ogi",
    "Akamu",
-   "Koko"
+   "Koko",
+   "Pap"
   ],
-  "category": "breakfast",
+  "category": "rice_grains",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "fermented",
   "description": "Smooth fermented corn porridge, without added milk or sugar.",
   "ingredients": [
-   "fermented maize starch",
-   "water"
+   {
+    "name": "fermented maize starch"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 250,
-  "serving_description": "1 bowl",
-  "kcal_100g": 45,
-  "protein_100g": 0.6,
-  "carbs_100g": 10.0,
-  "fat_100g": 0.3,
-  "fiber_100g": 0.3,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 45,
+    "protein": 0.6,
+    "carbohydrate": 10.0,
+    "fat": 0.3,
+    "fibre": 0.3
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 bowl",
+    "quantity": 1,
+    "unit": "bowl",
+    "grams": 250,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "breakfast"
   ],
-  "price_ngn_per_100g": 80,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 80
  },
  {
   "slug": "boiled-corn",
   "name": "Boiled corn",
-  "local_names": [
+  "alt_names": [
    "Agbado",
-   "Oka"
+   "Boiled maize",
+   "Corn on the cob"
   ],
-  "category": "grains_starches",
+  "category": "rice_grains",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Boiled fresh maize.",
   "ingredients": [
-   "fresh corn",
-   "water"
+   {
+    "name": "fresh corn"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 150,
-  "serving_description": "1 medium cob (kernels)",
-  "kcal_100g": 96,
-  "protein_100g": 3.4,
-  "carbs_100g": 21.0,
-  "fat_100g": 1.5,
-  "fiber_100g": 2.4,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11168,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium cob (kernels)",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 150,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "snack",
    "base"
   ],
-  "price_ngn_per_100g": 150,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11168 Corn, sweet, yellow, cooked, boiled, drained, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 150
  },
  {
   "slug": "eba",
   "name": "Eba (garri)",
-  "local_names": [
+  "alt_names": [
    "Garri",
-   "Eba"
+   "Gari",
+   "Eba garri"
   ],
   "category": "swallows",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "reconstituted",
   "description": "Garri stirred into hot water to a firm swallow.",
   "ingredients": [
-   "garri (cassava flakes)",
-   "hot water"
+   {
+    "name": "garri (cassava flakes)"
+   },
+   {
+    "name": "hot water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 250,
-  "serving_description": "1 medium wrap",
-  "kcal_100g": 135,
-  "protein_100g": 0.7,
-  "carbs_100g": 32.0,
-  "fat_100g": 0.2,
-  "fiber_100g": 1.5,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 135,
+    "protein": 0.7,
+    "carbohydrate": 32.0,
+    "fat": 0.2,
+    "fibre": 1.5
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 medium wrap",
+    "quantity": 1,
+    "unit": "wrap",
+    "grams": 250,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 100,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 100
  },
  {
   "slug": "pounded-yam",
   "name": "Pounded yam",
-  "local_names": [
+  "alt_names": [
    "Iyan",
-   "Pounded yam"
+   "Pounded yam",
+   "Poundo"
   ],
   "category": "swallows",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "pounded",
   "description": "Boiled yam pounded smooth.",
   "ingredients": [
-   "yam",
-   "water"
+   {
+    "name": "yam",
+    "food_slug": "yam-raw"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 250,
-  "serving_description": "1 medium wrap",
-  "kcal_100g": 118,
-  "protein_100g": 1.5,
-  "carbs_100g": 28.0,
-  "fat_100g": 0.2,
-  "fiber_100g": 1.3,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 118,
+    "protein": 1.5,
+    "carbohydrate": 28.0,
+    "fat": 0.2,
+    "fibre": 1.3
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 medium wrap",
+    "quantity": 1,
+    "unit": "wrap",
+    "grams": 250,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 250,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 250
  },
  {
   "slug": "amala",
   "name": "Amala",
-  "local_names": [
+  "alt_names": [
    "Amala isu",
-   "Elubo"
+   "Elubo",
+   "Àmàlà"
   ],
   "category": "swallows",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "reconstituted",
   "description": "Swallow made from dried yam flour.",
   "ingredients": [
-   "yam flour (elubo)",
-   "hot water"
+   {
+    "name": "yam flour (elubo)"
+   },
+   {
+    "name": "hot water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 250,
-  "serving_description": "1 medium wrap",
-  "kcal_100g": 115,
-  "protein_100g": 1.2,
-  "carbs_100g": 27.0,
-  "fat_100g": 0.2,
-  "fiber_100g": 2.0,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 115,
+    "protein": 1.2,
+    "carbohydrate": 27.0,
+    "fat": 0.2,
+    "fibre": 2.0
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 medium wrap",
+    "quantity": 1,
+    "unit": "wrap",
+    "grams": 250,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "base"
   ],
-  "price_ngn_per_100g": 150,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 150
  },
  {
   "slug": "beans-boiled",
   "name": "Beans (boiled cowpeas)",
-  "local_names": [
+  "alt_names": [
    "Ewa",
-   "Oloyin",
-   "Black-eyed beans"
+   "Boiled beans",
+   "Black-eyed peas",
+   "Cowpeas"
   ],
   "category": "legumes",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Plain boiled brown or black-eyed beans.",
   "ingredients": [
-   "cowpeas",
-   "water"
+   {
+    "name": "cowpeas",
+    "food_slug": "cowpeas-raw"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 170,
-  "serving_description": "1 cup cooked",
-  "kcal_100g": 116,
-  "protein_100g": 7.7,
-  "carbs_100g": 20.8,
-  "fat_100g": 0.5,
-  "fiber_100g": 6.5,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 16063,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "protein",
    "base"
   ],
-  "price_ngn_per_100g": 150,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 16063 Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 150
  },
  {
   "slug": "beans-porridge",
   "name": "Beans porridge (ewa)",
-  "local_names": [
-   "Ewa riro"
+  "alt_names": [
+   "Ewa riro",
+   "Beans pottage",
+   "Beans and plantain porridge"
   ],
-  "category": "legumes",
+  "category": "prepared_meals",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "stewed",
   "description": "Beans cooked soft in palm oil and pepper.",
   "ingredients": [
-   "cowpeas",
-   "palm oil",
-   "pepper",
-   "onion",
-   "crayfish (optional)"
+   {
+    "name": "cowpeas",
+    "food_slug": "cowpeas-raw"
+   },
+   {
+    "name": "palm oil",
+    "food_slug": "palm-oil"
+   },
+   {
+    "name": "pepper",
+    "food_slug": "scotch-bonnet-raw"
+   },
+   {
+    "name": "onion",
+    "food_slug": "onion-raw"
+   },
+   {
+    "name": "crayfish (optional)"
+   }
   ],
-  "serving_size_g": 300,
-  "serving_description": "1 bowl",
-  "kcal_100g": 140,
-  "protein_100g": 7.0,
-  "carbs_100g": 19.0,
-  "fat_100g": 4.0,
-  "fiber_100g": 5.0,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 140,
+    "protein": 7.0,
+    "carbohydrate": 19.0,
+    "fat": 4.0,
+    "fibre": 5.0
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 bowl",
+    "quantity": 1,
+    "unit": "bowl",
+    "grams": 300,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "protein",
    "base"
   ],
-  "price_ngn_per_100g": 300,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 300
  },
  {
   "slug": "moi-moi",
   "name": "Moi moi",
-  "local_names": [
+  "alt_names": [
    "Moin moin",
-   "Olele"
+   "Moin-moin",
+   "Moimoi",
+   "Moi-moi",
+   "Olele",
+   "Alele"
   ],
   "category": "legumes",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "steamed",
   "description": "Steamed bean pudding. Contains egg in many recipes.",
   "ingredients": [
-   "peeled beans",
-   "pepper",
-   "onion",
-   "vegetable oil",
-   "egg (optional)"
+   {
+    "name": "peeled beans",
+    "food_slug": "cowpeas-raw"
+   },
+   {
+    "name": "pepper",
+    "food_slug": "scotch-bonnet-raw"
+   },
+   {
+    "name": "onion",
+    "food_slug": "onion-raw"
+   },
+   {
+    "name": "vegetable oil",
+    "food_slug": "groundnut-oil"
+   },
+   {
+    "name": "egg (optional)",
+    "food_slug": "egg-boiled"
+   }
   ],
-  "serving_size_g": 130,
-  "serving_description": "1 wrap",
-  "kcal_100g": 170,
-  "protein_100g": 9.0,
-  "carbs_100g": 15.0,
-  "fat_100g": 8.0,
-  "fiber_100g": 4.0,
-  "animal": "dairy_egg",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 170,
+    "protein": 9.0,
+    "carbohydrate": 15.0,
+    "fat": 8.0,
+    "fibre": 4.0
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 wrap",
+    "quantity": 1,
+    "unit": "wrap",
+    "grams": 130,
+    "default": true
+   }
+  ],
   "allergens": [
-   "egg"
+   {
+    "allergen": "egg",
+    "presence": "contains"
+   }
   ],
+  "animal": "dairy_egg",
   "meal_roles": [
    "protein",
    "side",
    "breakfast"
   ],
-  "price_ngn_per_100g": 350,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 350
  },
  {
   "slug": "akara",
   "name": "Akara (bean fritters)",
-  "local_names": [
+  "alt_names": [
    "Kosai",
-   "Akara"
+   "Akara balls",
+   "Bean cakes",
+   "Accara"
   ],
   "category": "legumes",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "deep_fried",
   "description": "Deep-fried bean fritters.",
   "ingredients": [
-   "peeled beans",
-   "onion",
-   "pepper",
-   "vegetable oil"
+   {
+    "name": "peeled beans",
+    "food_slug": "cowpeas-raw"
+   },
+   {
+    "name": "onion",
+    "food_slug": "onion-raw"
+   },
+   {
+    "name": "pepper",
+    "food_slug": "scotch-bonnet-raw"
+   },
+   {
+    "name": "vegetable oil",
+    "food_slug": "groundnut-oil"
+   }
   ],
-  "serving_size_g": 100,
-  "serving_description": "4 small balls",
-  "kcal_100g": 280,
-  "protein_100g": 11.0,
-  "carbs_100g": 22.0,
-  "fat_100g": 17.0,
-  "fiber_100g": 5.0,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 280,
+    "protein": 11.0,
+    "carbohydrate": 22.0,
+    "fat": 17.0,
+    "fibre": 5.0
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "4 small balls",
+    "quantity": 4.0,
+    "unit": "ball",
+    "grams": 100,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "protein",
    "breakfast",
    "snack"
   ],
-  "price_ngn_per_100g": 400,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 400
  },
  {
   "slug": "lentils-boiled",
   "name": "Lentils (boiled)",
-  "local_names": [],
+  "alt_names": [],
   "category": "legumes",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "boiled",
   "description": "Plain boiled lentils.",
   "ingredients": [
-   "lentils",
-   "water"
+   {
+    "name": "lentils"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 200,
-  "serving_description": "1 cup cooked",
-  "kcal_100g": 116,
-  "protein_100g": 9.0,
-  "carbs_100g": 20.1,
-  "fat_100g": 0.4,
-  "fiber_100g": 7.9,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 16070,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "protein",
    "side"
   ],
-  "price_ngn_per_100g": 500,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 16070 Lentils, mature seeds, cooked, boiled, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 500
  },
  {
   "slug": "chickpeas-boiled",
   "name": "Chickpeas (boiled)",
-  "local_names": [],
+  "alt_names": [],
   "category": "legumes",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "boiled",
   "description": "Plain boiled chickpeas.",
   "ingredients": [
-   "chickpeas",
-   "water"
+   {
+    "name": "chickpeas"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
   ],
-  "serving_size_g": 160,
-  "serving_description": "1 cup cooked",
-  "kcal_100g": 164,
-  "protein_100g": 8.9,
-  "carbs_100g": 27.4,
-  "fat_100g": 2.6,
-  "fiber_100g": 7.6,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 16057,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "protein",
    "side",
    "snack"
   ],
-  "price_ngn_per_100g": 600,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 16057 Chickpeas (garbanzo beans), mature seeds, cooked, boiled, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 600
  },
  {
   "slug": "groundnuts-roasted",
   "name": "Groundnuts (dry-roasted)",
-  "local_names": [
+  "alt_names": [
+   "Groundnuts",
    "Epa",
-   "Ahuekere",
-   "Gyada"
+   "Peanuts"
   ],
-  "category": "snacks",
+  "category": "nuts_seeds",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "roasted",
   "description": "Dry-roasted unsalted peanuts.",
   "ingredients": [
-   "peanuts"
+   {
+    "name": "peanuts"
+   }
   ],
-  "serving_size_g": 30,
-  "serving_description": "1 small handful",
-  "kcal_100g": 585,
-  "protein_100g": 24.4,
-  "carbs_100g": 21.3,
-  "fat_100g": 49.7,
-  "fiber_100g": 8.0,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 16390,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 small handful",
+    "quantity": 1,
+    "unit": "handful",
+    "grams": 30,
+    "default": true
+   }
+  ],
   "allergens": [
-   "peanut"
+   {
+    "allergen": "peanut",
+    "presence": "contains"
+   }
   ],
+  "animal": "none",
   "meal_roles": [
    "snack"
   ],
-  "price_ngn_per_100g": 400,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 16390 Peanuts, all types, dry-roasted, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 400
  },
  {
   "slug": "egusi-soup",
   "name": "Egusi soup",
-  "local_names": [
+  "alt_names": [
    "Obe egusi",
-   "Miyan agushi"
+   "Miyan agushi",
+   "Egwusi soup",
+   "Melon soup"
   ],
   "category": "soups_stews",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "stewed",
   "description": "Ground melon seed soup with leafy greens. Add meat or fish separately.",
   "ingredients": [
-   "ground melon seeds",
-   "palm oil",
-   "leafy vegetables",
-   "crayfish",
-   "stockfish",
-   "pepper"
+   {
+    "name": "ground melon seeds",
+    "food_slug": "egusi-seeds"
+   },
+   {
+    "name": "palm oil",
+    "food_slug": "palm-oil"
+   },
+   {
+    "name": "leafy vegetables"
+   },
+   {
+    "name": "crayfish"
+   },
+   {
+    "name": "stockfish"
+   },
+   {
+    "name": "pepper",
+    "food_slug": "scotch-bonnet-raw"
+   }
   ],
-  "serving_size_g": 200,
-  "serving_description": "1 serving bowl",
-  "kcal_100g": 230,
-  "protein_100g": 10.0,
-  "carbs_100g": 5.0,
-  "fat_100g": 19.0,
-  "fiber_100g": 2.0,
-  "animal": "fish",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 230,
+    "protein": 10.0,
+    "carbohydrate": 5.0,
+    "fat": 19.0,
+    "fibre": 2.0
+   },
+   "note": "Estimate excludes added meat; includes stockfish/crayfish"
+  },
+  "servings": [
+   {
+    "label": "1 serving bowl",
+    "quantity": 1,
+    "unit": "bowl",
+    "grams": 200,
+    "default": true
+   }
+  ],
   "allergens": [
-   "fish",
-   "shellfish"
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   },
+   {
+    "allergen": "shellfish",
+    "presence": "contains"
+   }
   ],
+  "animal": "fish",
   "meal_roles": [
    "soup"
   ],
-  "price_ngn_per_100g": 600,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": "Estimate excludes added meat; includes stockfish/crayfish",
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 600
  },
  {
   "slug": "efo-riro",
   "name": "Efo riro",
-  "local_names": [
-   "Efo"
+  "alt_names": [
+   "Efo",
+   "Efo riro",
+   "Èfó rírò",
+   "Vegetable soup"
   ],
   "category": "soups_stews",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "stewed",
   "description": "Rich Yoruba vegetable stew.",
   "ingredients": [
-   "spinach (efo tete/shoko)",
-   "palm oil",
-   "pepper",
-   "locust beans",
-   "crayfish"
+   {
+    "name": "spinach (efo tete/shoko)"
+   },
+   {
+    "name": "palm oil",
+    "food_slug": "palm-oil"
+   },
+   {
+    "name": "pepper",
+    "food_slug": "scotch-bonnet-raw"
+   },
+   {
+    "name": "locust beans"
+   },
+   {
+    "name": "crayfish"
+   }
   ],
-  "serving_size_g": 200,
-  "serving_description": "1 serving bowl",
-  "kcal_100g": 130,
-  "protein_100g": 6.0,
-  "carbs_100g": 4.0,
-  "fat_100g": 10.0,
-  "fiber_100g": 2.5,
-  "animal": "fish",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 130,
+    "protein": 6.0,
+    "carbohydrate": 4.0,
+    "fat": 10.0,
+    "fibre": 2.5
+   },
+   "note": "Estimate excludes added meat; includes locust beans/crayfish"
+  },
+  "servings": [
+   {
+    "label": "1 serving bowl",
+    "quantity": 1,
+    "unit": "bowl",
+    "grams": 200,
+    "default": true
+   }
+  ],
   "allergens": [
-   "shellfish"
+   {
+    "allergen": "shellfish",
+    "presence": "contains"
+   }
   ],
+  "animal": "fish",
   "meal_roles": [
    "soup",
    "side"
   ],
-  "price_ngn_per_100g": 500,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": "Estimate excludes added meat; includes locust beans/crayfish",
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 500
  },
  {
   "slug": "okra-soup",
   "name": "Okra soup",
-  "local_names": [
+  "alt_names": [
    "Ila",
-   "Okro soup"
+   "Okro soup",
+   "Ila alasepo",
+   "Okra soup"
   ],
   "category": "soups_stews",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "stewed",
   "description": "Okra soup with palm oil and crayfish.",
   "ingredients": [
-   "okra",
-   "palm oil",
-   "crayfish",
-   "pepper",
-   "leafy vegetables"
+   {
+    "name": "okra",
+    "food_slug": "okra-raw"
+   },
+   {
+    "name": "palm oil",
+    "food_slug": "palm-oil"
+   },
+   {
+    "name": "crayfish"
+   },
+   {
+    "name": "pepper",
+    "food_slug": "scotch-bonnet-raw"
+   },
+   {
+    "name": "leafy vegetables"
+   }
   ],
-  "serving_size_g": 200,
-  "serving_description": "1 serving bowl",
-  "kcal_100g": 80,
-  "protein_100g": 5.0,
-  "carbs_100g": 5.0,
-  "fat_100g": 4.5,
-  "fiber_100g": 2.5,
-  "animal": "fish",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 80,
+    "protein": 5.0,
+    "carbohydrate": 5.0,
+    "fat": 4.5,
+    "fibre": 2.5
+   },
+   "note": "Estimate excludes added meat"
+  },
+  "servings": [
+   {
+    "label": "1 serving bowl",
+    "quantity": 1,
+    "unit": "bowl",
+    "grams": 200,
+    "default": true
+   }
+  ],
   "allergens": [
-   "shellfish"
+   {
+    "allergen": "shellfish",
+    "presence": "contains"
+   }
   ],
+  "animal": "fish",
   "meal_roles": [
    "soup"
   ],
-  "price_ngn_per_100g": 400,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": "Estimate excludes added meat",
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 400
  },
  {
   "slug": "fish-pepper-soup",
   "name": "Fish pepper soup",
-  "local_names": [
-   "Point and kill (catfish)"
+  "alt_names": [
+   "Pepper soup",
+   "Point and kill (catfish)",
+   "Catfish pepper soup",
+   "Fish pepper soup"
   ],
   "category": "soups_stews",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Light, spicy fish broth.",
   "ingredients": [
-   "fish",
-   "pepper soup spice",
-   "pepper",
-   "scent leaf"
+   {
+    "name": "fish",
+    "food_slug": "catfish-cooked"
+   },
+   {
+    "name": "pepper soup spice"
+   },
+   {
+    "name": "pepper",
+    "food_slug": "scotch-bonnet-raw"
+   },
+   {
+    "name": "scent leaf"
+   }
   ],
-  "serving_size_g": 300,
-  "serving_description": "1 bowl",
-  "kcal_100g": 60,
-  "protein_100g": 9.0,
-  "carbs_100g": 1.5,
-  "fat_100g": 2.0,
-  "fiber_100g": 0.3,
-  "animal": "fish",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 60,
+    "protein": 9.0,
+    "carbohydrate": 1.5,
+    "fat": 2.0,
+    "fibre": 0.3
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 bowl",
+    "quantity": 1,
+    "unit": "bowl",
+    "grams": 300,
+    "default": true
+   }
+  ],
   "allergens": [
-   "fish"
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   }
   ],
+  "animal": "fish",
   "meal_roles": [
    "protein",
    "soup"
   ],
-  "price_ngn_per_100g": 700,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 700
  },
  {
   "slug": "tomato-stew",
   "name": "Tomato stew (obe ata)",
-  "local_names": [
+  "alt_names": [
    "Obe ata",
-   "Stew"
+   "Stew",
+   "Red stew"
   ],
   "category": "soups_stews",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "stewed",
   "description": "Nigerian red stew base, without meat.",
   "ingredients": [
-   "tomato",
-   "tatashe",
-   "scotch bonnet",
-   "onion",
-   "vegetable oil"
+   {
+    "name": "tomato",
+    "food_slug": "tomatoes-raw"
+   },
+   {
+    "name": "tatashe",
+    "food_slug": "tatashe-raw"
+   },
+   {
+    "name": "scotch bonnet",
+    "food_slug": "scotch-bonnet-raw"
+   },
+   {
+    "name": "onion",
+    "food_slug": "onion-raw"
+   },
+   {
+    "name": "vegetable oil",
+    "food_slug": "groundnut-oil"
+   }
   ],
-  "serving_size_g": 100,
-  "serving_description": "½ cup",
-  "kcal_100g": 110,
-  "protein_100g": 1.5,
-  "carbs_100g": 6.0,
-  "fat_100g": 9.0,
-  "fiber_100g": 1.6,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 110,
+    "protein": 1.5,
+    "carbohydrate": 6.0,
+    "fat": 9.0,
+    "fibre": 1.6
+   },
+   "note": "Estimate excludes added meat"
+  },
+  "servings": [
+   {
+    "label": "½ cup",
+    "quantity": 0.5,
+    "unit": "cup",
+    "grams": 100,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "side"
   ],
-  "price_ngn_per_100g": 400,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": "Estimate excludes added meat",
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 400
  },
  {
   "slug": "chicken-stew",
-  "name": "Chicken stew",
-  "local_names": [],
+  "name": "Nigerian chicken stew",
+  "alt_names": [
+   "Chicken stew",
+   "Obe adie"
+  ],
   "category": "soups_stews",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "stewed",
   "description": "Chicken simmered in tomato stew.",
   "ingredients": [
-   "chicken",
-   "tomato stew base"
+   {
+    "name": "chicken",
+    "food_slug": "chicken-thigh-roasted"
+   },
+   {
+    "name": "tomato stew base"
+   }
   ],
-  "serving_size_g": 200,
-  "serving_description": "1 piece with sauce",
-  "kcal_100g": 150,
-  "protein_100g": 13.0,
-  "carbs_100g": 4.0,
-  "fat_100g": 9.0,
-  "fiber_100g": 1.0,
-  "animal": "poultry",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 150,
+    "protein": 13.0,
+    "carbohydrate": 4.0,
+    "fat": 9.0,
+    "fibre": 1.0
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 piece with sauce",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 200,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "poultry",
   "meal_roles": [
    "protein"
   ],
-  "price_ngn_per_100g": 900,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 900
  },
  {
   "slug": "chicken-breast-grilled",
   "name": "Chicken breast (grilled)",
-  "local_names": [
+  "alt_names": [
    "Adiye"
   ],
-  "category": "proteins",
+  "category": "meat_poultry",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "grilled",
   "description": "Skinless chicken breast, roasted or grilled without added oil.",
   "ingredients": [
-   "chicken breast"
+   {
+    "name": "chicken breast"
+   }
   ],
-  "serving_size_g": 120,
-  "serving_description": "1 medium breast",
-  "kcal_100g": 165,
-  "protein_100g": 31.0,
-  "carbs_100g": 0.0,
-  "fat_100g": 3.6,
-  "fiber_100g": 0.0,
-  "animal": "poultry",
+  "nutrition": {
+   "fdc_ndb": 5064,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium breast",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 120,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "poultry",
   "meal_roles": [
    "protein"
   ],
-  "price_ngn_per_100g": 900,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 05064 Chicken, broilers or fryers, breast, meat only, cooked, roasted",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 900
  },
  {
   "slug": "beef-suya",
   "name": "Beef suya",
-  "local_names": [
+  "alt_names": [
    "Suya",
-   "Tsire"
+   "Tsire",
+   "Beef suya"
   ],
-  "category": "proteins",
+  "category": "meat_poultry",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "grilled",
   "description": "Grilled spiced beef skewers. Suya spice usually contains ground peanuts.",
   "ingredients": [
-   "beef",
-   "yaji (suya spice, contains groundnut)",
-   "onion"
+   {
+    "name": "beef"
+   },
+   {
+    "name": "yaji (suya spice, contains groundnut)"
+   },
+   {
+    "name": "onion",
+    "food_slug": "onion-raw"
+   }
   ],
-  "serving_size_g": 100,
-  "serving_description": "1 stick (about 100 g)",
-  "kcal_100g": 260,
-  "protein_100g": 28.0,
-  "carbs_100g": 5.0,
-  "fat_100g": 14.0,
-  "fiber_100g": 1.0,
-  "animal": "meat",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 260,
+    "protein": 28.0,
+    "carbohydrate": 5.0,
+    "fat": 14.0,
+    "fibre": 1.0
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "1 stick (about 100 g)",
+    "quantity": 1.0,
+    "unit": "stick",
+    "grams": 100,
+    "default": true
+   }
+  ],
   "allergens": [
-   "peanut"
+   {
+    "allergen": "peanut",
+    "presence": "contains"
+   }
   ],
+  "animal": "meat",
   "meal_roles": [
    "protein",
    "snack"
   ],
-  "price_ngn_per_100g": 1200,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 1200
  },
  {
   "slug": "tilapia-grilled",
-  "name": "Tilapia (grilled)",
-  "local_names": [
-   "Eja"
+  "name": "Grilled tilapia",
+  "alt_names": [
+   "Grilled fish",
+   "Eja yiyan",
+   "Roasted fish"
   ],
   "category": "fish_seafood",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "grilled",
   "description": "Grilled tilapia without added oil.",
   "ingredients": [
-   "tilapia"
+   {
+    "name": "tilapia"
+   }
   ],
-  "serving_size_g": 150,
-  "serving_description": "1 medium fillet",
-  "kcal_100g": 128,
-  "protein_100g": 26.2,
-  "carbs_100g": 0.0,
-  "fat_100g": 2.7,
-  "fiber_100g": 0.0,
-  "animal": "fish",
+  "nutrition": {
+   "fdc_ndb": 15262,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium fillet",
+    "quantity": 1,
+    "unit": "fillet",
+    "grams": 150,
+    "default": true
+   }
+  ],
   "allergens": [
-   "fish"
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   }
   ],
+  "animal": "fish",
   "meal_roles": [
    "protein"
   ],
-  "price_ngn_per_100g": 700,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 15262 Fish, tilapia, cooked, dry heat",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 700
  },
  {
   "slug": "mackerel-grilled",
   "name": "Mackerel / titus (grilled)",
-  "local_names": [
-   "Titus",
-   "Eja kika"
+  "alt_names": [
+   "Grilled mackerel",
+   "Titus fish",
+   "Grilled fish"
   ],
   "category": "fish_seafood",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "grilled",
   "description": "Grilled mackerel.",
   "ingredients": [
-   "mackerel"
+   {
+    "name": "mackerel"
+   }
   ],
-  "serving_size_g": 120,
-  "serving_description": "1 medium piece",
-  "kcal_100g": 262,
-  "protein_100g": 23.9,
-  "carbs_100g": 0.0,
-  "fat_100g": 17.8,
-  "fiber_100g": 0.0,
-  "animal": "fish",
+  "nutrition": {
+   "fdc_ndb": 15047,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium piece",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 120,
+    "default": true
+   }
+  ],
   "allergens": [
-   "fish"
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   }
   ],
+  "animal": "fish",
   "meal_roles": [
    "protein"
   ],
-  "price_ngn_per_100g": 600,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 15047 Fish, mackerel, Atlantic, cooked, dry heat",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 600
  },
  {
   "slug": "sardines-canned",
   "name": "Sardines (canned in oil, drained)",
-  "local_names": [],
+  "alt_names": [],
   "category": "fish_seafood",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "canned",
   "description": "Canned sardines, drained.",
   "ingredients": [
-   "sardines",
-   "vegetable oil"
+   {
+    "name": "sardines"
+   },
+   {
+    "name": "vegetable oil",
+    "food_slug": "groundnut-oil"
+   }
   ],
-  "serving_size_g": 90,
-  "serving_description": "1 small tin, drained",
-  "kcal_100g": 208,
-  "protein_100g": 24.6,
-  "carbs_100g": 0.0,
-  "fat_100g": 11.5,
-  "fiber_100g": 0.0,
-  "animal": "fish",
+  "nutrition": {
+   "fdc_ndb": 15088,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 small tin, drained",
+    "quantity": 1,
+    "unit": "tin",
+    "grams": 90,
+    "default": true
+   }
+  ],
   "allergens": [
-   "fish"
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   }
   ],
+  "animal": "fish",
   "meal_roles": [
    "protein"
   ],
-  "price_ngn_per_100g": 900,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 15088 Fish, sardine, Atlantic, canned in oil, drained solids with bone",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 900
  },
  {
   "slug": "egg-boiled",
   "name": "Egg (hard-boiled)",
-  "local_names": [
+  "alt_names": [
    "Eyin",
    "Akwa"
   ],
-  "category": "eggs_dairy",
+  "category": "eggs",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Hard-boiled whole egg.",
   "ingredients": [
-   "egg"
+   {
+    "name": "egg"
+   }
   ],
-  "serving_size_g": 50,
-  "serving_description": "1 large egg",
-  "kcal_100g": 155,
-  "protein_100g": 12.6,
-  "carbs_100g": 1.1,
-  "fat_100g": 10.6,
-  "fiber_100g": 0.0,
-  "animal": "dairy_egg",
+  "nutrition": {
+   "fdc_ndb": 1129,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 large egg",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 50,
+    "default": true
+   }
+  ],
   "allergens": [
-   "egg"
+   {
+    "allergen": "egg",
+    "presence": "contains"
+   }
   ],
+  "animal": "dairy_egg",
   "meal_roles": [
    "protein",
    "breakfast"
   ],
-  "price_ngn_per_100g": 400,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 01129 Egg, whole, cooked, hard-boiled",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 400
  },
  {
   "slug": "milk-whole",
   "name": "Milk (whole)",
-  "local_names": [
+  "alt_names": [
    "Wara (fresh)"
   ],
-  "category": "eggs_dairy",
+  "category": "dairy",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": null,
   "description": "Whole cow's milk.",
   "ingredients": [
-   "cow's milk"
+   {
+    "name": "cow's milk"
+   }
   ],
-  "serving_size_g": 250,
-  "serving_description": "1 cup",
-  "kcal_100g": 61,
-  "protein_100g": 3.2,
-  "carbs_100g": 4.8,
-  "fat_100g": 3.3,
-  "fiber_100g": 0.0,
-  "animal": "dairy_egg",
+  "nutrition": {
+   "fdc_ndb": 1077,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [
-   "milk"
+   {
+    "allergen": "milk",
+    "presence": "contains"
+   }
   ],
+  "animal": "dairy_egg",
   "meal_roles": [
    "breakfast",
    "snack"
   ],
-  "price_ngn_per_100g": 350,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 01077 Milk, whole, 3.25% milkfat",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 350
  },
  {
   "slug": "yoghurt-plain",
   "name": "Plain yoghurt (whole milk)",
-  "local_names": [],
-  "category": "eggs_dairy",
+  "alt_names": [],
+  "category": "dairy",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "fermented",
   "description": "Unsweetened whole-milk yoghurt.",
   "ingredients": [
-   "milk",
-   "cultures"
+   {
+    "name": "milk"
+   },
+   {
+    "name": "cultures"
+   }
   ],
-  "serving_size_g": 170,
-  "serving_description": "1 small cup",
-  "kcal_100g": 61,
-  "protein_100g": 3.5,
-  "carbs_100g": 4.7,
-  "fat_100g": 3.3,
-  "fiber_100g": 0.0,
-  "animal": "dairy_egg",
+  "nutrition": {
+   "fdc_ndb": 1116,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [
-   "milk"
+   {
+    "allergen": "milk",
+    "presence": "contains"
+   }
   ],
+  "animal": "dairy_egg",
   "meal_roles": [
    "breakfast",
    "snack"
   ],
-  "price_ngn_per_100g": 500,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 01116 Yogurt, plain, whole milk",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 500
  },
  {
   "slug": "spinach-boiled",
   "name": "Spinach (boiled)",
-  "local_names": [
-   "Efo tete"
+  "alt_names": [
+   "Spinach",
+   "Efo tete (approx.)"
   ],
   "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "boiled",
   "description": "Boiled spinach.",
   "ingredients": [
-   "spinach"
+   {
+    "name": "spinach"
+   }
   ],
-  "serving_size_g": 90,
-  "serving_description": "½ cup cooked",
-  "kcal_100g": 23,
-  "protein_100g": 3.0,
-  "carbs_100g": 3.8,
-  "fat_100g": 0.3,
-  "fiber_100g": 2.4,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11458,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "side"
   ],
-  "price_ngn_per_100g": 300,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11458 Spinach, cooked, boiled, drained, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 300
  },
  {
   "slug": "okra-boiled",
   "name": "Okra (boiled)",
-  "local_names": [
+  "alt_names": [
    "Ila"
   ],
   "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "boiled",
   "description": "Boiled okra.",
   "ingredients": [
-   "okra"
+   {
+    "name": "okra",
+    "food_slug": "okra-raw"
+   }
   ],
-  "serving_size_g": 80,
-  "serving_description": "½ cup",
-  "kcal_100g": 22,
-  "protein_100g": 1.9,
-  "carbs_100g": 4.5,
-  "fat_100g": 0.2,
-  "fiber_100g": 2.5,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11279,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "side"
   ],
-  "price_ngn_per_100g": 250,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11279 Okra, cooked, boiled, drained, without salt",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 250
  },
  {
   "slug": "tomatoes-raw",
   "name": "Tomatoes (raw)",
-  "local_names": [
+  "alt_names": [
    "Tomati"
   ],
   "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh tomato.",
   "ingredients": [
-   "tomato"
+   {
+    "name": "tomato"
+   }
   ],
-  "serving_size_g": 120,
-  "serving_description": "1 medium tomato",
-  "kcal_100g": 18,
-  "protein_100g": 0.9,
-  "carbs_100g": 3.9,
-  "fat_100g": 0.2,
-  "fiber_100g": 1.2,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11529,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium tomato",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 120,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "side"
   ],
-  "price_ngn_per_100g": 200,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11529 Tomatoes, red, ripe, raw, year round average",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 200
  },
  {
   "slug": "carrots-raw",
   "name": "Carrots (raw)",
-  "local_names": [],
+  "alt_names": [],
   "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh carrot.",
   "ingredients": [
-   "carrot"
+   {
+    "name": "carrot"
+   }
   ],
-  "serving_size_g": 60,
-  "serving_description": "1 medium carrot",
-  "kcal_100g": 41,
-  "protein_100g": 0.9,
-  "carbs_100g": 9.6,
-  "fat_100g": 0.2,
-  "fiber_100g": 2.8,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11124,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium carrot",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 60,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "side",
    "snack"
   ],
-  "price_ngn_per_100g": 250,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11124 Carrots, raw",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 250
  },
  {
   "slug": "cucumber-raw",
   "name": "Cucumber (raw)",
-  "local_names": [],
+  "alt_names": [],
   "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh cucumber with peel.",
   "ingredients": [
-   "cucumber"
+   {
+    "name": "cucumber"
+   }
   ],
-  "serving_size_g": 100,
-  "serving_description": "½ medium cucumber",
-  "kcal_100g": 15,
-  "protein_100g": 0.7,
-  "carbs_100g": 3.6,
-  "fat_100g": 0.1,
-  "fiber_100g": 0.5,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11205,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "½ medium cucumber",
+    "quantity": 0.5,
+    "unit": "piece",
+    "grams": 100,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "side",
    "snack"
   ],
-  "price_ngn_per_100g": 200,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11205 Cucumber, with peel, raw",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 200
  },
  {
   "slug": "cabbage-raw",
   "name": "Cabbage (raw)",
-  "local_names": [],
+  "alt_names": [],
   "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Shredded raw cabbage.",
   "ingredients": [
-   "cabbage"
+   {
+    "name": "cabbage"
+   }
   ],
-  "serving_size_g": 90,
-  "serving_description": "1 cup shredded",
-  "kcal_100g": 25,
-  "protein_100g": 1.3,
-  "carbs_100g": 5.8,
-  "fat_100g": 0.1,
-  "fiber_100g": 2.5,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 11109,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "side"
   ],
-  "price_ngn_per_100g": 150,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 11109 Cabbage, raw",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 150
  },
  {
   "slug": "avocado",
   "name": "Avocado",
-  "local_names": [
+  "alt_names": [
    "Pear"
   ],
   "category": "fruits",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh avocado.",
   "ingredients": [
-   "avocado"
+   {
+    "name": "avocado"
+   }
   ],
-  "serving_size_g": 70,
-  "serving_description": "½ medium avocado",
-  "kcal_100g": 160,
-  "protein_100g": 2.0,
-  "carbs_100g": 8.5,
-  "fat_100g": 14.7,
-  "fiber_100g": 6.7,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9037,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "½ medium avocado",
+    "quantity": 0.5,
+    "unit": "piece",
+    "grams": 70,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "side",
    "snack"
   ],
-  "price_ngn_per_100g": 400,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 09037 Avocados, raw, all commercial varieties",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 400
  },
  {
   "slug": "banana",
   "name": "Banana",
-  "local_names": [
+  "alt_names": [
    "Ogede wewe"
   ],
   "category": "fruits",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh banana.",
   "ingredients": [
-   "banana"
+   {
+    "name": "banana"
+   }
   ],
-  "serving_size_g": 120,
-  "serving_description": "1 medium banana",
-  "kcal_100g": 89,
-  "protein_100g": 1.1,
-  "carbs_100g": 22.8,
-  "fat_100g": 0.3,
-  "fiber_100g": 2.6,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9040,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium banana",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 120,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "snack",
    "breakfast"
   ],
-  "price_ngn_per_100g": 150,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 09040 Bananas, raw",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 150
  },
  {
   "slug": "orange",
   "name": "Orange",
-  "local_names": [
+  "alt_names": [
    "Osan"
   ],
   "category": "fruits",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh orange.",
   "ingredients": [
-   "orange"
+   {
+    "name": "orange"
+   }
   ],
-  "serving_size_g": 130,
-  "serving_description": "1 medium orange",
-  "kcal_100g": 47,
-  "protein_100g": 0.9,
-  "carbs_100g": 11.8,
-  "fat_100g": 0.1,
-  "fiber_100g": 2.4,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9200,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium orange",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 130,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "snack"
   ],
-  "price_ngn_per_100g": 120,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 09200 Oranges, raw, all commercial varieties",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 120
  },
  {
   "slug": "pineapple",
   "name": "Pineapple",
-  "local_names": [
+  "alt_names": [
    "Ope oyinbo"
   ],
   "category": "fruits",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh pineapple.",
   "ingredients": [
-   "pineapple"
+   {
+    "name": "pineapple"
+   }
   ],
-  "serving_size_g": 165,
-  "serving_description": "1 cup chunks",
-  "kcal_100g": 50,
-  "protein_100g": 0.5,
-  "carbs_100g": 13.1,
-  "fat_100g": 0.1,
-  "fiber_100g": 1.4,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9266,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "snack"
   ],
-  "price_ngn_per_100g": 120,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 09266 Pineapple, raw, all varieties",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 120
  },
  {
   "slug": "watermelon",
   "name": "Watermelon",
-  "local_names": [],
+  "alt_names": [],
   "category": "fruits",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh watermelon.",
   "ingredients": [
-   "watermelon"
+   {
+    "name": "watermelon"
+   }
   ],
-  "serving_size_g": 280,
-  "serving_description": "1 large wedge",
-  "kcal_100g": 30,
-  "protein_100g": 0.6,
-  "carbs_100g": 7.6,
-  "fat_100g": 0.2,
-  "fiber_100g": 0.4,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9326,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 large wedge",
+    "quantity": 1,
+    "unit": "wedge",
+    "grams": 280,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "snack"
   ],
-  "price_ngn_per_100g": 80,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 09326 Watermelon, raw",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 80
  },
  {
   "slug": "pawpaw",
   "name": "Pawpaw (papaya)",
-  "local_names": [
-   "Ibepe"
+  "alt_names": [
+   "Papaya",
+   "Pawpaw"
   ],
   "category": "fruits",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh pawpaw.",
   "ingredients": [
-   "papaya"
+   {
+    "name": "papaya"
+   }
   ],
-  "serving_size_g": 145,
-  "serving_description": "1 cup chunks",
-  "kcal_100g": 43,
-  "protein_100g": 0.5,
-  "carbs_100g": 10.8,
-  "fat_100g": 0.3,
-  "fiber_100g": 1.7,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9226,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "snack",
    "breakfast"
   ],
-  "price_ngn_per_100g": 100,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 09226 Papayas, raw",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 100
  },
  {
   "slug": "mango",
   "name": "Mango",
-  "local_names": [
+  "alt_names": [
    "Mangoro"
   ],
   "category": "fruits",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh mango.",
   "ingredients": [
-   "mango"
+   {
+    "name": "mango"
+   }
   ],
-  "serving_size_g": 165,
-  "serving_description": "1 cup sliced",
-  "kcal_100g": 60,
-  "protein_100g": 0.8,
-  "carbs_100g": 15.0,
-  "fat_100g": 0.4,
-  "fiber_100g": 1.6,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9176,
+   "match": "exact"
+  },
+  "servings": [],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "snack"
   ],
-  "price_ngn_per_100g": 150,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 09176 Mangos, raw",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 150
  },
  {
   "slug": "apple",
   "name": "Apple",
-  "local_names": [],
+  "alt_names": [],
   "category": "fruits",
+  "food_type": "ingredient",
+  "cuisine": null,
   "country_code": null,
+  "preparation_method": "raw",
   "description": "Fresh apple with skin.",
   "ingredients": [
-   "apple"
+   {
+    "name": "apple"
+   }
   ],
-  "serving_size_g": 180,
-  "serving_description": "1 medium apple",
-  "kcal_100g": 52,
-  "protein_100g": 0.3,
-  "carbs_100g": 13.8,
-  "fat_100g": 0.2,
-  "fiber_100g": 2.4,
-  "animal": "none",
+  "nutrition": {
+   "fdc_ndb": 9003,
+   "match": "exact"
+  },
+  "servings": [
+   {
+    "label": "1 medium apple",
+    "quantity": 1.0,
+    "unit": "piece",
+    "grams": 180,
+    "default": true
+   }
+  ],
   "allergens": [],
+  "animal": "none",
   "meal_roles": [
    "snack"
   ],
-  "price_ngn_per_100g": 600,
-  "source_name": "USDA FoodData Central (SR Legacy), transcribed; pending automated check against FDC",
-  "source_reference": "NDB 09003 Apples, raw, with skin",
-  "verification_status": "unverified"
+  "price_ngn_per_100g": 600
  },
  {
   "slug": "puff-puff",
   "name": "Puff-puff",
-  "local_names": [
-   "Bofrot"
+  "alt_names": [
+   "Bofrot",
+   "Puff puff",
+   "Puff-puff"
   ],
   "category": "snacks",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
   "country_code": "NG",
+  "preparation_method": "deep_fried",
   "description": "Deep-fried sweet dough balls.",
   "ingredients": [
-   "wheat flour",
-   "sugar",
-   "yeast",
-   "vegetable oil"
+   {
+    "name": "wheat flour"
+   },
+   {
+    "name": "sugar"
+   },
+   {
+    "name": "yeast"
+   },
+   {
+    "name": "vegetable oil",
+    "food_slug": "groundnut-oil"
+   }
   ],
-  "serving_size_g": 60,
-  "serving_description": "3 small balls",
-  "kcal_100g": 330,
-  "protein_100g": 6.0,
-  "carbs_100g": 45.0,
-  "fat_100g": 14.0,
-  "fiber_100g": 1.5,
-  "animal": "none",
+  "nutrition": {
+   "estimate": {
+    "energy_kcal": 330,
+    "protein": 6.0,
+    "carbohydrate": 45.0,
+    "fat": 14.0,
+    "fibre": 1.5
+   },
+   "note": "NutriQ recipe estimate from typical Nigerian home recipes; requires professional review."
+  },
+  "servings": [
+   {
+    "label": "3 small balls",
+    "quantity": 3.0,
+    "unit": "ball",
+    "grams": 60,
+    "default": true
+   }
+  ],
   "allergens": [
-   "wheat_gluten"
+   {
+    "allergen": "wheat_gluten",
+    "presence": "contains"
+   }
   ],
+  "animal": "none",
   "meal_roles": [
    "snack"
   ],
-  "price_ngn_per_100g": 400,
-  "source_name": "NutriQ recipe estimate (requires verification)",
-  "source_reference": null,
-  "verification_status": "pending_review"
+  "price_ngn_per_100g": 400
+ },
+ {
+  "slug": "cassava-raw",
+  "name": "Cassava (raw)",
+  "alt_names": [
+   "Ege",
+   "Gbaguda",
+   "Akpu (raw cassava)",
+   "Manioc"
+  ],
+  "category": "tubers",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 11134,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "yam-raw",
+  "name": "Yam (raw)",
+  "alt_names": [
+   "Isu",
+   "Ji",
+   "Doya"
+  ],
+  "category": "tubers",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 11601,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "plantain-ripe-raw",
+  "name": "Ripe plantain (raw)",
+  "alt_names": [
+   "Ogede",
+   "Unripe/ripe plantain"
+  ],
+  "category": "tubers",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 9277,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "plantain-roasted",
+  "name": "Roasted plantain (boli)",
+  "alt_names": [
+   "Boli",
+   "Bole",
+   "Roast plantain"
+  ],
+  "category": "tubers",
+  "food_type": "prepared_meal",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "roasted",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 9278,
+   "match": "proxy"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [
+   "snack",
+   "side"
+  ],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "cowpeas-raw",
+  "name": "Beans, dried (raw)",
+  "alt_names": [
+   "Ewa",
+   "Black-eyed beans",
+   "Oloyin beans (approx.)",
+   "Cowpeas"
+  ],
+  "category": "legumes",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 16062,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "rice-white-raw",
+  "name": "White rice (raw)",
+  "alt_names": [
+   "Uncooked rice",
+   "Parboiled rice (approx.)"
+  ],
+  "category": "rice_grains",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 20044,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "palm-oil",
+  "name": "Palm oil",
+  "alt_names": [
+   "Epo pupa",
+   "Red oil",
+   "Mmanu nri"
+  ],
+  "category": "oils_fats",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": null,
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 4055,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "groundnut-oil",
+  "name": "Groundnut oil",
+  "alt_names": [
+   "Peanut oil",
+   "Vegetable oil (groundnut)"
+  ],
+  "category": "oils_fats",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": null,
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 4042,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "egusi-seeds",
+  "name": "Egusi seeds (dried)",
+  "alt_names": [
+   "Egusi",
+   "Agushi",
+   "Melon seeds",
+   "Ground egusi"
+  ],
+  "category": "nuts_seeds",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "dried",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 12174,
+   "match": "proxy"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "groundnuts-raw",
+  "name": "Groundnuts (raw)",
+  "alt_names": [
+   "Peanuts",
+   "Epa"
+  ],
+  "category": "nuts_seeds",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 16087,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "peanut",
+    "presence": "contains"
+   }
+  ],
+  "animal": "none",
+  "meal_roles": [
+   "snack"
+  ],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "cashew-nuts-raw",
+  "name": "Cashew nuts (raw)",
+  "alt_names": [
+   "Kaju",
+   "Cashew"
+  ],
+  "category": "nuts_seeds",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 12087,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "tree_nut",
+    "presence": "contains"
+   }
+  ],
+  "animal": "none",
+  "meal_roles": [
+   "snack"
+  ],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "coconut-raw",
+  "name": "Coconut meat (raw)",
+  "alt_names": [
+   "Agbon",
+   "Coconut"
+  ],
+  "category": "nuts_seeds",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 12104,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [
+   "snack"
+  ],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "onion-raw",
+  "name": "Onion (raw)",
+  "alt_names": [
+   "Alubosa",
+   "Yabasi"
+  ],
+  "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 11282,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "tatashe-raw",
+  "name": "Red bell pepper (tatashe)",
+  "alt_names": [
+   "Tatashe",
+   "Sweet red pepper"
+  ],
+  "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 11821,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "scotch-bonnet-raw",
+  "name": "Scotch bonnet pepper (ata rodo)",
+  "alt_names": [
+   "Ata rodo",
+   "Hot pepper",
+   "Chilli pepper"
+  ],
+  "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 11819,
+   "match": "proxy"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "amaranth-leaves-boiled",
+  "name": "Amaranth leaves (efo tete), boiled",
+  "alt_names": [
+   "Efo tete",
+   "Green amaranth",
+   "Alefo"
+  ],
+  "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "boiled",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 11004,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [
+   "side"
+  ],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "spinach-raw",
+  "name": "Spinach (raw)",
+  "alt_names": [
+   "Spinach"
+  ],
+  "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 11457,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "okra-raw",
+  "name": "Okra (raw)",
+  "alt_names": [
+   "Ila",
+   "Okro"
+  ],
+  "category": "vegetables",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 11278,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "catfish-cooked",
+  "name": "Catfish (cooked)",
+  "alt_names": [
+   "Eja aro",
+   "Point and kill",
+   "Catfish"
+  ],
+  "category": "fish_seafood",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "grilled",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 15233,
+   "match": "proxy"
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   }
+  ],
+  "animal": "fish",
+  "meal_roles": [
+   "protein"
+  ],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "chicken-thigh-roasted",
+  "name": "Chicken thigh, roasted (with skin)",
+  "alt_names": [
+   "Chicken",
+   "Roast chicken"
+  ],
+  "category": "meat_poultry",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "roasted",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 5094,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "poultry",
+  "meal_roles": [
+   "protein"
+  ],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "water",
+  "name": "Drinking water",
+  "alt_names": [
+   "Water",
+   "Omi",
+   "Pure water"
+  ],
+  "category": "beverages",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": null,
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 14411,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "black-tea",
+  "name": "Black tea (brewed)",
+  "alt_names": [
+   "Tea",
+   "Lipton (plain)"
+  ],
+  "category": "beverages",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "brewed",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 14355,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "coffee-brewed",
+  "name": "Coffee (brewed)",
+  "alt_names": [
+   "Coffee"
+  ],
+  "category": "beverages",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "brewed",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 14209,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "orange-juice",
+  "name": "Orange juice (fresh)",
+  "alt_names": [
+   "Orange juice"
+  ],
+  "category": "beverages",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": "raw",
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 9206,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [
+   "snack"
+  ],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "soy-milk",
+  "name": "Soy milk (fortified)",
+  "alt_names": [
+   "Soya milk",
+   "Soymilk"
+  ],
+  "category": "dairy",
+  "food_type": "ingredient",
+  "cuisine": null,
+  "country_code": null,
+  "preparation_method": null,
+  "description": "",
+  "ingredients": [],
+  "nutrition": {
+   "fdc_ndb": 16139,
+   "match": "exact"
+  },
+  "servings": [],
+  "allergens": [
+   {
+    "allergen": "soy",
+    "presence": "contains"
+   }
+  ],
+  "animal": "none",
+  "meal_roles": [
+   "breakfast",
+   "snack"
+  ],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "fufu",
+  "name": "Fufu",
+  "alt_names": [
+   "Akpu",
+   "Loi loi",
+   "Santana",
+   "Foofoo"
+  ],
+  "category": "swallows",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
+  "country_code": "NG",
+  "preparation_method": "fermented",
+  "description": "Fermented cassava dough cooked and turned into a smooth swallow.",
+  "ingredients": [
+   {
+    "name": "fermented cassava",
+    "food_slug": "cassava-raw"
+   },
+   {
+    "name": "water",
+    "food_slug": "water"
+   }
+  ],
+  "nutrition": null,
+  "servings": [
+   {
+    "label": "1 medium wrap",
+    "quantity": 1,
+    "unit": "wrap",
+    "grams": 250,
+    "default": true
+   }
+  ],
+  "allergens": [],
+  "animal": "none",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
+ },
+ {
+  "slug": "ogbono-soup",
+  "name": "Ogbono soup",
+  "alt_names": [
+   "Draw soup",
+   "Apon",
+   "Ogbolo"
+  ],
+  "category": "soups_stews",
+  "food_type": "prepared_meal",
+  "cuisine": "Nigerian",
+  "country_code": "NG",
+  "preparation_method": "stewed",
+  "description": "Soup thickened with ground wild mango (ogbono) seeds, usually with palm oil, leafy vegetables, meat or fish.",
+  "ingredients": [
+   {
+    "name": "ground ogbono seeds"
+   },
+   {
+    "name": "palm oil",
+    "food_slug": "palm-oil"
+   },
+   {
+    "name": "leafy vegetables"
+   },
+   {
+    "name": "crayfish"
+   },
+   {
+    "name": "stockfish"
+   },
+   {
+    "name": "pepper",
+    "food_slug": "scotch-bonnet-raw"
+   }
+  ],
+  "nutrition": null,
+  "servings": [
+   {
+    "label": "1 serving bowl",
+    "quantity": 1,
+    "unit": "bowl",
+    "grams": 200,
+    "default": true
+   }
+  ],
+  "allergens": [
+   {
+    "allergen": "fish",
+    "presence": "contains"
+   },
+   {
+    "allergen": "shellfish",
+    "presence": "contains"
+   }
+  ],
+  "animal": "fish",
+  "meal_roles": [],
+  "price_ngn_per_100g": null
  }
 ]
