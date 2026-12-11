@@ -142,8 +142,8 @@ func TestFoodsCatalogue(t *testing.T) {
 		}
 		cursor = next
 	}
-	if len(seen) != 54 {
-		t.Fatalf("expected 54 foods, got %d", len(seen))
+	if len(seen) != 81 {
+		t.Fatalf("expected 81 foods, got %d", len(seen))
 	}
 	// Local-name search and allergen exclusion.
 	if r := h.do("GET", "/api/v1/foods?q=Iyan", s.access, nil); len(r.data()["items"].([]any)) == 0 {

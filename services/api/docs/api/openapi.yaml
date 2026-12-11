@@ -435,49 +435,288 @@ paths:
               schema: { type: object, properties: { data: { $ref: "#/components/schemas/NutritionTargets" } } }
   /foods:
     get:
-      summary: Get foods
+      summary: List foods (filters, sorting, pagination)
+      description: >-
+        Active catalogue foods. With q, results are ranked (full-text prefix match on names, alternative names,
+        cuisine, category and ingredients, plus trigram matching for misspellings and spelling variants; tone marks are
+        ignored). Category includes its subcategories.
       tags: [foods]
       parameters:
-        - { name: q, in: query, schema: { type: string } }
+        - $ref: "#/components/parameters/FoodQ"
         - { name: category, in: query, schema: { type: string } }
+        - { name: food_type, in: query, schema: { type: string, enum: [ingredient, prepared_meal] } }
+        - { name: cuisine, in: query, schema: { type: string }, description: "case-insensitive, e.g. Nigerian" }
+        - { name: ingredient, in: query, schema: { type: string }, description: ingredient name or ingredient food slug }
         - { name: diet, in: query, schema: { type: string } }
         - { name: country, in: query, schema: { type: string } }
-        - { name: exclude_allergens, in: query, schema: { type: string }, description: comma-separated }
-        - { name: ids, in: query, schema: { type: string }, description: comma-separated uuids }
+        - { name: verification, in: query, schema: { type: string, enum: [verified, unverified, pending_review] } }
+        - { name: has_nutrition, in: query, schema: { type: boolean }, description: only foods with energy and macro values }
+        - { name: exclude_allergens, in: query, schema: { type: string }, description: "comma-separated: peanut, tree_nut, milk, egg, fish, shellfish, soy, wheat_gluten, sesame" }
+        - { name: ids, in: query, schema: { type: string }, description: comma-separated uuids (max 100) }
+        - $ref: "#/components/parameters/FoodSort"
         - { name: limit, in: query, schema: { type: integer, maximum: 50, default: 20 } }
         - { name: cursor, in: query, schema: { type: string } }
       responses:
+        "200": { $ref: "#/components/responses/FoodPage" }
+        "422": { $ref: "#/components/responses/Error" }
+  /foods/search:
+    get:
+      summary: Search foods (ranked); the first page is saved to the caller's recent searches
+      tags: [foods]
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, maxLength: 80 } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: food_type, in: query, schema: { type: string, enum: [ingredient, prepared_meal] } }
+        - { name: diet, in: query, schema: { type: string } }
+        - { name: exclude_allergens, in: query, schema: { type: string } }
+        - $ref: "#/components/parameters/FoodSort"
+        - { name: limit, in: query, schema: { type: integer, maximum: 50, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/FoodPage" }
+        "422": { $ref: "#/components/responses/Error" }
+  /foods/search/recent:
+    get:
+      summary: The caller's 10 most recent food searches
+      tags: [foods]
+      responses:
         "200":
-          description: Page of foods
+          description: Recent searches, newest first
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   data:
-                    type: object
-                    properties:
-                      items: { type: array, items: { $ref: "#/components/schemas/Food" } }
-                      next_cursor: { type: [string, "null"] }
-  /foods/categories:
-    get:
-      summary: Get foods categories
+                    type: array
+                    items: { type: object, properties: { query: { type: string }, searched_at: { type: string, format: date-time } } }
+    delete:
+      summary: Clear the caller's recent food searches
       tags: [foods]
       responses:
-        "200": { description: "FoodCategory[]" }
+        "204": { description: Cleared }
+  /foods/popular:
+    get:
+      summary: Foods most often accepted or eaten in plans (last 90 days, by distinct users); empty without usage
+      tags: [foods]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, maximum: 30, default: 10 } }
+      responses:
+        "200": { description: "PopularFood[] (Food plus users)" }
+  /foods/categories:
+    get:
+      summary: Food categories with active-food counts (parent counts include subcategories)
+      tags: [foods]
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        slug: { type: string }
+                        name: { type: string }
+                        parent: { type: [string, "null"] }
+                        count: { type: integer }
   /foods/{id}:
     get:
-      summary: Get foods id
+      summary: Food detail with nutrients, servings, allergens, ingredients, images, sources and verification
       tags: [foods]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Food
+          description: FoodDetail
           content:
             application/json:
-              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Food" } } }
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/FoodDetail" } } }
         "404": { $ref: "#/components/responses/Error" }
+  /foods/{id}/servings:
+    get:
+      summary: The food's serving records and every unit it can be measured in
+      description: >-
+        Mass units are universal. Volume units need one of the food's own volume records (density). Count units
+        (piece, slice, bowl, ...) need a matching serving record. Nothing assumes a universal cup or piece.
+      tags: [foods]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: "FoodServings: { food_id, servings: FoodServing[], conversions: { unit, grams_per_unit, basis, note }[] }" }
+        "404": { $ref: "#/components/responses/Error" }
+  /foods/{id}/nutrition:
+    get:
+      summary: Nutrition for a portion of one food (default its default serving)
+      tags: [foods]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: quantity, in: query, schema: { type: number, exclusiveMinimum: 0 } }
+        - { name: unit, in: query, schema: { type: string }, description: "g, kg, oz, lb, ml, l, cup, tbsp, tsp, fl_oz, piece, slice, serving, bowl, plate, wrap, ball, stick, handful, fillet, tin, wedge" }
+        - { name: serving_id, in: query, schema: { type: string, format: uuid }, description: quantity then counts servings }
+      responses:
+        "200":
+          description: CalculationResult
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/CalculationResult" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /nutrition/calculate:
+    post:
+      summary: Deterministic nutrition for food quantities (verified users)
+      tags: [nutrition]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              additionalProperties: false
+              properties:
+                items: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/CalculationItem" } }
+      responses:
+        "200":
+          description: CalculationResult (totals are partial, with warnings, when an item lacks a nutrient)
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/CalculationResult" } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /recipes/calculate:
+    post:
+      summary: Aggregate ingredients into a recipe; per serving, per 100 g and optional scaling (verified users)
+      tags: [nutrition]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, servings]
+              additionalProperties: false
+              properties:
+                items: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/CalculationItem" } }
+                servings: { type: number, exclusiveMinimum: 0, maximum: 1000 }
+                cooked_weight_g: { type: number, exclusiveMinimum: 0 }
+                scale_to_servings: { type: number, exclusiveMinimum: 0, maximum: 1000 }
+      responses:
+        "200": { description: "RecipeCalculationResult: batch, per_serving, per_100g, per_100g_basis, scaled, warnings, sources" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/catalogue/lookups:
+    get:
+      summary: Categories, preparation methods, nutrients, data sources, units and allergens for catalogue editing
+      description: Requires role admin or nutrition_data_manager (checked in the database on every request).
+      tags: [admin]
+      responses:
+        "200": { description: Lookups }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/foods:
+    get:
+      summary: List foods including archived ones (same filters as /foods)
+      tags: [admin]
+      responses:
+        "200": { $ref: "#/components/responses/FoodPage" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a food with all of its child records (audited)
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FoodInput" }
+      responses:
+        "201": { description: FoodDetail }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/foods/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Food detail, including archived foods
+      tags: [admin]
+      responses:
+        "200": { description: FoodDetail }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Replace a food and its child records (audited)
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FoodInput" }
+      responses:
+        "200": { description: FoodDetail }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/foods/{id}/archive:
+    post:
+      summary: Archive (hide from users and planning; existing plans keep working)
+      tags: [admin]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: FoodDetail } }
+  /admin/foods/{id}/restore:
+    post:
+      summary: Restore an archived food
+      tags: [admin]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: FoodDetail } }
+  /admin/foods/{id}/review:
+    post:
+      summary: Record a review of the food's nutrient values (estimates can never become verified)
+      tags: [admin]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [verification_status]
+              additionalProperties: false
+              properties:
+                verification_status: { type: string, enum: [verified, unverified, pending_review] }
+                reviewed_at: { type: string, format: date }
+                notes: { type: string }
+      responses:
+        "200": { description: FoodDetail }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/foods/{id}/audit:
+    get:
+      summary: The food's change history (newest first, 100 entries)
+      tags: [admin]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: "{ id, action, actor_user_id, changes, created_at }[]" } }
+  /admin/food-data-sources:
+    get:
+      summary: List data sources
+      tags: [admin]
+      responses: { "200": { description: "DataSource[]" } }
+    post:
+      summary: Create or update a data source by slug
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, name, kind]
+              properties:
+                slug: { type: string }
+                name: { type: string }
+                kind: { type: string, enum: [composition_database, food_label, professional_review, recipe_calculation, estimate] }
+                publisher: { type: [string, "null"] }
+                version: { type: [string, "null"] }
+                url: { type: [string, "null"] }
+                licence: { type: [string, "null"] }
+                notes: { type: [string, "null"] }
+      responses: { "201": { description: DataSource } }
   /meal-plans:
     get:
       tags: [meal-plans]
@@ -1111,7 +1350,23 @@ paths:
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    FoodQ: { name: q, in: query, schema: { type: string, maxLength: 80 } }
+    FoodSort: { name: sort, in: query, schema: { type: string, enum: [name, relevance, popular, energy_asc, energy_desc, protein_desc] }, description: "default relevance with q, otherwise name" }
   responses:
+    FoodPage:
+      description: Page of foods
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Food" } }
+                  next_cursor: { type: [string, "null"] }
+                  total: { type: integer }
     Error:
       description: Error envelope
       content:
@@ -1367,17 +1622,23 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
+        slug: { type: string }
         name: { type: string }
-        local_names: { type: array, items: { type: string } }
+        local_names: { type: array, items: { type: string }, description: alternative and local names }
         category: { type: string }
+        category_name: { type: string }
+        food_type: { type: string, enum: [ingredient, prepared_meal] }
+        cuisine: { type: [string, "null"] }
         country_code: { type: [string, "null"] }
+        preparation_method: { type: [string, "null"] }
         image_url: { type: [string, "null"] }
         description: { type: string }
         ingredients: { type: array, items: { type: string } }
         serving_size_g: { type: number }
         serving_description: { type: string }
-        per_100g: { $ref: "#/components/schemas/Macros" }
-        per_serving: { $ref: "#/components/schemas/Macros" }
+        has_nutrition: { type: boolean, description: false when there are no energy/macro values; per_100g and per_serving are then null }
+        per_100g: { oneOf: [{ $ref: "#/components/schemas/Macros" }, { type: "null" }] }
+        per_serving: { oneOf: [{ $ref: "#/components/schemas/Macros" }, { type: "null" }] }
         diet_tags: { type: array, items: { type: string } }
         allergens: { type: array, items: { type: string } }
         price_estimate:
@@ -1389,6 +1650,130 @@ components:
             name: { type: string }
             reference: { type: [string, "null"] }
             verification_status: { type: string, enum: [verified, unverified, pending_review] }
+        status: { type: string, enum: [active, archived] }
+    NutrientValue:
+      type: object
+      properties:
+        code: { type: string }
+        name: { type: string }
+        unit: { type: string, enum: [kcal, g, mg, µg] }
+        amount: { type: number }
+        per_quantity: { type: number }
+        per_unit: { type: string, enum: [g, ml] }
+        basis: { type: string, enum: [measured, label, calculated, estimated] }
+        verification_status: { type: string, enum: [verified, unverified, pending_review] }
+        source_id: { type: string, format: uuid }
+        source_reference: { type: [string, "null"] }
+        reviewed_at: { type: [string, "null"], format: date }
+    FoodServing:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        quantity: { type: number }
+        unit: { type: string }
+        grams: { type: number }
+        is_default: { type: boolean }
+        basis: { type: string, enum: [measured, label, estimated] }
+        verification_status: { type: string, enum: [verified, unverified, pending_review] }
+        source_id: { type: string, format: uuid }
+        source_reference: { type: [string, "null"] }
+    DataSource:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [composition_database, food_label, professional_review, recipe_calculation, estimate] }
+        publisher: { type: [string, "null"] }
+        version: { type: [string, "null"] }
+        url: { type: [string, "null"] }
+    FoodDetail:
+      allOf:
+        - $ref: "#/components/schemas/Food"
+        - type: object
+          properties:
+            preparation_method_detail: { type: [object, "null"], properties: { slug: { type: string }, name: { type: string } } }
+            nutrients: { type: array, items: { $ref: "#/components/schemas/NutrientValue" } }
+            missing_nutrients: { type: array, items: { type: string } }
+            servings: { type: array, items: { $ref: "#/components/schemas/FoodServing" } }
+            allergen_details:
+              type: array
+              items: { type: object, properties: { allergen: { type: string }, presence: { type: string, enum: [contains, may_contain] }, notes: { type: [string, "null"] } } }
+            dietary_attributes: { type: array, items: { type: string } }
+            ingredient_details: { type: array, items: { type: object } }
+            images: { type: array, items: { type: object } }
+            sources: { type: array, items: { $ref: "#/components/schemas/DataSource" } }
+            verification:
+              type: object
+              properties:
+                status: { type: string, enum: [verified, unverified, pending_review, none] }
+                basis: { type: string, enum: [measured, label, calculated, estimated, mixed, none] }
+                reviewed_at: { type: [string, "null"] }
+                summary: { type: string }
+            nutrient_definitions: { type: array, items: { type: object, properties: { code: { type: string }, name: { type: string }, unit: { type: string } } } }
+    CalculationItem:
+      type: object
+      required: [food_id, quantity]
+      additionalProperties: false
+      properties:
+        food_id: { type: string, format: uuid }
+        quantity: { type: number, exclusiveMinimum: 0 }
+        unit: { type: string, description: omit when serving_id is given }
+        serving_id: { type: string, format: uuid }
+    NutrientAmount:
+      type: object
+      properties:
+        code: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        amount: { type: number }
+        basis: { type: string }
+        verification_status: { type: string }
+        complete: { type: boolean, description: "on totals, false when some items lack the nutrient" }
+        missing_items: { type: integer }
+    CalculationResult:
+      type: object
+      properties:
+        items: { type: array, items: { type: object } }
+        totals: { type: array, items: { $ref: "#/components/schemas/NutrientAmount" } }
+        total_grams: { type: number }
+        complete: { type: boolean }
+        all_values_verified: { type: boolean }
+        warnings:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string, enum: [ASSUMED_SERVING, NO_NUTRITION_DATA, PARTIAL_TOTAL, NUTRIENT_UNAVAILABLE, ESTIMATED_VALUES, UNVERIFIED_VALUES, RAW_WEIGHT_BASIS] }
+              message: { type: string }
+              food_id: { type: string, format: uuid }
+              nutrient: { type: string }
+        sources: { type: array, items: { $ref: "#/components/schemas/DataSource" } }
+    FoodInput:
+      type: object
+      required: [slug, name, category]
+      additionalProperties: false
+      description: A complete catalogue record; child lists replace what is stored. Validated against the nutrient, unit, allergen and source vocabularies.
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        alternative_names: { type: array, items: { type: string } }
+        category: { type: string }
+        food_type: { type: string, enum: [ingredient, prepared_meal] }
+        cuisine: { type: [string, "null"] }
+        country_code: { type: [string, "null"] }
+        preparation_method: { type: [string, "null"] }
+        description: { type: string }
+        ingredients: { type: array, items: { type: object } }
+        nutrients: { type: array, items: { type: object } }
+        servings: { type: array, items: { type: object } }
+        allergens: { type: array, items: { type: object } }
+        dietary_attributes: { type: array, items: { type: string } }
+        images: { type: array, items: { type: object } }
+        meal_roles: { type: array, items: { type: string } }
+        price_estimate: { type: [object, "null"] }
+        status: { type: string, enum: [active, archived] }
     MealItem:
       type: object
       properties:

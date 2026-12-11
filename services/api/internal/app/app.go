@@ -65,7 +65,7 @@ func New(d Deps) *App {
 	})
 	profileSvc := profiles.Service{Q: q, Tx: tx}
 	prefSvc := preferences.Service{Q: q, Tx: tx}
-	foodSvc := foods.Service{Q: q}
+	foodSvc := foods.Service{Q: q, Tx: tx}
 
 	llm := d.LLM
 	if llm == nil && cfg.AIConfigured() {
@@ -128,6 +128,13 @@ func New(d Deps) *App {
 				r.Use(middleware.RequireVerified(authSvc))
 				subscriptions.Handler{Q: q}.Routes(r)
 				assistant.StatusHandler{Configured: llm != nil, Model: cfg.OpenAIModel}.Routes(r)
+				foodH := foods.Handler{S: foodSvc}
+				foodH.CalculationRoutes(r)
+				r.Group(func(r chi.Router) {
+					// Catalogue management: role checked against the database on every request.
+					r.Use(foods.RequireRole(q, foods.CatalogueRoles...))
+					foods.AdminHandler{S: foodSvc}.Routes(r)
+				})
 				mealplans.Handler{S: planSvc, Profiles: profileSvc}.Routes(r)
 				trackingH := tracking.Handler{S: tracking.Service{Q: q, Profiles: profileSvc, Plans: planSvc}}
 				if llm != nil {
