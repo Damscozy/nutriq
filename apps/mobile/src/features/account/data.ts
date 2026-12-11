@@ -28,8 +28,11 @@ export async function exportMyData(): Promise<'shared' | 'unavailable'> {
   return 'shared';
 }
 
-/** Permanently deletes the account (password required), then clears everything on this device. */
-export async function deleteMyAccount(password: string): Promise<void> {
-  await accountApi.deleteAccount(password);
+/**
+ * Permanently deletes the account, then clears everything on this device. Password accounts confirm with their
+ * password; Google-only accounts (no password) confirm by typing DELETE.
+ */
+export async function deleteMyAccount(body: { password?: string; confirm?: string }): Promise<void> {
+  await accountApi.deleteAccount(body);
   await useSessionStore.getState().signOut({ remote: false });
 }

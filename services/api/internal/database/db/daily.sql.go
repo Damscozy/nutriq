@@ -47,10 +47,10 @@ func (q *Queries) CreateHydrationEntry(ctx context.Context, arg CreateHydrationE
 }
 
 const createWeightEntry = `-- name: CreateWeightEntry :one
-INSERT INTO weight_entries (user_id, client_id, weight_kg, recorded_at, note)
+INSERT INTO body_measurements (user_id, client_id, weight_kg, recorded_at, note)
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (user_id, client_id) DO NOTHING
-RETURNING id, user_id, client_id, weight_kg, recorded_at, note, created_at
+RETURNING id, user_id, client_id, weight_kg, recorded_at, note, created_at, height_cm, target_weight_kg, source
 `
 
 type CreateWeightEntryParams struct {
@@ -61,7 +61,7 @@ type CreateWeightEntryParams struct {
 	Note       *string
 }
 
-func (q *Queries) CreateWeightEntry(ctx context.Context, arg CreateWeightEntryParams) (WeightEntry, error) {
+func (q *Queries) CreateWeightEntry(ctx context.Context, arg CreateWeightEntryParams) (BodyMeasurement, error) {
 	row := q.db.QueryRow(ctx, createWeightEntry,
 		arg.UserID,
 		arg.ClientID,
@@ -69,7 +69,7 @@ func (q *Queries) CreateWeightEntry(ctx context.Context, arg CreateWeightEntryPa
 		arg.RecordedAt,
 		arg.Note,
 	)
-	var i WeightEntry
+	var i BodyMeasurement
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -78,6 +78,9 @@ func (q *Queries) CreateWeightEntry(ctx context.Context, arg CreateWeightEntryPa
 		&i.RecordedAt,
 		&i.Note,
 		&i.CreatedAt,
+		&i.HeightCm,
+		&i.TargetWeightKg,
+		&i.Source,
 	)
 	return i, err
 }
@@ -114,7 +117,7 @@ func (q *Queries) DeleteHydrationEntry(ctx context.Context, arg DeleteHydrationE
 }
 
 const deleteWeightEntry = `-- name: DeleteWeightEntry :execrows
-DELETE FROM weight_entries WHERE id = $1 AND user_id = $2
+DELETE FROM body_measurements WHERE id = $1 AND user_id = $2
 `
 
 type DeleteWeightEntryParams struct {
@@ -165,7 +168,7 @@ func (q *Queries) GetReminderSettings(ctx context.Context, userID uuid.UUID) (Re
 }
 
 const getWeightEntryByClientID = `-- name: GetWeightEntryByClientID :one
-SELECT id, user_id, client_id, weight_kg, recorded_at, note, created_at FROM weight_entries WHERE user_id = $1 AND client_id = $2
+SELECT id, user_id, client_id, weight_kg, recorded_at, note, created_at, height_cm, target_weight_kg, source FROM body_measurements WHERE user_id = $1 AND client_id = $2
 `
 
 type GetWeightEntryByClientIDParams struct {
@@ -173,9 +176,9 @@ type GetWeightEntryByClientIDParams struct {
 	ClientID uuid.UUID
 }
 
-func (q *Queries) GetWeightEntryByClientID(ctx context.Context, arg GetWeightEntryByClientIDParams) (WeightEntry, error) {
+func (q *Queries) GetWeightEntryByClientID(ctx context.Context, arg GetWeightEntryByClientIDParams) (BodyMeasurement, error) {
 	row := q.db.QueryRow(ctx, getWeightEntryByClientID, arg.UserID, arg.ClientID)
-	var i WeightEntry
+	var i BodyMeasurement
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -184,12 +187,37 @@ func (q *Queries) GetWeightEntryByClientID(ctx context.Context, arg GetWeightEnt
 		&i.RecordedAt,
 		&i.Note,
 		&i.CreatedAt,
+		&i.HeightCm,
+		&i.TargetWeightKg,
+		&i.Source,
+	)
+	return i, err
+}
+
+const latestLoggedWeight = `-- name: LatestLoggedWeight :one
+SELECT id, user_id, client_id, weight_kg, recorded_at, note, created_at, height_cm, target_weight_kg, source FROM body_measurements WHERE user_id = $1 AND source = 'log' ORDER BY recorded_at DESC, created_at DESC LIMIT 1
+`
+
+func (q *Queries) LatestLoggedWeight(ctx context.Context, userID uuid.UUID) (BodyMeasurement, error) {
+	row := q.db.QueryRow(ctx, latestLoggedWeight, userID)
+	var i BodyMeasurement
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ClientID,
+		&i.WeightKg,
+		&i.RecordedAt,
+		&i.Note,
+		&i.CreatedAt,
+		&i.HeightCm,
+		&i.TargetWeightKg,
+		&i.Source,
 	)
 	return i, err
 }
 
 const latestWeightBefore = `-- name: LatestWeightBefore :one
-SELECT id, user_id, client_id, weight_kg, recorded_at, note, created_at FROM weight_entries WHERE user_id = $1 AND recorded_at < $2 ORDER BY recorded_at DESC LIMIT 1
+SELECT id, user_id, client_id, weight_kg, recorded_at, note, created_at, height_cm, target_weight_kg, source FROM body_measurements WHERE user_id = $1 AND recorded_at < $2 ORDER BY recorded_at DESC LIMIT 1
 `
 
 type LatestWeightBeforeParams struct {
@@ -197,9 +225,9 @@ type LatestWeightBeforeParams struct {
 	RecordedAt time.Time
 }
 
-func (q *Queries) LatestWeightBefore(ctx context.Context, arg LatestWeightBeforeParams) (WeightEntry, error) {
+func (q *Queries) LatestWeightBefore(ctx context.Context, arg LatestWeightBeforeParams) (BodyMeasurement, error) {
 	row := q.db.QueryRow(ctx, latestWeightBefore, arg.UserID, arg.RecordedAt)
-	var i WeightEntry
+	var i BodyMeasurement
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -208,6 +236,9 @@ func (q *Queries) LatestWeightBefore(ctx context.Context, arg LatestWeightBefore
 		&i.RecordedAt,
 		&i.Note,
 		&i.CreatedAt,
+		&i.HeightCm,
+		&i.TargetWeightKg,
+		&i.Source,
 	)
 	return i, err
 }
@@ -305,7 +336,7 @@ func (q *Queries) ListHydrationEntries(ctx context.Context, arg ListHydrationEnt
 }
 
 const listWeightEntries = `-- name: ListWeightEntries :many
-SELECT id, user_id, client_id, weight_kg, recorded_at, note, created_at FROM weight_entries
+SELECT id, user_id, client_id, weight_kg, recorded_at, note, created_at, height_cm, target_weight_kg, source FROM body_measurements
 WHERE user_id = $1 AND recorded_at >= $2 AND recorded_at < $3
 ORDER BY recorded_at
 `
@@ -316,15 +347,15 @@ type ListWeightEntriesParams struct {
 	ToTs   time.Time
 }
 
-func (q *Queries) ListWeightEntries(ctx context.Context, arg ListWeightEntriesParams) ([]WeightEntry, error) {
+func (q *Queries) ListWeightEntries(ctx context.Context, arg ListWeightEntriesParams) ([]BodyMeasurement, error) {
 	rows, err := q.db.Query(ctx, listWeightEntries, arg.UserID, arg.FromTs, arg.ToTs)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []WeightEntry{}
+	items := []BodyMeasurement{}
 	for rows.Next() {
-		var i WeightEntry
+		var i BodyMeasurement
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,
@@ -333,6 +364,9 @@ func (q *Queries) ListWeightEntries(ctx context.Context, arg ListWeightEntriesPa
 			&i.RecordedAt,
 			&i.Note,
 			&i.CreatedAt,
+			&i.HeightCm,
+			&i.TargetWeightKg,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -342,6 +376,44 @@ func (q *Queries) ListWeightEntries(ctx context.Context, arg ListWeightEntriesPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const recordBodyMeasurement = `-- name: RecordBodyMeasurement :one
+INSERT INTO body_measurements (user_id, client_id, weight_kg, height_cm, target_weight_kg, recorded_at, source)
+VALUES ($1, gen_random_uuid(), $2, $3, $4, now(), $5)
+RETURNING id, user_id, client_id, weight_kg, recorded_at, note, created_at, height_cm, target_weight_kg, source
+`
+
+type RecordBodyMeasurementParams struct {
+	UserID         uuid.UUID
+	WeightKg       float64
+	HeightCm       *float64
+	TargetWeightKg *float64
+	Source         string
+}
+
+func (q *Queries) RecordBodyMeasurement(ctx context.Context, arg RecordBodyMeasurementParams) (BodyMeasurement, error) {
+	row := q.db.QueryRow(ctx, recordBodyMeasurement,
+		arg.UserID,
+		arg.WeightKg,
+		arg.HeightCm,
+		arg.TargetWeightKg,
+		arg.Source,
+	)
+	var i BodyMeasurement
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ClientID,
+		&i.WeightKg,
+		&i.RecordedAt,
+		&i.Note,
+		&i.CreatedAt,
+		&i.HeightCm,
+		&i.TargetWeightKg,
+		&i.Source,
+	)
+	return i, err
 }
 
 const setHydrationTarget = `-- name: SetHydrationTarget :exec

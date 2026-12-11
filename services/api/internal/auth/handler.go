@@ -13,34 +13,39 @@ type Handler struct{ S *Service }
 
 // PublicRoutes are mounted without authentication (and behind the IP rate limiter).
 func (h Handler) PublicRoutes(r chi.Router) {
-	r.Post("/auth/signup", h.signup)
+	r.Post("/auth/register", h.register)
 	r.Post("/auth/login", h.login)
+	r.Post("/auth/google", h.google)
 	r.Post("/auth/forgot-password", h.forgot)
 	r.Post("/auth/reset-password", h.reset)
-	r.Post("/auth/oauth/{provider}", h.oauth)
 }
 
-// RefreshRoutes is public but rate limited separately.
-func (h Handler) RefreshRoutes(r chi.Router) { r.Post("/auth/refresh", h.refresh) }
+// RefreshRoutes are public but rate limited separately (refresh runs routinely in the background).
+func (h Handler) RefreshRoutes(r chi.Router) {
+	r.Post("/auth/refresh", h.refresh)
+	r.Get("/auth/config", h.config)
+}
 
 // AuthedRoutes require a valid access token but not a verified email.
 func (h Handler) AuthedRoutes(r chi.Router) {
+	r.Get("/auth/me", h.me)
 	r.Post("/auth/logout", h.logout)
+	r.Post("/auth/logout-all", h.logoutAll)
 	r.Post("/auth/verify-email", h.verify)
 	r.Post("/auth/resend-verification", h.resend)
 }
 
-func (h Handler) signup(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Email     string `json:"email"`
-		Password  string `json:"password"`
-		FirstName string `json:"first_name"`
-	}
+func (h Handler) config(w http.ResponseWriter, _ *http.Request) {
+	httpx.JSON(w, http.StatusOK, h.S.PublicConfig())
+}
+
+func (h Handler) register(w http.ResponseWriter, r *http.Request) {
+	var in RegisterInput
 	if err := httpx.Decode(w, r, &in); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
-	res, err := h.S.Signup(r.Context(), in.Email, in.Password, in.FirstName)
+	res, err := h.S.Register(r.Context(), in)
 	if err != nil {
 		httpx.Fail(w, r, err)
 		return
@@ -63,6 +68,44 @@ func (h Handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, res)
+}
+
+func (h Handler) google(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		IDToken     string `json:"id_token"`
+		AcceptTerms bool   `json:"accept_terms"`
+	}
+	if err := httpx.Decode(w, r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	res, err := h.S.Google(r.Context(), in.IDToken, in.AcceptTerms)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	status := http.StatusOK
+	if res.NewUser {
+		status = http.StatusCreated
+	}
+	httpx.JSON(w, status, res)
+}
+
+func (h Handler) me(w http.ResponseWriter, r *http.Request) {
+	u, err := h.S.Me(r.Context(), middleware.MustUserID(r.Context()))
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, u)
+}
+
+func (h Handler) logoutAll(w http.ResponseWriter, r *http.Request) {
+	if err := h.S.LogoutAll(r.Context(), middleware.MustUserID(r.Context())); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.NoContent(w)
 }
 
 func (h Handler) refresh(w http.ResponseWriter, r *http.Request) {
@@ -137,22 +180,17 @@ func (h Handler) forgot(w http.ResponseWriter, r *http.Request) {
 
 func (h Handler) reset(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Email       string `json:"email"`
-		Code        string `json:"code"`
-		NewPassword string `json:"new_password"`
+		Token           string `json:"token"`
+		NewPassword     string `json:"new_password"`
+		ConfirmPassword string `json:"confirm_password"`
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
-	if err := h.S.ResetPassword(r.Context(), in.Email, in.Code, in.NewPassword); err != nil {
+	if err := h.S.ResetPassword(r.Context(), in.Token, in.NewPassword, in.ConfirmPassword); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
 	httpx.NoContent(w)
-}
-
-func (h Handler) oauth(w http.ResponseWriter, r *http.Request) {
-	httpx.Fail(w, r, httpx.NewError(http.StatusNotImplemented, httpx.CodeNotImplemented,
-		"Sign-in with "+chi.URLParam(r, "provider")+" is not available yet."))
 }

@@ -1,4 +1,5 @@
-// Package preferences owns food likes/dislikes, exclusions, allergies, intolerances and cuisines.
+// Package preferences owns favourite/disliked foods, excluded ingredients and intolerances. Allergies and dietary
+// restrictions live in the profile (structured tables, see profiles); food categories and cuisines too.
 // Changing a critical restriction flags existing meal plans for revalidation.
 package preferences
 
@@ -21,9 +22,7 @@ type Input struct {
 	FavouriteFoodIDs    []uuid.UUID `json:"favourite_food_ids"`
 	DislikedFoodIDs     []uuid.UUID `json:"disliked_food_ids"`
 	ExcludedIngredients []string    `json:"excluded_ingredients"`
-	Allergies           []string    `json:"allergies"`
 	Intolerances        []string    `json:"intolerances"`
-	PreferredCuisines   []string    `json:"preferred_cuisines"`
 }
 
 type Preferences struct {
@@ -31,19 +30,16 @@ type Preferences struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// CanonicalAllergens are matched against foods.allergens; free text allergies are matched against ingredients.
-var CanonicalAllergens = []string{"peanut", "tree_nut", "egg", "milk", "fish", "shellfish", "soy", "wheat_gluten", "sesame"}
-
 func FromRow(p db.Preference) Preferences {
 	return Preferences{Input: Input{
 		FavouriteFoodIDs: p.FavouriteFoodIds, DislikedFoodIDs: p.DislikedFoodIds, ExcludedIngredients: p.ExcludedIngredients,
-		Allergies: p.Allergies, Intolerances: p.Intolerances, PreferredCuisines: p.PreferredCuisines,
+		Intolerances: p.Intolerances,
 	}, UpdatedAt: p.UpdatedAt.UTC()}
 }
 
 func empty() Preferences {
 	return Preferences{Input: Input{FavouriteFoodIDs: []uuid.UUID{}, DislikedFoodIDs: []uuid.UUID{}, ExcludedIngredients: []string{},
-		Allergies: []string{}, Intolerances: []string{}, PreferredCuisines: []string{}}}
+		Intolerances: []string{}}}
 }
 
 func dedupeIDs(in []uuid.UUID, max int) []uuid.UUID {
@@ -64,9 +60,7 @@ func (in *Input) Normalise() {
 	in.FavouriteFoodIDs = dedupeIDs(in.FavouriteFoodIDs, 100)
 	in.DislikedFoodIDs = dedupeIDs(in.DislikedFoodIDs, 100)
 	in.ExcludedIngredients = httpx.CleanTokens(in.ExcludedIngredients, 40, 50)
-	in.Allergies = httpx.CleanTokens(in.Allergies, 40, 30)
 	in.Intolerances = httpx.CleanTokens(in.Intolerances, 40, 30)
-	in.PreferredCuisines = httpx.CleanTokens(in.PreferredCuisines, 40, 20)
 }
 
 // Validate checks referenced food ids exist and a food is not both favourite and disliked.
@@ -102,12 +96,12 @@ func RestrictionsChanged(a, b Input) bool {
 		slices.Sort(y)
 		return slices.Equal(x, y)
 	}
-	return !eq(a.Allergies, b.Allergies) || !eq(a.Intolerances, b.Intolerances) || !eq(a.ExcludedIngredients, b.ExcludedIngredients)
+	return !eq(a.Intolerances, b.Intolerances) || !eq(a.ExcludedIngredients, b.ExcludedIngredients)
 }
 
 func (in Input) Params(userID uuid.UUID) db.UpsertPreferencesParams {
 	return db.UpsertPreferencesParams{UserID: userID, FavouriteFoodIds: in.FavouriteFoodIDs, DislikedFoodIds: in.DislikedFoodIDs,
-		ExcludedIngredients: in.ExcludedIngredients, Allergies: in.Allergies, Intolerances: in.Intolerances, PreferredCuisines: in.PreferredCuisines}
+		ExcludedIngredients: in.ExcludedIngredients, Intolerances: in.Intolerances}
 }
 
 type Service struct {

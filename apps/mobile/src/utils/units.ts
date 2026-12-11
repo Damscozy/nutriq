@@ -23,14 +23,14 @@ export function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-export function formatWeight(kg: number | null | undefined, unit: 'metric' | 'imperial'): string {
+export function formatWeight(kg: number | null | undefined, unit: 'kg' | 'lb'): string {
   if (kg == null) return '—';
-  return unit === 'imperial' ? `${kgToLb(kg)} lb` : `${round1(kg)} kg`;
+  return unit === 'lb' ? `${kgToLb(kg)} lb` : `${round1(kg)} kg`;
 }
 
-export function formatHeight(cm: number | null | undefined, unit: 'metric' | 'imperial'): string {
+export function formatHeight(cm: number | null | undefined, unit: 'cm' | 'ft_in'): string {
   if (cm == null) return '—';
-  if (unit === 'imperial') {
+  if (unit === 'ft_in') {
     const { feet, inches } = cmToFeetInches(cm);
     return `${feet}′ ${inches}″`;
   }

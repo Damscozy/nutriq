@@ -17,7 +17,7 @@ Handlers never touch the database. Services call sqlc queries, and multi-stateme
 ## Conventions
 
 - **Names:** `snake_case`. Tables are plural nouns (`meal_plans`, `hydration_entries`). Foreign keys are `<singular>_id` (`user_id`, `plan_id`). Indexes are `<table>_<columns>_idx`.
-- **Primary keys:** `uuid DEFAULT gen_random_uuid()`. UUIDs are safe to expose in URLs, don't leak row counts, and let clients create IDs offline. One-to-one tables (`profiles`, `preferences`, `onboarding_states`, `reminder_settings`) use `user_id` as their primary key.
+- **Primary keys:** `uuid DEFAULT gen_random_uuid()`. UUIDs are safe to expose in URLs, don't leak row counts, and let clients create IDs offline. One-to-one tables (`profiles`, `preferences`, `onboarding_progress`, `reminder_settings`) use `user_id` as their primary key.
 - **Timestamps:** `timestamptz` only, stored in UTC.
   - Most tables have `created_at timestamptz NOT NULL DEFAULT now()`, and mutable ones also have `updated_at`, which the service layer sets in each `UPDATE`.
   - Domain times have their own columns: `completed_at`, `status_changed_at`, `activated_at`, `revoked_at`.
@@ -28,19 +28,27 @@ Handlers never touch the database. Services call sqlc queries, and multi-stateme
 - **Flexible data:** `jsonb` only for documents read and written whole: onboarding drafts, meal slot lists, plan targets and validation results, reminder settings. Anything filtered or joined on is a real column.
 - **Idempotency:** offline-capable writes carry a client-generated `client_id` with `UNIQUE (user_id, client_id)` (or a composite primary key), and inserts use `ON CONFLICT DO NOTHING`.
 - **Search:** `pg_trgm` GIN index on `foods.name` for fuzzy search. `citext` for case-insensitive email.
-- **Secrets:** refresh tokens and one-time codes are stored as SHA-256 hashes, and passwords as bcrypt hashes. No plaintext secrets in the database.
+- **Secrets:** refresh tokens, verification codes and password-reset tokens are stored as SHA-256 hashes, and passwords as bcrypt hashes. No plaintext secrets in the database.
 
-## Current schema (19 tables)
+## Current schema (25 tables)
 
 | Area | Tables |
 |---|---|
-| Accounts and auth | `users`, `user_identities` (future Google/Apple sign-in), `refresh_tokens` (rotation families), `auth_codes` |
-| Profile | `onboarding_states`, `profiles`, `preferences` |
+| Accounts and auth | `users` (`full_name`, `status`, `email_verified_at`), `user_auth_identities` (Google `sub` → user), `user_consents` (Terms/Privacy version accepted, with source), `refresh_tokens` (rotation families), `auth_codes` (email verification), `password_reset_tokens` (hashed, single use) |
+| Profile | `onboarding_progress` (resume step, completed steps, draft), `profiles` (1:1 facts, see below), `user_dietary_restrictions`, `user_allergies`, `user_food_preferences`, `profile_change_log`, `preferences` (favourite/disliked foods, excluded ingredients) |
 | Catalogue | `foods` (nutrition per 100 g, provenance and `verification_status`) |
 | Planning | `meal_plans`, `meals`, `meal_items`, `meal_actions` (idempotent complete/skip log) |
-| Daily life | `hydration_entries`, `weight_entries`, `reminder_settings`, `devices` (push tokens) |
+| Daily life | `hydration_entries`, `body_measurements` (weight/height snapshots from logs, onboarding and profile edits), `reminder_settings`, `devices` (push tokens) |
 | Assistant | `conversations`, `chat_messages` |
 | Billing | `subscriptions` |
+
+### Profile data (Phase 2)
+
+- **One row per user in `profiles`** holds single-valued facts: personal details (`biological_sex`, `country_code`, `region`, `language`, `weight_unit`, `height_unit`), current measurements, goals, activity, meal routine (`meal_frequency`, `meal_slots`, `meal_preferences`, wake/sleep, `timezone`), budget (`budget_period`, `budget_min_amount`..`budget_amount`, `currency`) and settings. Measurements are always stored as kg and cm; units are only a display choice. The brief's separate goal/activity/routine/budget tables were folded into this row because each is strictly 1:1 with the user; lists get their own tables.
+- **Allergies and dietary restrictions are separate tables** and are never mixed. `user_allergies` has a structured `allergen` code (or `custom` + `custom_name`), `severity` and `notes`. `profiles.allergy_status` is `unknown` until the user answers, `none_known`, or `has_allergies`; an empty allergy list never means "allergy-free". Meal plan generation refuses to run while the status is `unknown`, and the plan engine enforces allergies as hard exclusions in code, not through AI prompts.
+- `user_dietary_restrictions.restriction` is a code (`vegetarian`, `vegan`, `pescatarian`, `halal`, `gluten_free`, `dairy_free`, `low_sodium`, `other` + details). The engine enforces the diet, halal, gluten-free and dairy-free ones; `low_sodium` and `other` are recorded and shared with the assistant but not checked automatically.
+- Changing restrictions or allergies flags active plans `needs_revalidation`.
+- `profile_change_log` records which section and field names changed and from where (onboarding, profile, assistant). It never stores the values.
 
 ## Connection management
 

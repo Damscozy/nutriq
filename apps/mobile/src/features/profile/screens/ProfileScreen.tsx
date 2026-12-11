@@ -1,0 +1,139 @@
+import { router, type Href } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { FormError } from '@/components/forms/FormError';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Chip } from '@/components/ui/Chip';
+import { Screen } from '@/components/ui/Screen';
+import { CardSkeleton, ErrorState } from '@/components/ui/States';
+import { Text } from '@/components/ui/Text';
+import { exportMyData } from '@/features/account/data';
+import { useSignOut } from '@/features/auth/hooks';
+import { useSessionStore } from '@/features/auth/stores/session-store';
+import { SummaryCard } from '@/features/onboarding/components/Review';
+import { answersFromProfile } from '@/features/onboarding/services/steps';
+import { summarise } from '@/features/onboarding/services/summary';
+import { errorMessage } from '@/services/api/errors';
+import { usePreferencesStore } from '@/stores/preferences-store';
+import { useTheme } from '@/theme';
+import type { Profile, ThemePreference } from '@/types/api';
+import { usePreferencesQuery, useProfile, useUpdateProfile } from '../hooks';
+
+function Sections({ p }: { p: Profile }) {
+  const { spacing } = useTheme();
+  const prefs = usePreferencesQuery();
+  const s = summarise(answersFromProfile(p, p.timezone));
+  const edit = (section: string) => () => router.push(`/profile/${section}` as Href);
+  const [restrictions, allergies] = s.restrictions;
+  return (
+    <View style={{ gap: spacing.md }}>
+      <SummaryCard title="About you" rows={s.personal} onEdit={edit('personal')} />
+      <SummaryCard title="Measurements" rows={s.measurements} onEdit={edit('measurements')} />
+      <SummaryCard title="Goals" rows={s.goals} onEdit={edit('goals')} />
+      <SummaryCard title="Activity" rows={s.activity} onEdit={edit('activity')} />
+      <SummaryCard title="Food preferences" rows={s.preferences} onEdit={edit('preferences')} />
+      <SummaryCard
+        title="Favourite and avoided foods"
+        rows={[
+          { label: 'Favourites', value: `${prefs.data?.favourite_food_ids.length ?? 0} foods` },
+          { label: 'Disliked', value: `${prefs.data?.disliked_food_ids.length ?? 0} foods` },
+          { label: 'Avoiding', value: prefs.data?.excluded_ingredients.length ? prefs.data.excluded_ingredients.join(', ') : 'Nothing' },
+        ]}
+        onEdit={edit('foods')}
+      />
+      <SummaryCard title="Dietary restrictions" rows={[restrictions!]} onEdit={edit('restrictions')} />
+      <SummaryCard
+        title="Allergies"
+        rows={[allergies!]}
+        onEdit={edit('allergies')}
+        status={p.allergy_status === 'unknown' ? { tone: 'warning', text: 'Tell us about allergies before generating a meal plan.' } : undefined}
+      />
+      <SummaryCard title="Meal routine" rows={s.routine} onEdit={edit('meal-routine')} />
+      <SummaryCard title="Budget" rows={s.budget} onEdit={edit('budget')} />
+    </View>
+  );
+}
+
+export function ProfileScreen() {
+  const { spacing } = useTheme();
+  const user = useSessionStore((s) => s.user);
+  const profile = useProfile();
+  const update = useUpdateProfile();
+  const signOut = useSignOut();
+  const theme = usePreferencesStore((s) => s.theme);
+  const setTheme = usePreferencesStore((s) => s.setTheme);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [confirmAll, setConfirmAll] = useState(false);
+
+  const download = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      if ((await exportMyData()) === 'unavailable') setExportError('Sharing files isn’t available on this device.');
+    } catch (e) {
+      setExportError(errorMessage(e));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const chooseTheme = (t: ThemePreference) => {
+    setTheme(t);
+    update.mutate({ theme: t });
+  };
+
+  return (
+    <Screen edges={['top']}>
+      <View>
+        <Text variant="h1" accessibilityRole="header">
+          {user?.full_name || user?.first_name}
+        </Text>
+        <Text tone="secondary">{user?.email}</Text>
+      </View>
+      {profile.isPending ? (
+        <CardSkeleton />
+      ) : profile.isError && !profile.data ? (
+        <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
+      ) : profile.data ? (
+        <Sections p={profile.data} />
+      ) : null}
+      <Card style={{ gap: spacing.sm }}>
+        <Text variant="h2">Appearance</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
+          {(['system', 'light', 'dark'] as const).map((t) => (
+            <Chip key={t} label={t === 'system' ? 'Match device' : t === 'light' ? 'Light' : 'Dark'} selected={theme === t} onPress={() => chooseTheme(t)} />
+          ))}
+        </View>
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
+        <Text variant="h2">Notifications</Text>
+        <Text tone="secondary">Meal and water reminders, quiet hours and read-aloud voice.</Text>
+        <Button title="Notification preferences" variant="secondary" onPress={() => router.push('/settings/reminders')} />
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
+        <Text variant="h2">Your data</Text>
+        <Text tone="secondary">Download everything NutriQ stores about you, or delete your account.</Text>
+        <Button title="Download my data" variant="secondary" loading={exporting} onPress={() => void download()} />
+        <FormError message={exportError} />
+        <Button title="Delete account" variant="ghost" onPress={() => router.push('/settings/delete-account')} />
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
+        <Text variant="h2">Sign out</Text>
+        <Button title="Sign out" variant="secondary" loading={signOut.isPending && !confirmAll} onPress={() => signOut.mutate(undefined)} />
+        {confirmAll ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text>This signs you out on every phone and browser, including this one.</Text>
+            <Button title="Yes, sign out everywhere" variant="danger" loading={signOut.isPending} onPress={() => signOut.mutate({ everywhere: true })} />
+            <Button title="Cancel" variant="ghost" onPress={() => setConfirmAll(false)} />
+          </View>
+        ) : (
+          <Button title="Sign out of all devices" variant="ghost" onPress={() => setConfirmAll(true)} />
+        )}
+        <FormError message={signOut.error ? errorMessage(signOut.error) : null} />
+      </Card>
+    </Screen>
+  );
+}

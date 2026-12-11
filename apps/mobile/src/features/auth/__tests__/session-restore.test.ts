@@ -1,0 +1,88 @@
+/* eslint-disable import/first -- modules are imported after jest.mock so the mocks apply */
+import { ApiError } from '@/services/api/errors';
+import type { User } from '@/types/api';
+
+jest.mock('@/services/api/endpoints', () => ({
+  accountApi: { me: jest.fn() },
+  authApi: { logout: jest.fn(async () => undefined), logoutAll: jest.fn(async () => undefined) },
+}));
+
+import { accountApi, authApi } from '@/services/api/endpoints';
+import { writeJSON } from '@/services/storage/async';
+import { tokenManager } from '@/services/api/token-manager';
+import { useSessionStore } from '../stores/session-store';
+
+const me = accountApi.me as jest.Mock;
+const tokens = { access_token: 'a', refresh_token: 'r', access_expires_at: '2030-01-01T00:00:00Z', refresh_expires_at: '2030-01-01T00:00:00Z' };
+const user: User = {
+  id: 'u1',
+  email: 'ada@example.com',
+  email_verified: true,
+  email_verified_at: '2026-01-01T00:00:00Z',
+  full_name: 'Ada Obi',
+  first_name: 'Ada',
+  status: 'active',
+  has_password: true,
+  onboarding_completed: true,
+  created_at: '2026-01-01T00:00:00Z',
+};
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  await tokenManager.clear();
+  useSessionStore.setState({ status: 'restoring', user: null, unconfirmed: false });
+});
+
+describe('session restore', () => {
+  it('signs out when no tokens are stored', async () => {
+    await useSessionStore.getState().restore();
+    expect(useSessionStore.getState().status).toBe('signedOut');
+    expect(me).not.toHaveBeenCalled();
+  });
+
+  it('restores a stored session after the server confirms it', async () => {
+    await tokenManager.setTokens(tokens);
+    me.mockResolvedValueOnce(user);
+    await useSessionStore.getState().restore();
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedIn', user: { id: 'u1' }, unconfirmed: false });
+  });
+
+  it('clears an expired session (refresh rejected) and asks the user to sign in', async () => {
+    await tokenManager.setTokens(tokens);
+    me.mockRejectedValueOnce(new ApiError({ code: 'TOKEN_EXPIRED', status: 401 }));
+    await useSessionStore.getState().restore();
+    expect(useSessionStore.getState().status).toBe('signedOut');
+    expect(tokenManager.get()).toBeNull();
+  });
+
+  it('keeps the cached user when offline at launch', async () => {
+    await tokenManager.setTokens(tokens);
+    await writeJSON('nutriq.session.user', user);
+    me.mockRejectedValueOnce(new ApiError({ code: 'NETWORK_ERROR', status: 0 }));
+    await useSessionStore.getState().restore();
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedIn', unconfirmed: true });
+  });
+
+  it('treats a suspended account as signed out', async () => {
+    await tokenManager.setTokens(tokens);
+    me.mockResolvedValueOnce({ ...user, status: 'suspended' });
+    await useSessionStore.getState().restore();
+    expect(useSessionStore.getState().status).toBe('signedOut');
+  });
+
+  it('signs out of every device through logout-all', async () => {
+    await useSessionStore.getState().signIn({ user, tokens, new_user: false });
+    await useSessionStore.getState().signOut({ everywhere: true });
+    expect(authApi.logoutAll).toHaveBeenCalled();
+    expect(authApi.logout).not.toHaveBeenCalled();
+    expect(useSessionStore.getState().status).toBe('signedOut');
+    expect(tokenManager.get()).toBeNull();
+  });
+
+  it('keeps the session when logout-all cannot reach the server', async () => {
+    await useSessionStore.getState().signIn({ user, tokens, new_user: false });
+    (authApi.logoutAll as jest.Mock).mockRejectedValueOnce(new ApiError({ code: 'NETWORK_ERROR', status: 0 }));
+    await expect(useSessionStore.getState().signOut({ everywhere: true })).rejects.toBeInstanceOf(ApiError);
+    expect(useSessionStore.getState().status).toBe('signedIn');
+  });
+});

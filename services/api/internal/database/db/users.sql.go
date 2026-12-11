@@ -12,19 +12,29 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (email, password_hash, first_name)
-VALUES ($1, $2, $3)
-RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at
+INSERT INTO users (email, password_hash, full_name, first_name, auth_provider, email_verified, email_verified_at)
+VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $6 THEN now() END)
+RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at
 `
 
 type CreateUserParams struct {
-	Email        string
-	PasswordHash *string
-	FirstName    string
+	Email         string
+	PasswordHash  *string
+	FullName      string
+	FirstName     string
+	AuthProvider  string
+	EmailVerified bool
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.db.QueryRow(ctx, createUser, arg.Email, arg.PasswordHash, arg.FirstName)
+	row := q.db.QueryRow(ctx, createUser,
+		arg.Email,
+		arg.PasswordHash,
+		arg.FullName,
+		arg.FirstName,
+		arg.AuthProvider,
+		arg.EmailVerified,
+	)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -36,6 +46,9 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.OnboardingCompleted,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FullName,
+		&i.Status,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
@@ -77,7 +90,7 @@ func (q *Queries) GetSubscription(ctx context.Context, userID uuid.UUID) (Subscr
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at FROM users WHERE email = $1
+SELECT id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -93,12 +106,15 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.OnboardingCompleted,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FullName,
+		&i.Status,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at FROM users WHERE id = $1
+SELECT id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -114,12 +130,16 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.OnboardingCompleted,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FullName,
+		&i.Status,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
 
 const setEmailVerified = `-- name: SetEmailVerified :one
-UPDATE users SET email_verified = true, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at
+UPDATE users SET email_verified = true, email_verified_at = COALESCE(email_verified_at, now()), updated_at = now()
+WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at
 `
 
 func (q *Queries) SetEmailVerified(ctx context.Context, id uuid.UUID) (User, error) {
@@ -135,21 +155,19 @@ func (q *Queries) SetEmailVerified(ctx context.Context, id uuid.UUID) (User, err
 		&i.OnboardingCompleted,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FullName,
+		&i.Status,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
 
 const setOnboardingCompleted = `-- name: SetOnboardingCompleted :one
-UPDATE users SET onboarding_completed = true, first_name = $2, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at
+UPDATE users SET onboarding_completed = true, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at
 `
 
-type SetOnboardingCompletedParams struct {
-	ID        uuid.UUID
-	FirstName string
-}
-
-func (q *Queries) SetOnboardingCompleted(ctx context.Context, arg SetOnboardingCompletedParams) (User, error) {
-	row := q.db.QueryRow(ctx, setOnboardingCompleted, arg.ID, arg.FirstName)
+func (q *Queries) SetOnboardingCompleted(ctx context.Context, id uuid.UUID) (User, error) {
+	row := q.db.QueryRow(ctx, setOnboardingCompleted, id)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -161,6 +179,9 @@ func (q *Queries) SetOnboardingCompleted(ctx context.Context, arg SetOnboardingC
 		&i.OnboardingCompleted,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FullName,
+		&i.Status,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
@@ -179,16 +200,17 @@ func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams
 	return err
 }
 
-const updateUserFirstName = `-- name: UpdateUserFirstName :exec
-UPDATE users SET first_name = $2, updated_at = now() WHERE id = $1
+const updateUserName = `-- name: UpdateUserName :exec
+UPDATE users SET full_name = $2, first_name = $3, updated_at = now() WHERE id = $1
 `
 
-type UpdateUserFirstNameParams struct {
+type UpdateUserNameParams struct {
 	ID        uuid.UUID
+	FullName  string
 	FirstName string
 }
 
-func (q *Queries) UpdateUserFirstName(ctx context.Context, arg UpdateUserFirstNameParams) error {
-	_, err := q.db.Exec(ctx, updateUserFirstName, arg.ID, arg.FirstName)
+func (q *Queries) UpdateUserName(ctx context.Context, arg UpdateUserNameParams) error {
+	_, err := q.db.Exec(ctx, updateUserName, arg.ID, arg.FullName, arg.FirstName)
 	return err
 }

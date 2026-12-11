@@ -22,6 +22,19 @@ type AuthCode struct {
 	CreatedAt  time.Time
 }
 
+type BodyMeasurement struct {
+	ID             uuid.UUID
+	UserID         uuid.UUID
+	ClientID       uuid.UUID
+	WeightKg       float64
+	RecordedAt     time.Time
+	Note           *string
+	CreatedAt      time.Time
+	HeightCm       *float64
+	TargetWeightKg *float64
+	Source         string
+}
+
 type ChatMessage struct {
 	ID             uuid.UUID
 	ConversationID uuid.UUID
@@ -148,11 +161,21 @@ type MealPlan struct {
 	UpdatedAt      time.Time
 }
 
-type OnboardingState struct {
-	UserID      uuid.UUID
-	CurrentStep int32
-	Data        json.RawMessage
-	UpdatedAt   time.Time
+type OnboardingProgress struct {
+	UserID         uuid.UUID
+	CurrentStep    int32
+	Data           json.RawMessage
+	UpdatedAt      time.Time
+	CompletedSteps []int16
+}
+
+type PasswordResetToken struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	TokenHash []byte
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+	CreatedAt time.Time
 }
 
 type Preference struct {
@@ -160,40 +183,55 @@ type Preference struct {
 	FavouriteFoodIds    []uuid.UUID
 	DislikedFoodIds     []uuid.UUID
 	ExcludedIngredients []string
-	Allergies           []string
 	Intolerances        []string
-	PreferredCuisines   []string
 	UpdatedAt           time.Time
 }
 
 type Profile struct {
-	UserID              uuid.UUID
-	FirstName           string
-	DateOfBirth         *time.Time
-	Gender              *string
-	CountryCode         string
-	HeightCm            *float64
-	WeightKg            *float64
-	TargetWeightKg      *float64
-	UnitSystem          string
-	Goal                *string
-	DietType            *string
-	DietTypeOther       *string
-	ActivityLevel       *string
-	ExerciseDaysPerWeek *int16
-	WakeTime            *string
-	SleepTime           *string
-	WorkRoutine         *string
-	MealFrequency       *int16
-	MealSlots           json.RawMessage
-	BudgetAmount        *float64
-	BudgetPeriod        *string
-	Currency            string
-	Timezone            string
-	Language            string
-	Theme               string
-	HydrationTargetMl   *int32
-	UpdatedAt           time.Time
+	UserID                uuid.UUID
+	FirstName             string
+	DateOfBirth           *time.Time
+	BiologicalSex         *string
+	CountryCode           string
+	HeightCm              *float64
+	WeightKg              *float64
+	TargetWeightKg        *float64
+	Goal                  *string
+	ActivityLevel         *string
+	ExerciseDaysPerWeek   *int16
+	WakeTime              *string
+	SleepTime             *string
+	WorkRoutine           *string
+	MealFrequency         *int16
+	MealSlots             json.RawMessage
+	BudgetAmount          *float64
+	BudgetPeriod          *string
+	Currency              string
+	Timezone              string
+	Language              string
+	Theme                 string
+	HydrationTargetMl     *int32
+	UpdatedAt             time.Time
+	Region                *string
+	WeightUnit            string
+	HeightUnit            string
+	SecondaryGoals        []string
+	GoalDescription       *string
+	FoodPreferenceNotes   *string
+	AllergyStatus         string
+	MealPreferences       json.RawMessage
+	BudgetMinAmount       *float64
+	OnboardingCompletedAt *time.Time
+	CreatedAt             time.Time
+}
+
+type ProfileChangeLog struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Section   string
+	Fields    []string
+	Source    string
+	ChangedAt time.Time
 }
 
 type RefreshToken struct {
@@ -232,22 +270,52 @@ type User struct {
 	OnboardingCompleted bool
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
+	FullName            string
+	Status              string
+	EmailVerifiedAt     *time.Time
 }
 
-type UserIdentity struct {
+type UserAllergy struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Allergen   string
+	CustomName *string
+	Severity   string
+	Notes      *string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type UserAuthIdentity struct {
 	ID              uuid.UUID
 	UserID          uuid.UUID
 	Provider        string
 	ProviderSubject string
 	CreatedAt       time.Time
+	Email           *string
 }
 
-type WeightEntry struct {
+type UserConsent struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID
-	ClientID   uuid.UUID
-	WeightKg   float64
-	RecordedAt time.Time
-	Note       *string
-	CreatedAt  time.Time
+	Document   string
+	Version    string
+	Source     string
+	AcceptedAt time.Time
+}
+
+type UserDietaryRestriction struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	Restriction string
+	Details     *string
+	CreatedAt   time.Time
+}
+
+type UserFoodPreference struct {
+	ID             uuid.UUID
+	UserID         uuid.UUID
+	PreferenceType string
+	Value          string
+	CreatedAt      time.Time
 }

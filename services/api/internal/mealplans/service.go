@@ -75,19 +75,15 @@ func (s Service) loadUser(ctx context.Context, q *db.Queries, userID uuid.UUID, 
 	switch {
 	case err == nil:
 		uc.Profile, uc.HasProfile = p, true
-		prof := profiles.FromRow(p)
+		prof := profiles.FromRow(p, "")
 		uc.Slots = prof.MealSlots
 		uc.Currency = p.Currency
 		uc.Targets = profiles.TargetsFor(p, s.now())
 		if loc, err := time.LoadLocation(p.Timezone); err == nil {
 			uc.Loc = loc
 		}
-		if p.BudgetAmount != nil && p.BudgetPeriod != nil {
-			daily := *p.BudgetAmount
-			if *p.BudgetPeriod == "weekly" {
-				daily /= 7
-			}
-			uc.Budget = &Budget{Daily: daily, Currency: p.Currency}
+		if daily := profiles.DailyBudget(p); daily != nil {
+			uc.Budget = &Budget{Daily: *daily, Currency: p.Currency}
 		}
 	case database.IsNotFound(err):
 		uc.Slots = profiles.DefaultSlots(3)
@@ -95,11 +91,9 @@ func (s Service) loadUser(ctx context.Context, q *db.Queries, userID uuid.UUID, 
 	default:
 		return uc, err
 	}
-	prefs, err := q.GetPreferences(ctx, userID)
-	if err != nil && !database.IsNotFound(err) {
+	if uc.R, err = LoadRestrictions(ctx, q, userID); err != nil {
 		return uc, err
 	}
-	uc.R = NewRestrictions(uc.Profile.DietType, prefs)
 	if withFoods {
 		uc.AllFoods, err = q.ListAllFoods(ctx)
 		if err != nil {
@@ -164,6 +158,9 @@ func (s Service) Generate(ctx context.Context, userID uuid.UUID, req GenerateReq
 	v.Check(req.Confirmed, "confirmed", "must be true: plans are only generated after you confirm")
 	v.Check(req.Notes == nil || len(*req.Notes) <= 500, "notes", "must be at most 500 characters")
 	if err := v.Err(); err != nil {
+		return Plan{}, err
+	}
+	if err := s.requireAllergyAnswer(ctx, userID); err != nil {
 		return Plan{}, err
 	}
 	if req.UseAI == nil || *req.UseAI {
@@ -719,4 +716,17 @@ func (s Service) Revalidate(ctx context.Context, userID, planID uuid.UUID) (Plan
 		return Plan{}, err
 	}
 	return s.Get(ctx, userID, planID)
+}
+
+// requireAllergyAnswer refuses to suggest food until the user has told us about allergies: an empty allergy list
+// with status "unknown" is never treated as allergy-free.
+func (s Service) requireAllergyAnswer(ctx context.Context, userID uuid.UUID) error {
+	p, err := s.Q.GetProfile(ctx, userID)
+	if err != nil && !database.IsNotFound(err) {
+		return err
+	}
+	if err != nil || p.AllergyStatus == "unknown" {
+		return httpx.Validation(map[string]string{"allergy_status": "Tell us whether you have any food allergies (Profile, Allergies) before we suggest meals."})
+	}
+	return nil
 }

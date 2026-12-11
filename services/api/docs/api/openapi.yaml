@@ -47,31 +47,47 @@ paths:
       responses:
         "200": { description: "{ data: { postgres: ok, redis: ok } }" }
         "503": { description: "{ data: { postgres: ok|unavailable, redis: ok|unavailable } }" }
-  /auth/signup:
+  /auth/config:
+    get:
+      tags: [auth]
+      security: []
+      summary: Public auth settings for the app (password policy, whether Google sign-in is enabled, legal versions)
+      responses:
+        "200":
+          description: Auth config
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/AuthConfig" } } }
+  /auth/register:
     post:
       tags: [auth]
       security: []
-      summary: Create an account (a 6-digit verification code is emailed)
+      summary: Create an email/password account. Records Terms/Privacy acceptance and emails a 6-digit verification code.
+      description: Rate limited per IP (10/min shared with the other public auth endpoints). Unknown fields are rejected.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email, password, first_name]
+              additionalProperties: false
+              required: [full_name, email, password, confirm_password, accept_terms]
               properties:
+                full_name: { type: string, maxLength: 100 }
                 email: { type: string, format: email }
-                password: { type: string, minLength: 8, maxLength: 72, description: ">=1 letter and >=1 digit" }
-                first_name: { type: string, maxLength: 60 }
+                password: { type: string, description: "Must satisfy the configured policy (GET /auth/config). Default: 8-72 characters with a letter and a number." }
+                confirm_password: { type: string }
+                accept_terms: { type: boolean, const: true, description: Acceptance of the Terms of Service and Privacy Policy }
       responses:
         "201": { $ref: "#/components/responses/AuthResponse" }
-        "409": { $ref: "#/components/responses/Error" }
+        "409": { description: "EMAIL_TAKEN", $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
   /auth/login:
     post:
       tags: [auth]
       security: []
+      summary: Email/password sign-in. Wrong password and unknown email return the same INVALID_CREDENTIALS error.
       requestBody:
         required: true
         content:
@@ -85,6 +101,35 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/AuthResponse" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { description: "ACCOUNT_DISABLED (only after a correct password)", $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/google:
+    post:
+      tags: [auth]
+      security: []
+      summary: Sign in with a Google ID token
+      description: |
+        The server verifies the ID token itself: RS256 signature against Google's published keys, issuer
+        (accounts.google.com), audience (one of GOOGLE_CLIENT_IDS), expiry and issued-at, and a verified email.
+        No identity claim from the client body is trusted. A known Google account signs in; otherwise an account
+        with the same email is linked (an unverified one loses its password and sessions first); otherwise a new
+        account is created, which requires accept_terms. 201 for a new account, 200 otherwise.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_token]
+              properties:
+                id_token: { type: string }
+                accept_terms: { type: boolean, description: Required (true) when this creates a new account }
+      responses:
+        "200": { $ref: "#/components/responses/AuthResponse" }
+        "201": { $ref: "#/components/responses/AuthResponse" }
+        "401": { description: Token failed verification, $ref: "#/components/responses/Error" }
+        "422": { description: Google email not verified, or terms not accepted for a new account, $ref: "#/components/responses/Error" }
+        "503": { description: "NOT_CONFIGURED (no GOOGLE_CLIENT_IDS) or SERVICE_UNAVAILABLE (Google keys unreachable)", $ref: "#/components/responses/Error" }
   /auth/refresh:
     post:
       tags: [auth]
@@ -102,9 +147,11 @@ paths:
             application/json:
               schema: { type: object, properties: { data: { $ref: "#/components/schemas/AuthTokens" } } }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { description: ACCOUNT_DISABLED, $ref: "#/components/responses/Error" }
   /auth/logout:
     post:
       tags: [auth]
+      summary: End this session (the refresh token's family)
       requestBody:
         required: true
         content:
@@ -112,8 +159,22 @@ paths:
             schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } }
       responses:
         "204": { description: Session revoked }
+  /auth/logout-all:
+    post:
+      tags: [auth]
+      summary: End every session of the current user on all devices
+      responses:
+        "204": { description: All sessions revoked }
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Current user (alias of GET /me)
+      responses:
+        "200": { $ref: "#/components/responses/User" }
+        "401": { $ref: "#/components/responses/Error" }
   /auth/verify-email:
     post:
+      summary: Create auth verify email
       tags: [auth]
       requestBody:
         required: true
@@ -125,6 +186,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /auth/resend-verification:
     post:
+      summary: Create auth resend verification
       tags: [auth]
       responses:
         "204": { description: Code re-sent }
@@ -132,7 +194,7 @@ paths:
     post:
       tags: [auth]
       security: []
-      summary: Always 202 (no user enumeration)
+      summary: Always 202 (no user enumeration). Emails a single-use reset link valid for PASSWORD_RESET_TTL (30 min).
       requestBody:
         required: true
         content:
@@ -144,32 +206,24 @@ paths:
     post:
       tags: [auth]
       security: []
-      summary: Reset with the emailed code. Revokes all sessions.
+      summary: Set a new password with the emailed token. Single use; signs out every session.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email, code, new_password]
+              required: [token, new_password, confirm_password]
               properties:
-                email: { type: string }
-                code: { type: string }
+                token: { type: string, description: 256-bit URL-safe token from the reset link (stored hashed) }
                 new_password: { type: string }
+                confirm_password: { type: string }
       responses:
         "204": { description: Password changed }
         "422": { $ref: "#/components/responses/Error" }
-  /auth/oauth/{provider}:
-    post:
-      tags: [auth]
-      security: []
-      summary: Reserved for Google / Apple sign-in
-      parameters:
-        - { name: provider, in: path, required: true, schema: { type: string, enum: [google, apple] } }
-      responses:
-        "501": { $ref: "#/components/responses/Error" }
   /me:
     get:
+      summary: Get me
       tags: [account]
       responses:
         "200": { $ref: "#/components/responses/User" }
@@ -180,80 +234,188 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [password], properties: { password: { type: string } } }
+            schema:
+              type: object
+              properties:
+                password: { type: string, description: Required for accounts with a password }
+                confirm: { type: string, const: DELETE, description: Required for accounts without a password (Google only) }
       responses:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /me/export:
     get:
       tags: [account]
-      summary: Export all personal data (NDPA data portability)
+      summary: Export all personal data (profile, allergies, measurements, consents, change log, plans, logs, chats)
       responses:
         "200": { description: JSON export }
   /onboarding:
     get:
       tags: [onboarding]
+      summary: Progress, resume point and the profile saved so far
       responses:
         "200": { $ref: "#/components/responses/OnboardingState" }
+  /onboarding/progress:
     put:
       tags: [onboarding]
+      summary: Save the resume point and an optional draft of unsaved answers (max 32 KB)
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [current_step, data]
+              required: [current_step]
               properties:
                 current_step: { type: integer, minimum: 1, maximum: 9 }
                 data: { type: object }
       responses:
         "200": { $ref: "#/components/responses/OnboardingState" }
-  /onboarding/complete:
-    post:
+        "422": { $ref: "#/components/responses/Error" }
+  /onboarding/step/{step}:
+    put:
       tags: [onboarding]
-      summary: Validate and save the onboarding submission. Does not generate a plan.
+      summary: Validate and save one step straight into the profile, mark it complete and move to the next step
+      description: |
+        Step bodies: 1 ProfilePersonal, 2 ProfileMeasurements, 3 ProfileGoals, 4 ProfileActivity,
+        5 ProfileFoodPreferences, 6 ProfileRestrictions + ProfileAllergies in one object (allergy_status required),
+        7 ProfileMealRoutine, 8 ProfileBudget, 9 `{}` (review). Omitted fields keep their saved values, so `{}` skips
+        the optional steps 2 and 8. Validation errors are per field.
+      parameters:
+        - { name: step, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 9 } }
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [profile, preferences]
-              properties:
-                profile: { $ref: "#/components/schemas/Profile" }
-                preferences: { $ref: "#/components/schemas/PreferencesInput" }
+            schema: { type: object }
       responses:
-        "200": { description: "{ user, profile, preferences, targets }" }
+        "200": { $ref: "#/components/responses/OnboardingState" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /onboarding/complete:
+    post:
+      tags: [onboarding]
+      summary: Finish onboarding. Requires full name, goal, activity level and an explicit allergy answer. Never generates a plan.
+      responses:
+        "200":
+          description: "{ user, profile, targets }"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user: { $ref: "#/components/schemas/User" }
+                      profile: { $ref: "#/components/schemas/Profile" }
+                      targets: { $ref: "#/components/schemas/NutritionTargets" }
         "422": { $ref: "#/components/responses/Error" }
   /profile:
     get:
       tags: [profile]
+      summary: The caller's full nutrition profile (all sections, allergies and restrictions included)
       responses:
         "200":
           description: Profile
           content:
             application/json:
               schema: { type: object, properties: { data: { $ref: "#/components/schemas/Profile" } } }
-    patch:
+    put:
       tags: [profile]
-      summary: Partial update. Changing diet_type flags plans (ids in X-Plans-Flagged).
+      summary: Replace every section in one transaction. All sections except settings are required.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/Profile" }
+            schema:
+              type: object
+              additionalProperties: false
+              required: [personal, measurements, goals, activity, preferences, restrictions, allergies, meal_routine, budget]
+              properties:
+                personal: { $ref: "#/components/schemas/ProfilePersonal" }
+                measurements: { $ref: "#/components/schemas/ProfileMeasurements" }
+                goals: { $ref: "#/components/schemas/ProfileGoals" }
+                activity: { $ref: "#/components/schemas/ProfileActivity" }
+                preferences: { $ref: "#/components/schemas/ProfileFoodPreferences" }
+                restrictions: { $ref: "#/components/schemas/ProfileRestrictions" }
+                allergies: { $ref: "#/components/schemas/ProfileAllergies" }
+                meal_routine: { $ref: "#/components/schemas/ProfileMealRoutine" }
+                budget: { $ref: "#/components/schemas/ProfileBudget" }
+                settings: { $ref: "#/components/schemas/ProfileSettings" }
       responses:
-        "200": { description: Updated profile }
+        "200": { $ref: "#/components/responses/ProfileUpdate" }
         "422": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [profile]
+      summary: Edit app settings (theme, water target)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileSettings" } } } }
+      responses:
+        "200": { $ref: "#/components/responses/ProfileUpdate" }
+        "422": { $ref: "#/components/responses/Error" }
+  /profile/personal:
+    patch:
+      tags: [profile]
+      summary: Name, date of birth, biological sex, country, state/region, language and display units
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfilePersonal" } } } }
+      responses: { "200": { $ref: "#/components/responses/ProfileUpdate" }, "422": { $ref: "#/components/responses/Error" } }
+  /profile/measurements:
+    patch:
+      tags: [profile]
+      summary: Canonical kg/cm measurements. Each change adds a body_measurements history row.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileMeasurements" } } } }
+      responses: { "200": { $ref: "#/components/responses/ProfileUpdate" }, "422": { $ref: "#/components/responses/Error" } }
+  /profile/goals:
+    patch:
+      summary: Update profile goals
+      tags: [profile]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileGoals" } } } }
+      responses: { "200": { $ref: "#/components/responses/ProfileUpdate" }, "422": { $ref: "#/components/responses/Error" } }
+  /profile/activity:
+    patch:
+      summary: Update profile activity
+      tags: [profile]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileActivity" } } } }
+      responses: { "200": { $ref: "#/components/responses/ProfileUpdate" }, "422": { $ref: "#/components/responses/Error" } }
+  /profile/preferences:
+    patch:
+      tags: [profile]
+      summary: Food categories, cuisines and notes (favourite/disliked foods stay on PUT /preferences)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileFoodPreferences" } } } }
+      responses: { "200": { $ref: "#/components/responses/ProfileUpdate" }, "422": { $ref: "#/components/responses/Error" } }
+  /profile/restrictions:
+    patch:
+      tags: [profile]
+      summary: Dietary restrictions (stored separately from allergies). Flags existing plans for revalidation.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileRestrictions" } } } }
+      responses: { "200": { $ref: "#/components/responses/ProfileUpdate" }, "422": { $ref: "#/components/responses/Error" } }
+  /profile/allergies:
+    patch:
+      tags: [profile]
+      summary: Structured allergies with severity. Flags existing plans for revalidation immediately.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileAllergies" } } } }
+      responses: { "200": { $ref: "#/components/responses/ProfileUpdate" }, "422": { $ref: "#/components/responses/Error" } }
+  /profile/meal-routine:
+    patch:
+      summary: Update profile meal routine
+      tags: [profile]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileMealRoutine" } } } }
+      responses: { "200": { $ref: "#/components/responses/ProfileUpdate" }, "422": { $ref: "#/components/responses/Error" } }
+  /profile/budget:
+    patch:
+      tags: [profile]
+      summary: Estimated food budget. Used to guide suggestions; never presented as guaranteed prices.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileBudget" } } } }
+      responses: { "200": { $ref: "#/components/responses/ProfileUpdate" }, "422": { $ref: "#/components/responses/Error" } }
   /preferences:
     get:
+      summary: Get preferences
       tags: [profile]
       responses:
         "200": { description: Preferences }
     put:
       tags: [profile]
-      summary: Replace preferences. Restriction changes flag existing plans for revalidation.
+      summary: Replace favourite/disliked foods, excluded ingredients and intolerances. Restriction changes flag plans.
       requestBody:
         required: true
         content:
@@ -264,6 +426,7 @@ paths:
   /nutrition/targets:
     get:
       tags: [profile]
+      summary: Estimated maintenance energy and macros. No automatic deficit or surplus is applied for any goal.
       responses:
         "200":
           description: Targets
@@ -272,6 +435,7 @@ paths:
               schema: { type: object, properties: { data: { $ref: "#/components/schemas/NutritionTargets" } } }
   /foods:
     get:
+      summary: Get foods
       tags: [foods]
       parameters:
         - { name: q, in: query, schema: { type: string } }
@@ -297,11 +461,13 @@ paths:
                       next_cursor: { type: [string, "null"] }
   /foods/categories:
     get:
+      summary: Get foods categories
       tags: [foods]
       responses:
         "200": { description: "FoodCategory[]" }
   /foods/{id}:
     get:
+      summary: Get foods id
       tags: [foods]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -667,6 +833,7 @@ paths:
               schema: { type: object, properties: { data: { type: array, items: { type: string } } } }
   /assistant/conversations:
     get:
+      summary: Get assistant conversations
       tags: [assistant]
       responses:
         "200":
@@ -675,6 +842,7 @@ paths:
             application/json:
               schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Conversation" } } } }
     post:
+      summary: Create assistant conversations
       tags: [assistant]
       requestBody:
         content:
@@ -688,6 +856,7 @@ paths:
               schema: { type: object, properties: { data: { $ref: "#/components/schemas/Conversation" } } }
   /assistant/conversations/{id}:
     delete:
+      summary: Delete assistant conversations id
       tags: [assistant]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -696,6 +865,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /assistant/conversations/{id}/messages:
     get:
+      summary: Get assistant conversations id messages
       tags: [assistant]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -732,6 +902,7 @@ paths:
         "503": { $ref: "#/components/responses/Error" }
   /hydration/day:
     get:
+      summary: Get hydration day
       tags: [hydration]
       parameters:
         - { name: date, in: query, schema: { type: string, format: date }, description: "Defaults to today in the user's timezone" }
@@ -765,6 +936,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /hydration/entries/{id}:
     delete:
+      summary: Delete hydration entries id
       tags: [hydration]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -773,6 +945,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /hydration/history:
     get:
+      summary: Get hydration history
       tags: [hydration]
       parameters:
         - { name: from, in: query, schema: { type: string, format: date } }
@@ -786,6 +959,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /hydration/recommendation:
     get:
+      summary: Get hydration recommendation
       tags: [hydration]
       responses:
         "200":
@@ -796,6 +970,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /hydration/target:
     put:
+      summary: Replace hydration target
       tags: [hydration]
       requestBody:
         required: true
@@ -811,6 +986,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /progress/weights:
     get:
+      summary: Get progress weights
       tags: [progress]
       parameters:
         - { name: from, in: query, schema: { type: string, format: date } }
@@ -828,7 +1004,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [client_id, weight_kg, recorded_at], properties: { client_id: { type: string, format: uuid }, weight_kg: { type: number, minimum: 20, maximum: 400 }, recorded_at: { type: string, format: date-time }, note: { type: string, maxLength: 200, nullable: true } } }
+            schema: { type: object, required: [client_id, weight_kg, recorded_at], properties: { client_id: { type: string, format: uuid }, weight_kg: { type: number, minimum: 20, maximum: 400 }, recorded_at: { type: string, format: date-time }, note: { type: [string, "null"], maxLength: 200 } } }
       responses:
         "201":
           description: Created
@@ -843,6 +1019,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /progress/weights/{id}:
     delete:
+      summary: Delete progress weights id
       tags: [progress]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -851,6 +1028,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /progress/summary:
     get:
+      summary: Get progress summary
       tags: [progress]
       parameters:
         - { name: period, in: query, schema: { type: string, enum: [week, month], default: week } }
@@ -881,6 +1059,7 @@ paths:
         "503": { $ref: "#/components/responses/Error" }
   /reminders/settings:
     get:
+      summary: Get reminders settings
       tags: [reminders]
       responses:
         "200":
@@ -889,6 +1068,7 @@ paths:
             application/json:
               schema: { type: object, properties: { data: { $ref: "#/components/schemas/ReminderSettings" } } }
     put:
+      summary: Replace reminders settings
       tags: [reminders]
       requestBody:
         required: true
@@ -916,6 +1096,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /devices/{token}:
     delete:
+      summary: Delete devices token
       tags: [reminders]
       parameters:
         - { name: token, in: path, required: true, schema: { type: string } }
@@ -923,6 +1104,7 @@ paths:
         "204": { description: Removed }
   /subscription:
     get:
+      summary: Get subscription
       tags: [subscription]
       responses:
         "200": { description: "{ tier, status, renews_at, provider }" }
@@ -957,6 +1139,7 @@ components:
                 properties:
                   user: { $ref: "#/components/schemas/User" }
                   tokens: { $ref: "#/components/schemas/AuthTokens" }
+                  new_user: { type: boolean }
     User:
       description: User
       content:
@@ -972,10 +1155,25 @@ components:
               data:
                 type: object
                 properties:
-                  current_step: { type: integer }
-                  data: { type: object }
+                  current_step: { type: integer, minimum: 1, maximum: 9 }
+                  completed_steps: { type: array, items: { type: integer } }
                   completed: { type: boolean }
+                  data: { type: object, description: Client draft of unsaved answers }
+                  profile: { $ref: "#/components/schemas/Profile" }
                   updated_at: { type: string, format: date-time }
+    ProfileUpdate:
+      description: Saved profile; plan ids flagged for revalidation are also in X-Plans-Flagged
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  profile: { $ref: "#/components/schemas/Profile" }
+                  plans_flagged: { type: array, items: { type: string, format: uuid } }
+                  changed_sections: { type: array, items: { type: string } }
   schemas:
     User:
       type: object
@@ -983,9 +1181,29 @@ components:
         id: { type: string, format: uuid }
         email: { type: string }
         email_verified: { type: boolean }
-        first_name: { type: string }
+        email_verified_at: { type: [string, "null"], format: date-time }
+        full_name: { type: string }
+        first_name: { type: string, description: Derived from full_name }
+        status: { type: string, enum: [active, suspended, deactivated] }
+        has_password: { type: boolean }
         onboarding_completed: { type: boolean }
         created_at: { type: string, format: date-time }
+    AuthConfig:
+      type: object
+      properties:
+        password_policy:
+          type: object
+          properties:
+            min_length: { type: integer }
+            require_letter: { type: boolean }
+            require_number: { type: boolean }
+            require_upper: { type: boolean }
+            require_symbol: { type: boolean }
+            max_length_bytes: { type: integer }
+        google_enabled: { type: boolean }
+        terms_version: { type: string }
+        privacy_version: { type: string }
+        email_verification: { type: boolean }
     AuthTokens:
       type: object
       properties:
@@ -1015,44 +1233,136 @@ components:
         label: { type: string }
         time: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$" }
         enabled: { type: boolean }
-    Profile:
+    ProfilePersonal:
+      type: object
+      additionalProperties: false
+      properties:
+        full_name: { type: string, maxLength: 100 }
+        date_of_birth: { type: [string, "null"], format: date, description: Age 13-120 }
+        biological_sex: { type: [string, "null"], enum: [female, male, prefer_not_to_say, null], description: Optional }
+        country_code: { type: string, pattern: "^[A-Z]{2}$", default: NG }
+        region: { type: [string, "null"], description: "For NG an ISO 3166-2:NG code (36 states + FC for the FCT); free text elsewhere" }
+        language: { type: string, default: en-NG }
+        weight_unit: { type: string, enum: [kg, lb], default: kg, description: Display preference only }
+        height_unit: { type: string, enum: [cm, ft_in], default: cm, description: Display preference only }
+    ProfileMeasurements:
+      type: object
+      additionalProperties: false
+      description: Always canonical kilograms and centimetres; the app converts from the user's units. All optional.
+      properties:
+        height_cm: { type: [number, "null"], minimum: 50, maximum: 272 }
+        weight_kg: { type: [number, "null"], minimum: 20, maximum: 400 }
+        target_weight_kg: { type: [number, "null"], minimum: 20, maximum: 400 }
+    ProfileGoals:
+      type: object
+      additionalProperties: false
+      required: [goal]
+      properties:
+        goal: { type: string, enum: [lose_weight, gain_weight, maintain_weight, build_muscle, healthier_habits, improve_nutrition], description: "healthier_habits = general healthy eating; improve_nutrition = balanced nutrition" }
+        secondary_goals: { type: array, items: { type: string, enum: [meal_consistency, more_fruit_veg, more_protein, hydration, less_processed, manage_spending, healthier_habits] } }
+        goal_description: { type: [string, "null"], maxLength: 280 }
+    ProfileActivity:
+      type: object
+      additionalProperties: false
+      required: [activity_level]
+      properties:
+        activity_level: { type: string, enum: [sedentary, light, moderate, active, very_active], description: "Sedentary, lightly, moderately, very, extremely active" }
+        exercise_days_per_week: { type: [integer, "null"], minimum: 0, maximum: 7 }
+        work_routine: { type: [string, "null"], enum: [office_day, remote, shift_work, physical_labour, student, not_working, null] }
+    ProfileFoodPreferences:
+      type: object
+      additionalProperties: false
+      properties:
+        food_categories: { type: array, items: { type: string, enum: [nigerian, african, continental, vegetarian, vegan, seafood, meat_poultry, dairy, fruits_vegetables, grains_cereals] } }
+        cuisines: { type: array, maxItems: 20, items: { type: string, maxLength: 40 } }
+        food_preference_notes: { type: [string, "null"], maxLength: 500 }
+    DietaryRestriction:
+      type: object
+      required: [restriction]
+      properties:
+        restriction: { type: string, enum: [vegetarian, vegan, pescatarian, halal, gluten_free, dairy_free, low_sodium, other] }
+        details: { type: [string, "null"], maxLength: 120, description: Required for other }
+    ProfileRestrictions:
+      type: object
+      additionalProperties: false
+      properties:
+        dietary_restrictions: { type: array, maxItems: 8, items: { $ref: "#/components/schemas/DietaryRestriction" } }
+    Allergy:
+      type: object
+      required: [allergen]
+      properties:
+        allergen: { type: string, enum: [peanut, tree_nut, milk, egg, fish, shellfish, soy, wheat, custom] }
+        custom_name: { type: [string, "null"], maxLength: 60, description: Required for custom only }
+        severity: { type: string, enum: [unknown, mild, moderate, severe], default: unknown }
+        notes: { type: [string, "null"], maxLength: 300 }
+    ProfileAllergies:
+      type: object
+      additionalProperties: false
+      required: [allergy_status]
+      description: An empty list is never read as allergy-free; the user must choose none_known explicitly.
+      properties:
+        allergy_status: { type: string, enum: [none_known, has_allergies], description: "Responses may also show unknown (never answered)" }
+        allergies: { type: array, maxItems: 30, items: { $ref: "#/components/schemas/Allergy" } }
+    MealPreferences:
       type: object
       properties:
-        first_name: { type: string }
-        date_of_birth: { type: [string, "null"], format: date }
-        gender: { type: [string, "null"], enum: [female, male, other, prefer_not_to_say, null] }
-        country_code: { type: string }
-        height_cm: { type: [number, "null"] }
-        weight_kg: { type: [number, "null"] }
-        target_weight_kg: { type: [number, "null"] }
-        unit_system: { type: string, enum: [metric, imperial] }
-        goal: { type: [string, "null"] }
-        diet_type: { type: [string, "null"] }
-        diet_type_other: { type: [string, "null"] }
-        activity_level: { type: [string, "null"] }
-        exercise_days_per_week: { type: [integer, "null"] }
-        wake_time: { type: [string, "null"] }
-        sleep_time: { type: [string, "null"] }
-        work_routine: { type: [string, "null"] }
-        meal_frequency: { type: [integer, "null"], enum: [3, 4, 5, null] }
-        meal_slots: { type: array, items: { $ref: "#/components/schemas/MealSlotConfig" } }
-        budget_amount: { type: [number, "null"] }
-        budget_period: { type: [string, "null"], enum: [daily, weekly, null] }
-        currency: { type: string }
-        timezone: { type: string }
-        language: { type: string }
+        breakfast: { type: string, enum: [skip, light, regular, heavy] }
+        lunch: { type: string, enum: [skip, light, regular, heavy] }
+        dinner: { type: string, enum: [skip, light, regular, heavy] }
+        snacks: { type: string, enum: [none, one, two, flexible] }
+    ProfileMealRoutine:
+      type: object
+      additionalProperties: false
+      properties:
+        meal_frequency: { type: [integer, "null"], enum: [2, 3, 4, 5, null], description: null for a custom schedule; must equal the number of enabled slots }
+        meal_slots: { type: array, minItems: 1, maxItems: 8, items: { $ref: "#/components/schemas/MealSlotConfig" } }
+        meal_preferences: { $ref: "#/components/schemas/MealPreferences" }
+        wake_time: { type: [string, "null"], pattern: "^[0-2][0-9]:[0-5][0-9]$" }
+        sleep_time: { type: [string, "null"], pattern: "^[0-2][0-9]:[0-5][0-9]$" }
+        timezone: { type: string, description: IANA name; the app defaults it to the device timezone }
+    ProfileBudget:
+      type: object
+      additionalProperties: false
+      description: A range stores budget_min_amount..budget_amount; a custom amount stores budget_amount only.
+      properties:
+        budget_period: { type: [string, "null"], enum: [daily, weekly, monthly, null] }
+        budget_amount: { type: [number, "null"], exclusiveMinimum: 0 }
+        budget_min_amount: { type: [number, "null"], minimum: 0 }
+        currency: { type: string, default: NGN }
+    ProfileSettings:
+      type: object
+      additionalProperties: false
+      properties:
         theme: { type: string, enum: [system, light, dark] }
-        hydration_target_ml: { type: [integer, "null"] }
-        updated_at: { type: string, format: date-time, readOnly: true }
+        hydration_target_ml: { type: [integer, "null"], minimum: 500, maximum: 6000 }
+    Profile:
+      description: Every section flattened into one object, plus read-only fields.
+      allOf:
+        - $ref: "#/components/schemas/ProfilePersonal"
+        - $ref: "#/components/schemas/ProfileMeasurements"
+        - $ref: "#/components/schemas/ProfileGoals"
+        - $ref: "#/components/schemas/ProfileActivity"
+        - $ref: "#/components/schemas/ProfileFoodPreferences"
+        - $ref: "#/components/schemas/ProfileRestrictions"
+        - type: object
+          properties:
+            allergy_status: { type: string, enum: [unknown, none_known, has_allergies] }
+            allergies: { type: array, items: { $ref: "#/components/schemas/Allergy" } }
+        - $ref: "#/components/schemas/ProfileMealRoutine"
+        - $ref: "#/components/schemas/ProfileBudget"
+        - $ref: "#/components/schemas/ProfileSettings"
+        - type: object
+          properties:
+            first_name: { type: string, readOnly: true }
+            onboarding_completed_at: { type: [string, "null"], format: date-time, readOnly: true }
+            updated_at: { type: string, format: date-time, readOnly: true }
     PreferencesInput:
       type: object
       properties:
         favourite_food_ids: { type: array, items: { type: string, format: uuid } }
         disliked_food_ids: { type: array, items: { type: string, format: uuid } }
         excluded_ingredients: { type: array, items: { type: string } }
-        allergies: { type: array, items: { type: string } }
         intolerances: { type: array, items: { type: string } }
-        preferred_cuisines: { type: array, items: { type: string } }
     Food:
       type: object
       properties:
@@ -1086,9 +1396,9 @@ components:
         food_id: { type: string, format: uuid }
         food_name: { type: string }
         grams: { type: number }
-        household_measure: { type: string, nullable: true }
+        household_measure: { type: [string, "null"] }
         macros: { $ref: "#/components/schemas/Macros" }
-        price_estimate: { type: number, nullable: true }
+        price_estimate: { type: [number, "null"] }
         verification_status: { type: string, enum: [verified, unverified, pending_review] }
     Meal:
       type: object
@@ -1097,21 +1407,21 @@ components:
         plan_id: { type: string, format: uuid }
         date: { type: string, format: date }
         slot: { type: string, enum: [breakfast, morning_snack, lunch, afternoon_snack, dinner, custom] }
-        custom_label: { type: string, nullable: true }
+        custom_label: { type: [string, "null"] }
         scheduled_time: { type: string }
         name: { type: string }
         description: { type: string }
-        image_url: { type: string, nullable: true }
+        image_url: { type: [string, "null"] }
         instructions: { type: array, items: { type: string } }
-        prep_minutes: { type: integer, nullable: true }
+        prep_minutes: { type: [integer, "null"] }
         items: { type: array, items: { $ref: "#/components/schemas/MealItem" } }
         totals: { $ref: "#/components/schemas/Macros" }
-        estimated_cost: { type: number, nullable: true }
+        estimated_cost: { type: [number, "null"] }
         currency: { type: string }
         status: { type: string, enum: [planned, completed, skipped] }
-        completed_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: [string, "null"], format: date-time }
         review_status: { type: string, enum: [pending, accepted, rejected] }
-        recommendation_reason: { type: string, nullable: true }
+        recommendation_reason: { type: [string, "null"] }
         is_favourite: { type: boolean }
         updated_at: { type: string, format: date-time }
     PlanValidation:
@@ -1127,8 +1437,8 @@ components:
               severity: { type: string, enum: [error, warning] }
               code: { type: string, example: RESTRICTION_VIOLATION }
               message: { type: string }
-              meal_id: { type: string, format: uuid, nullable: true }
-              date: { type: string, format: date, nullable: true }
+              meal_id: { type: [string, "null"], format: uuid }
+              date: { type: [string, "null"], format: date }
     MealPlanSummary:
       type: object
       properties:
@@ -1140,14 +1450,14 @@ components:
         end_date: { type: string, format: date }
         source: { type: string, enum: [ai, engine], description: "engine = deterministic rule-based planner; the app labels it" }
         created_at: { type: string, format: date-time }
-        activated_at: { type: string, format: date-time, nullable: true }
+        activated_at: { type: [string, "null"], format: date-time }
     MealPlan:
       allOf:
         - $ref: "#/components/schemas/MealPlanSummary"
         - type: object
           properties:
             targets: { $ref: "#/components/schemas/NutritionTargets" }
-            validation: { allOf: [{ $ref: "#/components/schemas/PlanValidation" }], nullable: true }
+            validation: { oneOf: [{ $ref: "#/components/schemas/PlanValidation" }, { type: "null" }] }
             days:
               type: array
               items:
@@ -1162,7 +1472,7 @@ components:
         food: { $ref: "#/components/schemas/Food" }
         grams: { type: number, minimum: 20, maximum: 600 }
         macros: { $ref: "#/components/schemas/Macros" }
-        price_estimate: { type: number, nullable: true }
+        price_estimate: { type: [number, "null"] }
         match_basis: { type: string, enum: [calories, protein] }
         delta: { $ref: "#/components/schemas/Macros" }
     Dashboard:
@@ -1170,10 +1480,10 @@ components:
       properties:
         date: { type: string, format: date }
         first_name: { type: string }
-        goal: { type: string, nullable: true }
+        goal: { type: [string, "null"] }
         targets: { $ref: "#/components/schemas/NutritionTargets" }
         consumed: { $ref: "#/components/schemas/Macros" }
-        next_meal: { allOf: [{ $ref: "#/components/schemas/Meal" }], nullable: true }
+        next_meal: { oneOf: [{ $ref: "#/components/schemas/Meal" }, { type: "null" }] }
         meals: { type: array, items: { $ref: "#/components/schemas/Meal" } }
         hydration: { type: object, properties: { target_ml: { type: integer }, total_ml: { type: integer } } }
         completion: { type: object, properties: { completed: { type: integer }, total: { type: integer } } }
@@ -1182,8 +1492,8 @@ components:
           properties:
             adherence_rate: { type: number }
             days: { type: array, items: { type: object, properties: { date: { type: string, format: date }, completed: { type: integer }, planned: { type: integer } } } }
-        active_plan: { allOf: [{ $ref: "#/components/schemas/MealPlanSummary" }], nullable: true }
-        flagged_plan: { allOf: [{ $ref: "#/components/schemas/MealPlanSummary" }], nullable: true, description: "Active plan suspended because restrictions changed" }
+        active_plan: { oneOf: [{ $ref: "#/components/schemas/MealPlanSummary" }, { type: "null" }] }
+        flagged_plan: { oneOf: [{ $ref: "#/components/schemas/MealPlanSummary" }, { type: "null" }], description: "Active plan suspended because restrictions changed" }
     HydrationEntry:
       type: object
       properties:
@@ -1204,14 +1514,14 @@ components:
         id: { type: string, format: uuid }
         weight_kg: { type: number }
         recorded_at: { type: string, format: date-time }
-        note: { type: string, nullable: true }
+        note: { type: [string, "null"] }
     ProgressSummary:
       type: object
       properties:
         period: { type: string, enum: [week, month] }
         from: { type: string, format: date }
         to: { type: string, format: date }
-        weight: { type: object, properties: { start_kg: { type: number, nullable: true }, current_kg: { type: number, nullable: true }, target_kg: { type: number, nullable: true }, change_kg: { type: number, nullable: true } } }
+        weight: { type: object, properties: { start_kg: { type: [number, "null"] }, current_kg: { type: [number, "null"] }, target_kg: { type: [number, "null"] }, change_kg: { type: [number, "null"] } } }
         adherence: { type: object, properties: { planned: { type: integer }, completed: { type: integer }, skipped: { type: integer }, rate: { type: number } } }
         hydration: { type: object, properties: { average_ml: { type: integer }, days_target_met: { type: integer } } }
         averages: { $ref: "#/components/schemas/Macros" }
@@ -1241,7 +1551,7 @@ components:
         hydration_interval_minutes: { type: integer, minimum: 30, maximum: 240 }
         hydration_window: { type: object, properties: { start: { type: string }, end: { type: string } } }
         voice: { type: object, properties: { enabled: { type: boolean }, rate: { type: number }, pitch: { type: number }, language: { type: string } } }
-        updated_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: [string, "null"], format: date-time }
     Conversation:
       type: object
       properties:
@@ -1249,7 +1559,7 @@ components:
         title: { type: string }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
-        last_message_preview: { type: string, nullable: true }
+        last_message_preview: { type: [string, "null"] }
     ChatMessage:
       type: object
       properties:
@@ -1260,8 +1570,7 @@ components:
         status: { type: string, enum: [complete, error] }
         created_at: { type: string, format: date-time }
         attachments:
-          type: object
-          nullable: true
+          type: [object, "null"]
           properties:
             meal_plan_id: { type: string, format: uuid }
             meal_ids: { type: array, items: { type: string, format: uuid } }

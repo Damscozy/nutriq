@@ -8,6 +8,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 
+	"github.com/nutriq/backend/internal/config"
 	"github.com/nutriq/backend/internal/httpx"
 )
 
@@ -71,5 +72,27 @@ func TestOpaqueTokenAndCodes(t *testing.T) {
 	u := uuid.New()
 	if string(HashCode(u, "x", "123456")) == string(HashCode(uuid.New(), "x", "123456")) {
 		t.Fatal("code hash not bound to user")
+	}
+}
+
+func TestPasswordProblem(t *testing.T) {
+	def := config.DefaultPasswordPolicy()
+	strict := config.PasswordPolicy{MinLength: 12, RequireLetter: true, RequireNumber: true, RequireUpper: true, RequireSymbol: true, MaxLengthBytes: 72}
+	cases := []struct {
+		pol  config.PasswordPolicy
+		pw   string
+		want bool
+	}{
+		{def, "password1", true}, {def, "short1", false}, {def, "allletters", false}, {def, "12345678", false},
+		{def, strings.Repeat("a1", 37), false}, // over 72 bytes
+		{strict, "password1", false}, {strict, "Password-2026", true}, {strict, "Pass-1", false},
+	}
+	for _, c := range cases {
+		if got := PasswordProblem(c.pol, c.pw) == ""; got != c.want {
+			t.Errorf("%q (min %d): ok=%v want %v", c.pw, c.pol.MinLength, got, c.want)
+		}
+	}
+	if msg := PasswordProblem(strict, "x"); !strings.Contains(msg, "12-72") || !strings.Contains(msg, "a symbol") {
+		t.Errorf("message = %q", msg)
 	}
 }

@@ -17,16 +17,6 @@ func lagosToday() time.Time {
 	return time.Now().In(loc)
 }
 
-func onboarded(t *testing.T, h *harness, email string) session {
-	s := h.verifiedUser(email)
-	fr := h.do("GET", "/api/v1/foods?q=jollof", s.access, nil)
-	jollof := obj(list(fr.data()["items"])[0])
-	if r := h.do("POST", "/api/v1/onboarding/complete", s.access, onboardingSubmission(jollof["id"].(string))); r.Status != 200 {
-		t.Fatalf("onboarding: %d %v", r.Status, r.Body)
-	}
-	return s
-}
-
 func allMeals(plan map[string]any) []map[string]any {
 	var out []map[string]any
 	for _, d := range list(plan["days"]) {
@@ -271,6 +261,9 @@ func TestMealPlanLifecycle(t *testing.T) {
 func TestMealPlanNeedsCompleteProfile(t *testing.T) {
 	h := newHarness(t)
 	s := h.verifiedUser("incomplete@example.com")
+	if r := h.do("PATCH", "/api/v1/profile/allergies", s.access, map[string]any{"allergy_status": "none_known"}); r.Status != 200 {
+		t.Fatalf("allergies: %d %v", r.Status, r.Body)
+	}
 	r := h.do("POST", "/api/v1/meal-plans/generate", s.access, map[string]any{"period": "daily", "start_date": lagosToday().Format(time.DateOnly), "use_ai": false, "confirmed": true})
 	if r.Status != 422 || obj(obj(r.Body["error"])["details"])["profile"] == nil {
 		t.Fatalf("expected profile error: %d %v", r.Status, r.Body)

@@ -13,3 +13,15 @@ let mockUuidCounter = 0;
 jest.mock('expo-crypto', () => ({
   randomUUID: jest.fn(() => `00000000-0000-4000-8000-${String(++mockUuidCounter).padStart(12, '0')}`),
 }));
+
+// Google sign-in is native code; tests exercise the app's handling of its results, never a real Google call.
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: { configure: jest.fn(), hasPlayServices: jest.fn(async () => true), signIn: jest.fn(), signOut: jest.fn(async () => null) },
+  statusCodes: { SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED', IN_PROGRESS: 'IN_PROGRESS', PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE' },
+  isErrorWithCode: (e: unknown) => !!e && typeof e === 'object' && 'code' in e,
+  isSuccessResponse: (r: { type: string }) => r.type === 'success',
+}));
+
+// TanStack Query batches notifications on a timer; run them synchronously in tests so nothing fires after teardown.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+require('@tanstack/react-query').notifyManager.setScheduler((cb: () => void) => cb());

@@ -1,5 +1,9 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+// Google sign-in's native config plugin needs the reversed iOS client ID. It is only added when configured, so builds
+// without Google credentials still work (the button then explains that Google sign-in is not set up).
+const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
+
 /**
  * Dynamic Expo config. The API base URL is injected from `EXPO_PUBLIC_API_URL` (see `.env.example`);
  * no production URL is hard-coded. EAS profiles set it per environment in `eas.json`.
@@ -56,6 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         color: '#176B53',
       },
     ],
+    ...(googleIosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme: googleIosUrlScheme }] as [string, unknown]] : []),
   ],
   experiments: {
     typedRoutes: true,

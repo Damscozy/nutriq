@@ -13,6 +13,33 @@ import (
 	"github.com/google/uuid"
 )
 
+const deleteAllergies = `-- name: DeleteAllergies :exec
+DELETE FROM user_allergies WHERE user_id = $1
+`
+
+func (q *Queries) DeleteAllergies(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAllergies, userID)
+	return err
+}
+
+const deleteDietaryRestrictions = `-- name: DeleteDietaryRestrictions :exec
+DELETE FROM user_dietary_restrictions WHERE user_id = $1
+`
+
+func (q *Queries) DeleteDietaryRestrictions(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDietaryRestrictions, userID)
+	return err
+}
+
+const deleteFoodPreferences = `-- name: DeleteFoodPreferences :exec
+DELETE FROM user_food_preferences WHERE user_id = $1
+`
+
+func (q *Queries) DeleteFoodPreferences(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteFoodPreferences, userID)
+	return err
+}
+
 const flagPlansForRevalidation = `-- name: FlagPlansForRevalidation :many
 UPDATE meal_plans
 SET previous_status = status, status = 'needs_revalidation', updated_at = now()
@@ -40,24 +67,25 @@ func (q *Queries) FlagPlansForRevalidation(ctx context.Context, userID uuid.UUID
 	return items, nil
 }
 
-const getOnboardingState = `-- name: GetOnboardingState :one
-SELECT user_id, current_step, data, updated_at FROM onboarding_states WHERE user_id = $1
+const getOnboardingProgress = `-- name: GetOnboardingProgress :one
+SELECT user_id, current_step, data, updated_at, completed_steps FROM onboarding_progress WHERE user_id = $1
 `
 
-func (q *Queries) GetOnboardingState(ctx context.Context, userID uuid.UUID) (OnboardingState, error) {
-	row := q.db.QueryRow(ctx, getOnboardingState, userID)
-	var i OnboardingState
+func (q *Queries) GetOnboardingProgress(ctx context.Context, userID uuid.UUID) (OnboardingProgress, error) {
+	row := q.db.QueryRow(ctx, getOnboardingProgress, userID)
+	var i OnboardingProgress
 	err := row.Scan(
 		&i.UserID,
 		&i.CurrentStep,
 		&i.Data,
 		&i.UpdatedAt,
+		&i.CompletedSteps,
 	)
 	return i, err
 }
 
 const getPreferences = `-- name: GetPreferences :one
-SELECT user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, allergies, intolerances, preferred_cuisines, updated_at FROM preferences WHERE user_id = $1
+SELECT user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, intolerances, updated_at FROM preferences WHERE user_id = $1
 `
 
 func (q *Queries) GetPreferences(ctx context.Context, userID uuid.UUID) (Preference, error) {
@@ -68,16 +96,14 @@ func (q *Queries) GetPreferences(ctx context.Context, userID uuid.UUID) (Prefere
 		&i.FavouriteFoodIds,
 		&i.DislikedFoodIds,
 		&i.ExcludedIngredients,
-		&i.Allergies,
 		&i.Intolerances,
-		&i.PreferredCuisines,
 		&i.UpdatedAt,
 	)
 	return i, err
 }
 
 const getProfile = `-- name: GetProfile :one
-SELECT user_id, first_name, date_of_birth, gender, country_code, height_cm, weight_kg, target_weight_kg, unit_system, goal, diet_type, diet_type_other, activity_level, exercise_days_per_week, wake_time, sleep_time, work_routine, meal_frequency, meal_slots, budget_amount, budget_period, currency, timezone, language, theme, hydration_target_ml, updated_at FROM profiles WHERE user_id = $1
+SELECT user_id, first_name, date_of_birth, biological_sex, country_code, height_cm, weight_kg, target_weight_kg, goal, activity_level, exercise_days_per_week, wake_time, sleep_time, work_routine, meal_frequency, meal_slots, budget_amount, budget_period, currency, timezone, language, theme, hydration_target_ml, updated_at, region, weight_unit, height_unit, secondary_goals, goal_description, food_preference_notes, allergy_status, meal_preferences, budget_min_amount, onboarding_completed_at, created_at FROM profiles WHERE user_id = $1
 `
 
 func (q *Queries) GetProfile(ctx context.Context, userID uuid.UUID) (Profile, error) {
@@ -87,15 +113,12 @@ func (q *Queries) GetProfile(ctx context.Context, userID uuid.UUID) (Profile, er
 		&i.UserID,
 		&i.FirstName,
 		&i.DateOfBirth,
-		&i.Gender,
+		&i.BiologicalSex,
 		&i.CountryCode,
 		&i.HeightCm,
 		&i.WeightKg,
 		&i.TargetWeightKg,
-		&i.UnitSystem,
 		&i.Goal,
-		&i.DietType,
-		&i.DietTypeOther,
 		&i.ActivityLevel,
 		&i.ExerciseDaysPerWeek,
 		&i.WakeTime,
@@ -111,43 +134,297 @@ func (q *Queries) GetProfile(ctx context.Context, userID uuid.UUID) (Profile, er
 		&i.Theme,
 		&i.HydrationTargetMl,
 		&i.UpdatedAt,
+		&i.Region,
+		&i.WeightUnit,
+		&i.HeightUnit,
+		&i.SecondaryGoals,
+		&i.GoalDescription,
+		&i.FoodPreferenceNotes,
+		&i.AllergyStatus,
+		&i.MealPreferences,
+		&i.BudgetMinAmount,
+		&i.OnboardingCompletedAt,
+		&i.CreatedAt,
 	)
 	return i, err
 }
 
-const upsertOnboardingState = `-- name: UpsertOnboardingState :one
-INSERT INTO onboarding_states (user_id, current_step, data, updated_at)
-VALUES ($1, $2, $3, now())
-ON CONFLICT (user_id) DO UPDATE SET current_step = EXCLUDED.current_step, data = EXCLUDED.data, updated_at = now()
-RETURNING user_id, current_step, data, updated_at
+const insertAllergy = `-- name: InsertAllergy :one
+INSERT INTO user_allergies (user_id, allergen, custom_name, severity, notes)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, user_id, allergen, custom_name, severity, notes, created_at, updated_at
 `
 
-type UpsertOnboardingStateParams struct {
-	UserID      uuid.UUID
-	CurrentStep int32
-	Data        json.RawMessage
+type InsertAllergyParams struct {
+	UserID     uuid.UUID
+	Allergen   string
+	CustomName *string
+	Severity   string
+	Notes      *string
 }
 
-func (q *Queries) UpsertOnboardingState(ctx context.Context, arg UpsertOnboardingStateParams) (OnboardingState, error) {
-	row := q.db.QueryRow(ctx, upsertOnboardingState, arg.UserID, arg.CurrentStep, arg.Data)
-	var i OnboardingState
+func (q *Queries) InsertAllergy(ctx context.Context, arg InsertAllergyParams) (UserAllergy, error) {
+	row := q.db.QueryRow(ctx, insertAllergy,
+		arg.UserID,
+		arg.Allergen,
+		arg.CustomName,
+		arg.Severity,
+		arg.Notes,
+	)
+	var i UserAllergy
 	err := row.Scan(
+		&i.ID,
 		&i.UserID,
-		&i.CurrentStep,
-		&i.Data,
+		&i.Allergen,
+		&i.CustomName,
+		&i.Severity,
+		&i.Notes,
+		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
 }
 
+const insertDietaryRestriction = `-- name: InsertDietaryRestriction :one
+INSERT INTO user_dietary_restrictions (user_id, restriction, details)
+VALUES ($1, $2, $3)
+RETURNING id, user_id, restriction, details, created_at
+`
+
+type InsertDietaryRestrictionParams struct {
+	UserID      uuid.UUID
+	Restriction string
+	Details     *string
+}
+
+func (q *Queries) InsertDietaryRestriction(ctx context.Context, arg InsertDietaryRestrictionParams) (UserDietaryRestriction, error) {
+	row := q.db.QueryRow(ctx, insertDietaryRestriction, arg.UserID, arg.Restriction, arg.Details)
+	var i UserDietaryRestriction
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Restriction,
+		&i.Details,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const insertFoodPreference = `-- name: InsertFoodPreference :exec
+INSERT INTO user_food_preferences (user_id, preference_type, value) VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING
+`
+
+type InsertFoodPreferenceParams struct {
+	UserID         uuid.UUID
+	PreferenceType string
+	Value          string
+}
+
+func (q *Queries) InsertFoodPreference(ctx context.Context, arg InsertFoodPreferenceParams) error {
+	_, err := q.db.Exec(ctx, insertFoodPreference, arg.UserID, arg.PreferenceType, arg.Value)
+	return err
+}
+
+const listAllergies = `-- name: ListAllergies :many
+SELECT id, user_id, allergen, custom_name, severity, notes, created_at, updated_at FROM user_allergies WHERE user_id = $1 ORDER BY created_at, allergen
+`
+
+func (q *Queries) ListAllergies(ctx context.Context, userID uuid.UUID) ([]UserAllergy, error) {
+	rows, err := q.db.Query(ctx, listAllergies, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserAllergy{}
+	for rows.Next() {
+		var i UserAllergy
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Allergen,
+			&i.CustomName,
+			&i.Severity,
+			&i.Notes,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDietaryRestrictions = `-- name: ListDietaryRestrictions :many
+SELECT id, user_id, restriction, details, created_at FROM user_dietary_restrictions WHERE user_id = $1 ORDER BY created_at, restriction
+`
+
+func (q *Queries) ListDietaryRestrictions(ctx context.Context, userID uuid.UUID) ([]UserDietaryRestriction, error) {
+	rows, err := q.db.Query(ctx, listDietaryRestrictions, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserDietaryRestriction{}
+	for rows.Next() {
+		var i UserDietaryRestriction
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Restriction,
+			&i.Details,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFoodPreferences = `-- name: ListFoodPreferences :many
+SELECT id, user_id, preference_type, value, created_at FROM user_food_preferences WHERE user_id = $1 ORDER BY preference_type, value
+`
+
+func (q *Queries) ListFoodPreferences(ctx context.Context, userID uuid.UUID) ([]UserFoodPreference, error) {
+	rows, err := q.db.Query(ctx, listFoodPreferences, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserFoodPreference{}
+	for rows.Next() {
+		var i UserFoodPreference
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.PreferenceType,
+			&i.Value,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProfileChanges = `-- name: ListProfileChanges :many
+SELECT id, user_id, section, fields, source, changed_at FROM profile_change_log WHERE user_id = $1 ORDER BY changed_at DESC LIMIT $2
+`
+
+type ListProfileChangesParams struct {
+	UserID uuid.UUID
+	Limit  int32
+}
+
+func (q *Queries) ListProfileChanges(ctx context.Context, arg ListProfileChangesParams) ([]ProfileChangeLog, error) {
+	rows, err := q.db.Query(ctx, listProfileChanges, arg.UserID, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProfileChangeLog{}
+	for rows.Next() {
+		var i ProfileChangeLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Section,
+			&i.Fields,
+			&i.Source,
+			&i.ChangedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const logProfileChange = `-- name: LogProfileChange :exec
+INSERT INTO profile_change_log (user_id, section, fields, source) VALUES ($1, $2, $3, $4)
+`
+
+type LogProfileChangeParams struct {
+	UserID  uuid.UUID
+	Section string
+	Fields  []string
+	Source  string
+}
+
+func (q *Queries) LogProfileChange(ctx context.Context, arg LogProfileChangeParams) error {
+	_, err := q.db.Exec(ctx, logProfileChange,
+		arg.UserID,
+		arg.Section,
+		arg.Fields,
+		arg.Source,
+	)
+	return err
+}
+
+const setProfileOnboardingCompleted = `-- name: SetProfileOnboardingCompleted :exec
+UPDATE profiles SET onboarding_completed_at = COALESCE(onboarding_completed_at, now()) WHERE user_id = $1
+`
+
+func (q *Queries) SetProfileOnboardingCompleted(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, setProfileOnboardingCompleted, userID)
+	return err
+}
+
+const upsertOnboardingProgress = `-- name: UpsertOnboardingProgress :one
+INSERT INTO onboarding_progress (user_id, current_step, completed_steps, data, updated_at)
+VALUES ($1, $2, $3, $4, now())
+ON CONFLICT (user_id) DO UPDATE SET current_step = EXCLUDED.current_step, completed_steps = EXCLUDED.completed_steps,
+    data = EXCLUDED.data, updated_at = now()
+RETURNING user_id, current_step, data, updated_at, completed_steps
+`
+
+type UpsertOnboardingProgressParams struct {
+	UserID         uuid.UUID
+	CurrentStep    int32
+	CompletedSteps []int16
+	Data           json.RawMessage
+}
+
+func (q *Queries) UpsertOnboardingProgress(ctx context.Context, arg UpsertOnboardingProgressParams) (OnboardingProgress, error) {
+	row := q.db.QueryRow(ctx, upsertOnboardingProgress,
+		arg.UserID,
+		arg.CurrentStep,
+		arg.CompletedSteps,
+		arg.Data,
+	)
+	var i OnboardingProgress
+	err := row.Scan(
+		&i.UserID,
+		&i.CurrentStep,
+		&i.Data,
+		&i.UpdatedAt,
+		&i.CompletedSteps,
+	)
+	return i, err
+}
+
 const upsertPreferences = `-- name: UpsertPreferences :one
-INSERT INTO preferences (user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, allergies, intolerances, preferred_cuisines, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+INSERT INTO preferences (user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, intolerances, updated_at)
+VALUES ($1, $2, $3, $4, $5, now())
 ON CONFLICT (user_id) DO UPDATE SET
     favourite_food_ids = EXCLUDED.favourite_food_ids, disliked_food_ids = EXCLUDED.disliked_food_ids,
-    excluded_ingredients = EXCLUDED.excluded_ingredients, allergies = EXCLUDED.allergies,
-    intolerances = EXCLUDED.intolerances, preferred_cuisines = EXCLUDED.preferred_cuisines, updated_at = now()
-RETURNING user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, allergies, intolerances, preferred_cuisines, updated_at
+    excluded_ingredients = EXCLUDED.excluded_ingredients, intolerances = EXCLUDED.intolerances, updated_at = now()
+RETURNING user_id, favourite_food_ids, disliked_food_ids, excluded_ingredients, intolerances, updated_at
 `
 
 type UpsertPreferencesParams struct {
@@ -155,9 +432,7 @@ type UpsertPreferencesParams struct {
 	FavouriteFoodIds    []uuid.UUID
 	DislikedFoodIds     []uuid.UUID
 	ExcludedIngredients []string
-	Allergies           []string
 	Intolerances        []string
-	PreferredCuisines   []string
 }
 
 func (q *Queries) UpsertPreferences(ctx context.Context, arg UpsertPreferencesParams) (Preference, error) {
@@ -166,9 +441,7 @@ func (q *Queries) UpsertPreferences(ctx context.Context, arg UpsertPreferencesPa
 		arg.FavouriteFoodIds,
 		arg.DislikedFoodIds,
 		arg.ExcludedIngredients,
-		arg.Allergies,
 		arg.Intolerances,
-		arg.PreferredCuisines,
 	)
 	var i Preference
 	err := row.Scan(
@@ -176,9 +449,7 @@ func (q *Queries) UpsertPreferences(ctx context.Context, arg UpsertPreferencesPa
 		&i.FavouriteFoodIds,
 		&i.DislikedFoodIds,
 		&i.ExcludedIngredients,
-		&i.Allergies,
 		&i.Intolerances,
-		&i.PreferredCuisines,
 		&i.UpdatedAt,
 	)
 	return i, err
@@ -186,48 +457,58 @@ func (q *Queries) UpsertPreferences(ctx context.Context, arg UpsertPreferencesPa
 
 const upsertProfile = `-- name: UpsertProfile :one
 INSERT INTO profiles (
-    user_id, first_name, date_of_birth, gender, country_code, height_cm, weight_kg, target_weight_kg, unit_system,
-    goal, diet_type, diet_type_other, activity_level, exercise_days_per_week, wake_time, sleep_time, work_routine,
-    meal_frequency, meal_slots, budget_amount, budget_period, currency, timezone, language, theme, hydration_target_ml,
-    updated_at
+    user_id, first_name, date_of_birth, biological_sex, country_code, region, height_cm, weight_kg, target_weight_kg,
+    weight_unit, height_unit, goal, secondary_goals, goal_description, activity_level, exercise_days_per_week,
+    food_preference_notes, allergy_status, wake_time, sleep_time, work_routine, meal_frequency, meal_slots,
+    meal_preferences, budget_amount, budget_min_amount, budget_period, currency, timezone, language, theme,
+    hydration_target_ml, updated_at
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26,
-    now()
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25,
+    $26, $27, $28, $29, $30, $31, $32, now()
 )
 ON CONFLICT (user_id) DO UPDATE SET
-    first_name = EXCLUDED.first_name, date_of_birth = EXCLUDED.date_of_birth, gender = EXCLUDED.gender,
-    country_code = EXCLUDED.country_code, height_cm = EXCLUDED.height_cm, weight_kg = EXCLUDED.weight_kg,
-    target_weight_kg = EXCLUDED.target_weight_kg, unit_system = EXCLUDED.unit_system, goal = EXCLUDED.goal,
-    diet_type = EXCLUDED.diet_type, diet_type_other = EXCLUDED.diet_type_other, activity_level = EXCLUDED.activity_level,
-    exercise_days_per_week = EXCLUDED.exercise_days_per_week, wake_time = EXCLUDED.wake_time,
-    sleep_time = EXCLUDED.sleep_time, work_routine = EXCLUDED.work_routine, meal_frequency = EXCLUDED.meal_frequency,
-    meal_slots = EXCLUDED.meal_slots, budget_amount = EXCLUDED.budget_amount, budget_period = EXCLUDED.budget_period,
+    first_name = EXCLUDED.first_name, date_of_birth = EXCLUDED.date_of_birth, biological_sex = EXCLUDED.biological_sex,
+    country_code = EXCLUDED.country_code, region = EXCLUDED.region, height_cm = EXCLUDED.height_cm,
+    weight_kg = EXCLUDED.weight_kg, target_weight_kg = EXCLUDED.target_weight_kg, weight_unit = EXCLUDED.weight_unit,
+    height_unit = EXCLUDED.height_unit, goal = EXCLUDED.goal, secondary_goals = EXCLUDED.secondary_goals,
+    goal_description = EXCLUDED.goal_description, activity_level = EXCLUDED.activity_level,
+    exercise_days_per_week = EXCLUDED.exercise_days_per_week, food_preference_notes = EXCLUDED.food_preference_notes,
+    allergy_status = EXCLUDED.allergy_status, wake_time = EXCLUDED.wake_time, sleep_time = EXCLUDED.sleep_time,
+    work_routine = EXCLUDED.work_routine, meal_frequency = EXCLUDED.meal_frequency, meal_slots = EXCLUDED.meal_slots,
+    meal_preferences = EXCLUDED.meal_preferences, budget_amount = EXCLUDED.budget_amount,
+    budget_min_amount = EXCLUDED.budget_min_amount, budget_period = EXCLUDED.budget_period,
     currency = EXCLUDED.currency, timezone = EXCLUDED.timezone, language = EXCLUDED.language, theme = EXCLUDED.theme,
     hydration_target_ml = EXCLUDED.hydration_target_ml, updated_at = now()
-RETURNING user_id, first_name, date_of_birth, gender, country_code, height_cm, weight_kg, target_weight_kg, unit_system, goal, diet_type, diet_type_other, activity_level, exercise_days_per_week, wake_time, sleep_time, work_routine, meal_frequency, meal_slots, budget_amount, budget_period, currency, timezone, language, theme, hydration_target_ml, updated_at
+RETURNING user_id, first_name, date_of_birth, biological_sex, country_code, height_cm, weight_kg, target_weight_kg, goal, activity_level, exercise_days_per_week, wake_time, sleep_time, work_routine, meal_frequency, meal_slots, budget_amount, budget_period, currency, timezone, language, theme, hydration_target_ml, updated_at, region, weight_unit, height_unit, secondary_goals, goal_description, food_preference_notes, allergy_status, meal_preferences, budget_min_amount, onboarding_completed_at, created_at
 `
 
 type UpsertProfileParams struct {
 	UserID              uuid.UUID
 	FirstName           string
 	DateOfBirth         *time.Time
-	Gender              *string
+	BiologicalSex       *string
 	CountryCode         string
+	Region              *string
 	HeightCm            *float64
 	WeightKg            *float64
 	TargetWeightKg      *float64
-	UnitSystem          string
+	WeightUnit          string
+	HeightUnit          string
 	Goal                *string
-	DietType            *string
-	DietTypeOther       *string
+	SecondaryGoals      []string
+	GoalDescription     *string
 	ActivityLevel       *string
 	ExerciseDaysPerWeek *int16
+	FoodPreferenceNotes *string
+	AllergyStatus       string
 	WakeTime            *string
 	SleepTime           *string
 	WorkRoutine         *string
 	MealFrequency       *int16
 	MealSlots           json.RawMessage
+	MealPreferences     json.RawMessage
 	BudgetAmount        *float64
+	BudgetMinAmount     *float64
 	BudgetPeriod        *string
 	Currency            string
 	Timezone            string
@@ -241,23 +522,29 @@ func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) (P
 		arg.UserID,
 		arg.FirstName,
 		arg.DateOfBirth,
-		arg.Gender,
+		arg.BiologicalSex,
 		arg.CountryCode,
+		arg.Region,
 		arg.HeightCm,
 		arg.WeightKg,
 		arg.TargetWeightKg,
-		arg.UnitSystem,
+		arg.WeightUnit,
+		arg.HeightUnit,
 		arg.Goal,
-		arg.DietType,
-		arg.DietTypeOther,
+		arg.SecondaryGoals,
+		arg.GoalDescription,
 		arg.ActivityLevel,
 		arg.ExerciseDaysPerWeek,
+		arg.FoodPreferenceNotes,
+		arg.AllergyStatus,
 		arg.WakeTime,
 		arg.SleepTime,
 		arg.WorkRoutine,
 		arg.MealFrequency,
 		arg.MealSlots,
+		arg.MealPreferences,
 		arg.BudgetAmount,
+		arg.BudgetMinAmount,
 		arg.BudgetPeriod,
 		arg.Currency,
 		arg.Timezone,
@@ -270,15 +557,12 @@ func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) (P
 		&i.UserID,
 		&i.FirstName,
 		&i.DateOfBirth,
-		&i.Gender,
+		&i.BiologicalSex,
 		&i.CountryCode,
 		&i.HeightCm,
 		&i.WeightKg,
 		&i.TargetWeightKg,
-		&i.UnitSystem,
 		&i.Goal,
-		&i.DietType,
-		&i.DietTypeOther,
 		&i.ActivityLevel,
 		&i.ExerciseDaysPerWeek,
 		&i.WakeTime,
@@ -294,6 +578,17 @@ func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) (P
 		&i.Theme,
 		&i.HydrationTargetMl,
 		&i.UpdatedAt,
+		&i.Region,
+		&i.WeightUnit,
+		&i.HeightUnit,
+		&i.SecondaryGoals,
+		&i.GoalDescription,
+		&i.FoodPreferenceNotes,
+		&i.AllergyStatus,
+		&i.MealPreferences,
+		&i.BudgetMinAmount,
+		&i.OnboardingCompletedAt,
+		&i.CreatedAt,
 	)
 	return i, err
 }

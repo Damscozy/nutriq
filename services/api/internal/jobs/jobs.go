@@ -75,7 +75,11 @@ func CleanupAuth(q *db.Queries) Job {
 		if err != nil {
 			return err
 		}
-		slog.InfoContext(ctx, "auth cleanup", "refresh_tokens_deleted", n1, "codes_deleted", n2)
+		n3, err := q.DeleteStalePasswordResetTokens(ctx)
+		if err != nil {
+			return err
+		}
+		slog.InfoContext(ctx, "auth cleanup", "refresh_tokens_deleted", n1, "codes_deleted", n2, "reset_tokens_deleted", n3)
 		return nil
 	}}
 }

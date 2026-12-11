@@ -225,11 +225,11 @@ func (s Service) SetHydrationTarget(ctx context.Context, userID uuid.UUID, targe
 		return 0, httpx.Validation(map[string]string{"target_ml": "must be between 500 and 6000 ml"})
 	}
 	raw, _ := json.Marshal(map[string]int{"hydration_target_ml": target})
-	p, _, err := s.Profiles.Patch(ctx, userID, raw)
+	res, err := s.Profiles.Apply(ctx, userID, []profiles.Update{{Section: profiles.SecSettings, Raw: raw}}, profiles.SourceProfile, false)
 	if err != nil {
 		return 0, err
 	}
-	return int(*p.HydrationTargetMl), nil
+	return int(*res.Profile.HydrationTargetMl), nil
 }
 
 // ---------- Weight & progress ----------
@@ -241,7 +241,7 @@ type WeightEntry struct {
 	Note       *string   `json:"note"`
 }
 
-func toWeight(w db.WeightEntry) WeightEntry {
+func toWeight(w db.BodyMeasurement) WeightEntry {
 	return WeightEntry{ID: w.ID, WeightKg: w.WeightKg, RecordedAt: w.RecordedAt.UTC(), Note: w.Note}
 }
 
@@ -279,9 +279,9 @@ func (s Service) AddWeight(ctx context.Context, userID uuid.UUID, in WeightInput
 		return WeightEntry{}, false, err
 	}
 	// Only the most recent entry updates the profile (back-filled entries do not).
-	if latest, err := s.Q.LatestWeightBefore(ctx, db.LatestWeightBeforeParams{UserID: userID, RecordedAt: s.now().Add(time.Hour)}); err == nil && latest.ID == row.ID {
-		raw, _ := json.Marshal(map[string]float64{"weight_kg": kg})
-		if _, _, err := s.Profiles.Patch(ctx, userID, raw); err != nil {
+	if latest, err := s.Q.LatestLoggedWeight(ctx, userID); err == nil && latest.ID == row.ID {
+		// The log row is already the measurement history entry, so update the profile snapshot directly.
+		if err := s.Q.SetProfileWeight(ctx, db.SetProfileWeightParams{UserID: userID, WeightKg: &kg}); err != nil {
 			return WeightEntry{}, false, err
 		}
 	}

@@ -47,3 +47,29 @@ UPDATE auth_codes SET consumed_at = now() WHERE id = $1;
 
 -- name: DeleteStaleAuthCodes :execrows
 DELETE FROM auth_codes WHERE expires_at < now() - interval '1 day';
+
+-- name: GetAuthIdentity :one
+SELECT * FROM user_auth_identities WHERE provider = $1 AND provider_subject = $2;
+
+-- name: CreateAuthIdentity :one
+INSERT INTO user_auth_identities (user_id, provider, provider_subject, email)
+VALUES ($1, $2, $3, $4)
+RETURNING *;
+
+-- name: RecordConsent :exec
+INSERT INTO user_consents (user_id, document, version, source) VALUES ($1, $2, $3, $4);
+
+-- name: InvalidatePasswordResetTokens :exec
+UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL;
+
+-- name: CreatePasswordResetToken :exec
+INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3);
+
+-- name: GetPasswordResetTokenForUpdate :one
+SELECT * FROM password_reset_tokens WHERE token_hash = $1 FOR UPDATE;
+
+-- name: UsePasswordResetToken :exec
+UPDATE password_reset_tokens SET used_at = now() WHERE id = $1;
+
+-- name: DeleteStalePasswordResetTokens :execrows
+DELETE FROM password_reset_tokens WHERE expires_at < now() - interval '1 day';

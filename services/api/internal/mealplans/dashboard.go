@@ -36,8 +36,19 @@ func (s Service) GetSchedule(ctx context.Context, profilesSvc profiles.Service, 
 
 // PutSchedule saves the meal slots on the profile and moves future planned meals of the active plan to the new times.
 func (s Service) PutSchedule(ctx context.Context, profilesSvc profiles.Service, userID uuid.UUID, in Schedule) (ScheduleUpdate, error) {
-	raw, _ := json.Marshal(map[string]any{"meal_slots": in.Slots})
-	p, _, err := profilesSvc.Patch(ctx, userID, raw)
+	enabled := 0
+	for _, sl := range in.Slots {
+		if sl.Enabled {
+			enabled++
+		}
+	}
+	var freq *int
+	if enabled >= 2 && enabled <= 5 {
+		freq = &enabled
+	}
+	raw, _ := json.Marshal(map[string]any{"meal_slots": in.Slots, "meal_frequency": freq})
+	res, err := profilesSvc.Apply(ctx, userID, []profiles.Update{{Section: profiles.SecMealRoutine, Raw: raw}}, profiles.SourceProfile, false)
+	p := res.Profile
 	if err != nil {
 		if e := httpx.AsError(err); e.Details != nil {
 			// Re-key profile field names to this endpoint's body.

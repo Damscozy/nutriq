@@ -55,6 +55,53 @@ func (q *Queries) CreateAuthCode(ctx context.Context, arg CreateAuthCodeParams) 
 	return i, err
 }
 
+const createAuthIdentity = `-- name: CreateAuthIdentity :one
+INSERT INTO user_auth_identities (user_id, provider, provider_subject, email)
+VALUES ($1, $2, $3, $4)
+RETURNING id, user_id, provider, provider_subject, created_at, email
+`
+
+type CreateAuthIdentityParams struct {
+	UserID          uuid.UUID
+	Provider        string
+	ProviderSubject string
+	Email           *string
+}
+
+func (q *Queries) CreateAuthIdentity(ctx context.Context, arg CreateAuthIdentityParams) (UserAuthIdentity, error) {
+	row := q.db.QueryRow(ctx, createAuthIdentity,
+		arg.UserID,
+		arg.Provider,
+		arg.ProviderSubject,
+		arg.Email,
+	)
+	var i UserAuthIdentity
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Provider,
+		&i.ProviderSubject,
+		&i.CreatedAt,
+		&i.Email,
+	)
+	return i, err
+}
+
+const createPasswordResetToken = `-- name: CreatePasswordResetToken :exec
+INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)
+`
+
+type CreatePasswordResetTokenParams struct {
+	UserID    uuid.UUID
+	TokenHash []byte
+	ExpiresAt time.Time
+}
+
+func (q *Queries) CreatePasswordResetToken(ctx context.Context, arg CreatePasswordResetTokenParams) error {
+	_, err := q.db.Exec(ctx, createPasswordResetToken, arg.UserID, arg.TokenHash, arg.ExpiresAt)
+	return err
+}
+
 const createRefreshToken = `-- name: CreateRefreshToken :one
 INSERT INTO refresh_tokens (user_id, family_id, token_hash, expires_at)
 VALUES ($1, $2, $3, $4)
@@ -113,6 +160,41 @@ func (q *Queries) DeleteStaleAuthCodes(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const deleteStalePasswordResetTokens = `-- name: DeleteStalePasswordResetTokens :execrows
+DELETE FROM password_reset_tokens WHERE expires_at < now() - interval '1 day'
+`
+
+func (q *Queries) DeleteStalePasswordResetTokens(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteStalePasswordResetTokens)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getAuthIdentity = `-- name: GetAuthIdentity :one
+SELECT id, user_id, provider, provider_subject, created_at, email FROM user_auth_identities WHERE provider = $1 AND provider_subject = $2
+`
+
+type GetAuthIdentityParams struct {
+	Provider        string
+	ProviderSubject string
+}
+
+func (q *Queries) GetAuthIdentity(ctx context.Context, arg GetAuthIdentityParams) (UserAuthIdentity, error) {
+	row := q.db.QueryRow(ctx, getAuthIdentity, arg.Provider, arg.ProviderSubject)
+	var i UserAuthIdentity
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Provider,
+		&i.ProviderSubject,
+		&i.CreatedAt,
+		&i.Email,
+	)
+	return i, err
+}
+
 const getLatestAuthCodeForUpdate = `-- name: GetLatestAuthCodeForUpdate :one
 SELECT id, user_id, purpose, code_hash, expires_at, attempts, consumed_at, created_at FROM auth_codes
 WHERE user_id = $1 AND purpose = $2 AND consumed_at IS NULL
@@ -137,6 +219,24 @@ func (q *Queries) GetLatestAuthCodeForUpdate(ctx context.Context, arg GetLatestA
 		&i.ExpiresAt,
 		&i.Attempts,
 		&i.ConsumedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getPasswordResetTokenForUpdate = `-- name: GetPasswordResetTokenForUpdate :one
+SELECT id, user_id, token_hash, expires_at, used_at, created_at FROM password_reset_tokens WHERE token_hash = $1 FOR UPDATE
+`
+
+func (q *Queries) GetPasswordResetTokenForUpdate(ctx context.Context, tokenHash []byte) (PasswordResetToken, error) {
+	row := q.db.QueryRow(ctx, getPasswordResetTokenForUpdate, tokenHash)
+	var i PasswordResetToken
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TokenHash,
+		&i.ExpiresAt,
+		&i.UsedAt,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -185,6 +285,15 @@ func (q *Queries) InvalidateAuthCodes(ctx context.Context, arg InvalidateAuthCod
 	return err
 }
 
+const invalidatePasswordResetTokens = `-- name: InvalidatePasswordResetTokens :exec
+UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL
+`
+
+func (q *Queries) InvalidatePasswordResetTokens(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, invalidatePasswordResetTokens, userID)
+	return err
+}
+
 const isRefreshFamilyActive = `-- name: IsRefreshFamilyActive :one
 SELECT EXISTS (
     SELECT 1 FROM refresh_tokens
@@ -208,6 +317,27 @@ func (q *Queries) MarkRefreshTokenRotated(ctx context.Context, id uuid.UUID) err
 	return err
 }
 
+const recordConsent = `-- name: RecordConsent :exec
+INSERT INTO user_consents (user_id, document, version, source) VALUES ($1, $2, $3, $4)
+`
+
+type RecordConsentParams struct {
+	UserID   uuid.UUID
+	Document string
+	Version  string
+	Source   string
+}
+
+func (q *Queries) RecordConsent(ctx context.Context, arg RecordConsentParams) error {
+	_, err := q.db.Exec(ctx, recordConsent,
+		arg.UserID,
+		arg.Document,
+		arg.Version,
+		arg.Source,
+	)
+	return err
+}
+
 const revokeAllUserRefreshTokens = `-- name: RevokeAllUserRefreshTokens :exec
 UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL
 `
@@ -223,5 +353,14 @@ UPDATE refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at
 
 func (q *Queries) RevokeRefreshFamily(ctx context.Context, familyID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, revokeRefreshFamily, familyID)
+	return err
+}
+
+const usePasswordResetToken = `-- name: UsePasswordResetToken :exec
+UPDATE password_reset_tokens SET used_at = now() WHERE id = $1
+`
+
+func (q *Queries) UsePasswordResetToken(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, usePasswordResetToken, id)
 	return err
 }
