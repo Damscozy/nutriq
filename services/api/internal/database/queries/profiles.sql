@@ -17,10 +17,10 @@ INSERT INTO profiles (
     weight_unit, height_unit, goal, secondary_goals, goal_description, activity_level, exercise_days_per_week,
     food_preference_notes, allergy_status, wake_time, sleep_time, work_routine, meal_frequency, meal_slots,
     meal_preferences, budget_amount, budget_min_amount, budget_period, currency, timezone, language, theme,
-    hydration_target_ml, updated_at
+    hydration_target_ml, volume_unit, date_format, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25,
-    $26, $27, $28, $29, $30, $31, $32, now()
+    $26, $27, $28, $29, $30, $31, $32, $33, $34, now()
 )
 ON CONFLICT (user_id) DO UPDATE SET
     first_name = EXCLUDED.first_name, date_of_birth = EXCLUDED.date_of_birth, biological_sex = EXCLUDED.biological_sex,
@@ -34,7 +34,8 @@ ON CONFLICT (user_id) DO UPDATE SET
     meal_preferences = EXCLUDED.meal_preferences, budget_amount = EXCLUDED.budget_amount,
     budget_min_amount = EXCLUDED.budget_min_amount, budget_period = EXCLUDED.budget_period,
     currency = EXCLUDED.currency, timezone = EXCLUDED.timezone, language = EXCLUDED.language, theme = EXCLUDED.theme,
-    hydration_target_ml = EXCLUDED.hydration_target_ml, updated_at = now()
+    hydration_target_ml = EXCLUDED.hydration_target_ml, volume_unit = EXCLUDED.volume_unit,
+    date_format = EXCLUDED.date_format, updated_at = now()
 RETURNING *;
 
 -- name: SetProfileOnboardingCompleted :exec

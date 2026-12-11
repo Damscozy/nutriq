@@ -116,6 +116,10 @@ type Budget struct {
 type Settings struct {
 	Theme             string `json:"theme"`
 	HydrationTargetMl *int32 `json:"hydration_target_ml"`
+	// VolumeUnit is display only: hydration is always stored in ml.
+	VolumeUnit string `json:"volume_unit"`
+	// DateFormat overrides the region's date format; nil means "use the region's".
+	DateFormat *string `json:"date_format"`
 }
 
 // Profile is the contract shape returned by GET /profile: every section flattened into one object.
@@ -165,6 +169,8 @@ var (
 	heightUnits    = set("cm", "ft_in")
 	themes         = set("system", "light", "dark")
 	periods        = set("daily", "weekly", "monthly")
+	volumeUnits    = set("ml", "fl_oz")
+	dateFormats    = set("DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD", "YYYY/MM/DD")
 	ngStates       = set(NigerianStates...)
 )
 
@@ -394,11 +400,18 @@ func (s Budget) Validate(v *httpx.Validator, f func(string) string) {
 	v.Check(reCurrency.MatchString(s.Currency), f("currency"), "must be a 3-letter currency code")
 }
 
-func (s *Settings) Normalise() {}
+func (s *Settings) Normalise() {
+	if s.VolumeUnit == "" {
+		s.VolumeUnit = "ml"
+	}
+	s.DateFormat = cleanPtr(s.DateFormat, 10)
+}
 
 func (s Settings) Validate(v *httpx.Validator, f func(string) string) {
 	v.Check(themes[s.Theme], f("theme"), "must be system, light or dark")
 	v.Check(s.HydrationTargetMl == nil || (*s.HydrationTargetMl >= 500 && *s.HydrationTargetMl <= 6000), f("hydration_target_ml"), "must be between 500 and 6000 ml")
+	v.Check(volumeUnits[s.VolumeUnit], f("volume_unit"), "must be ml or fl_oz")
+	v.Check(inSet(dateFormats, s.DateFormat), f("date_format"), "must be DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD or YYYY/MM/DD")
 }
 
 // ValidateSlots checks a meal schedule: 1-8 slots, each standard slot at most once, at least one enabled.
@@ -450,7 +463,7 @@ func Default(fullName string) Profile {
 		Allergies:           Allergies{AllergyStatus: "unknown", Allergies: []Allergy{}},
 		MealRoutine:         MealRoutine{MealSlots: DefaultSlots(3), Timezone: "Africa/Lagos"},
 		Budget:              Budget{Currency: "NGN"},
-		Settings:            Settings{Theme: "system"},
+		Settings:            Settings{Theme: "system", VolumeUnit: "ml"},
 		FirstName:           FirstNameOf(fullName),
 	}
 }
@@ -485,7 +498,7 @@ func FromRow(p db.Profile, fullName string) Profile {
 	_ = json.Unmarshal(p.MealSlots, &out.MealSlots)
 	_ = json.Unmarshal(p.MealPreferences, &out.MealPreferences)
 	out.Budget = Budget{BudgetPeriod: p.BudgetPeriod, BudgetAmount: p.BudgetAmount, BudgetMinAmount: p.BudgetMinAmount, Currency: p.Currency}
-	out.Settings = Settings{Theme: p.Theme, HydrationTargetMl: p.HydrationTargetMl}
+	out.Settings = Settings{Theme: p.Theme, HydrationTargetMl: p.HydrationTargetMl, VolumeUnit: p.VolumeUnit, DateFormat: p.DateFormat}
 	out.FirstName = p.FirstName
 	out.OnboardingCompletedAt = p.OnboardingCompletedAt
 	if out.OnboardingCompletedAt != nil {
@@ -508,7 +521,7 @@ func (p Profile) ToParams(userID uuid.UUID) db.UpsertProfileParams {
 		SleepTime: p.SleepTime, WorkRoutine: p.WorkRoutine, MealFrequency: p.MealFrequency, MealSlots: slotsJSON,
 		MealPreferences: prefsJSON, BudgetAmount: p.BudgetAmount, BudgetMinAmount: p.BudgetMinAmount,
 		BudgetPeriod: p.BudgetPeriod, Currency: p.Currency, Timezone: p.Timezone, Language: p.Language, Theme: p.Theme,
-		HydrationTargetMl: p.HydrationTargetMl,
+		HydrationTargetMl: p.HydrationTargetMl, VolumeUnit: p.VolumeUnit, DateFormat: p.DateFormat,
 	}
 	if out.SecondaryGoals == nil {
 		out.SecondaryGoals = []string{}

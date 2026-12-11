@@ -18,6 +18,7 @@ tags:
   - { name: foods }
   - { name: assistant }
   - { name: subscription }
+  - { name: regions }
 paths:
   /:
     get:
@@ -1703,6 +1704,87 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { description: NOT_CONFIGURED (no webhook secret configured; events are refused) }
+  /regions:
+    get:
+      summary: Selectable regions (not disabled) and enabled currencies with their regional defaults
+      tags: [regions]
+      responses:
+        "200":
+          description: Regions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/RegionCatalogue" }
+  /admin/regions:
+    get:
+      summary: All regions and currencies, including disabled ones (admin)
+      tags: [admin, regions]
+      responses:
+        "200":
+          description: Regions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/RegionCatalogue" }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/regions/{code}:
+    patch:
+      summary: Update a region (audited). Disabling a region never changes profiles that already use it.
+      tags: [admin, regions]
+      parameters: [{ name: code, in: path, required: true, schema: { type: string, pattern: "^[A-Z]{2}$" } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegionPatch" }
+      responses:
+        "200":
+          description: Region
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Region" } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: "The last active region cannot be disabled" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/regions/{code}/audit:
+    get:
+      summary: Latest 100 changes to a region
+      tags: [admin, regions]
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "{ entries: [{ id, entity, entity_key, actor_user_id, changes, created_at }] }" }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/currencies/{code}:
+    patch:
+      summary: Enable or disable a currency (audited). Stored amounts are never rewritten.
+      tags: [admin, regions]
+      parameters: [{ name: code, in: path, required: true, schema: { type: string, pattern: "^[A-Z]{3}$" } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [enabled], additionalProperties: false, properties: { enabled: { type: boolean } } }
+      responses:
+        "200":
+          description: Currency
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/Currency" } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { description: "A selectable region uses this currency by default" }
+  /admin/currencies/{code}/audit:
+    get:
+      summary: Latest 100 changes to a currency
+      tags: [admin, regions]
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "{ entries: [...] }" }
+        "403": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -1807,6 +1889,50 @@ components:
                   plans_flagged: { type: array, items: { type: string, format: uuid } }
                   changed_sections: { type: array, items: { type: string } }
   schemas:
+    Currency:
+      type: object
+      properties:
+        code: { type: string, pattern: "^[A-Z]{3}$" }
+        name: { type: string }
+        symbol: { type: string }
+        minor_unit: { type: integer, minimum: 0, maximum: 4, description: "ISO 4217 exponent; money is stored as integer minor units" }
+        enabled: { type: boolean }
+    Region:
+      type: object
+      properties:
+        country_code: { type: string, pattern: "^[A-Z]{2}$" }
+        name: { type: string }
+        default_currency: { type: string }
+        default_language: { type: string }
+        supported_languages: { type: array, items: { type: string } }
+        default_timezone: { type: string }
+        measurement_system: { type: string, enum: [metric, imperial] }
+        date_format: { type: string, enum: [DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD, YYYY/MM/DD] }
+        first_day_of_week: { type: integer, minimum: 0, maximum: 6, description: "0 = Sunday" }
+        status: { type: string, enum: [active, beta, disabled] }
+        food_coverage: { type: string, enum: [curated, partial, none], description: "Curated local foods in the catalogue; never implies nutrition values exist" }
+        sort_order: { type: integer }
+        updated_at: { type: string, format: date-time }
+    RegionPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        default_currency: { type: string }
+        default_language: { type: string }
+        supported_languages: { type: array, items: { type: string } }
+        default_timezone: { type: string }
+        measurement_system: { type: string, enum: [metric, imperial] }
+        date_format: { type: string, enum: [DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD, YYYY/MM/DD] }
+        first_day_of_week: { type: integer, minimum: 0, maximum: 6 }
+        status: { type: string, enum: [active, beta, disabled] }
+        food_coverage: { type: string, enum: [curated, partial, none] }
+        sort_order: { type: integer }
+    RegionCatalogue:
+      type: object
+      properties:
+        regions: { type: array, items: { $ref: "#/components/schemas/Region" } }
+        currencies: { type: array, items: { $ref: "#/components/schemas/Currency" } }
     SubscriptionBilling:
       type: object
       description: Whether this server can verify purchases. When purchases_enabled is false the app must not sell.
@@ -2029,6 +2155,8 @@ components:
       properties:
         theme: { type: string, enum: [system, light, dark] }
         hydration_target_ml: { type: [integer, "null"], minimum: 500, maximum: 6000 }
+        volume_unit: { type: string, enum: [ml, fl_oz], default: ml, description: "Display only; hydration is stored in ml" }
+        date_format: { type: [string, "null"], enum: [DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD, YYYY/MM/DD, null], description: "null uses the region's format" }
     Profile:
       description: Every section flattened into one object, plus read-only fields.
       allOf:

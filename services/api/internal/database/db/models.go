@@ -56,6 +56,16 @@ type Conversation struct {
 	UpdatedAt time.Time
 }
 
+type Currency struct {
+	Code      string
+	Name      string
+	Symbol    string
+	MinorUnit int16
+	Enabled   bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Device struct {
 	PushToken string
 	UserID    uuid.UUID
@@ -411,6 +421,8 @@ type Profile struct {
 	BudgetMinAmount       *float64
 	OnboardingCompletedAt *time.Time
 	CreatedAt             time.Time
+	VolumeUnit            string
+	DateFormat            *string
 }
 
 type ProfileChangeLog struct {
@@ -431,6 +443,33 @@ type RefreshToken struct {
 	RotatedAt *time.Time
 	RevokedAt *time.Time
 	CreatedAt time.Time
+}
+
+type Region struct {
+	CountryCode        string
+	Name               string
+	DefaultCurrency    string
+	DefaultLanguage    string
+	SupportedLanguages []string
+	DefaultTimezone    string
+	MeasurementSystem  string
+	DateFormat         string
+	FirstDayOfWeek     int16
+	Status             string
+	FoodCoverage       string
+	SortOrder          int32
+	UpdatedBy          *uuid.UUID
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type RegionAuditLog struct {
+	ID          uuid.UUID
+	Entity      string
+	EntityKey   string
+	ActorUserID *uuid.UUID
+	Changes     json.RawMessage
+	CreatedAt   time.Time
 }
 
 type ReminderSetting struct {

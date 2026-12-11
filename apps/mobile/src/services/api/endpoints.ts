@@ -4,6 +4,7 @@
  */
 import { API_LONG_TIMEOUT_MS } from '@/config/env';
 import type {
+  RegionCatalogue,
   FavouriteFoodPage,
   FoodCategoryDetail,
   FoodEligibility,
@@ -274,4 +275,9 @@ export const subscriptionApi = {
   /** The server reads the caller's state from RevenueCat; the app sends nothing about the purchase. */
   sync: (o?: Opts) => api.post<SubscriptionSyncResult>('/subscriptions/sync', undefined, { ...o, retries: 0 }),
   restore: (o?: Opts) => api.post<SubscriptionSyncResult>('/subscriptions/restore', undefined, { ...o, retries: 0 }),
+};
+
+export const regionsApi = {
+  /** Selectable regions and enabled currencies with their regional defaults. */
+  list: (o?: Opts) => api.get<RegionCatalogue>('/regions', o),
 };

@@ -48,6 +48,8 @@ function profile(over: Partial<Profile> = {}): Profile {
     timezone: 'Africa/Lagos',
     theme: 'system',
     hydration_target_ml: null,
+    volume_unit: 'ml',
+    date_format: null,
     first_name: 'Ada',
     onboarding_completed_at: '2026-12-11T00:00:00Z',
     updated_at: '',

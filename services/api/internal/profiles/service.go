@@ -127,6 +127,36 @@ type Service struct {
 	Q   *db.Queries
 	Tx  database.TxRunner
 	Now func() time.Time
+	// Regions, when set, limits newly chosen countries and currencies to the supported ones (Phase 11). A value
+	// the user already has is kept even if its region was disabled later.
+	Regions RegionChecker
+}
+
+// RegionChecker is implemented by regions.Service.
+type RegionChecker interface {
+	SupportedCountry(ctx context.Context, code string) (bool, error)
+	SupportedCurrency(ctx context.Context, code string) (bool, error)
+}
+
+func (s Service) checkRegion(ctx context.Context, v *httpx.Validator, current, next Profile, f func(section, field string) string) error {
+	if s.Regions == nil {
+		return nil
+	}
+	if next.CountryCode != current.CountryCode {
+		ok, err := s.Regions.SupportedCountry(ctx, next.CountryCode)
+		if err != nil {
+			return err
+		}
+		v.Check(ok, f(SecPersonal, "country_code"), "is not a supported country")
+	}
+	if next.Currency != current.Currency {
+		ok, err := s.Regions.SupportedCurrency(ctx, next.Currency)
+		if err != nil {
+			return err
+		}
+		v.Check(ok, f(SecBudget, "currency"), "is not a supported currency")
+	}
+	return nil
 }
 
 func (s Service) now() time.Time {
@@ -269,6 +299,17 @@ func (s Service) Apply(ctx context.Context, userID uuid.UUID, updates []Update, 
 		}
 		dst.normalise()
 		dst.validate(v, func(f string) string { return prefix + f }, s.now())
+	}
+	if v.Valid() {
+		err := s.checkRegion(ctx, v, current, next, func(section, field string) string {
+			if withPrefix {
+				return strings.ReplaceAll(section, "-", "_") + "." + field
+			}
+			return field
+		})
+		if err != nil {
+			return Result{}, err
+		}
 	}
 	if err := v.Err(); err != nil {
 		return Result{}, err

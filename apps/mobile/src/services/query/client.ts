@@ -92,4 +92,5 @@ export const queryKeys = {
   subscriptionHistory: ['subscriptions', 'history'] as const,
   storePackages: (platform: string) => ['subscriptions', 'store-packages', platform] as const,
   trialEligibility: (ids: string) => ['subscriptions', 'trial-eligibility', ids] as const,
+  regions: ['regions'] as const,
 };

@@ -202,7 +202,10 @@ Nine steps: 1 personal, 2 measurements (optional), 3 goals, 4 activity, 5 food p
   that section (partial: omitted fields keep their values; unknown fields → 422) → `{ profile, plans_flagged, changed_sections }`.
 - `PUT /profile` body `{ personal, measurements, goals, activity, preferences, restrictions, allergies, meal_routine, budget, settings? }`
   → same shape; all sections saved in one transaction.
-- `PATCH /profile` body `ProfileSettings` (theme, water target) → same shape.
+- `PATCH /profile` body `ProfileSettings` (theme, water target, `volume_unit` ml|fl_oz, `date_format` or null for the
+  region's) → same shape.
+- A newly chosen `country_code` must be a region that is not disabled, and a newly chosen `currency` an enabled
+  currency (422 otherwise). A value the user already has is kept even if an admin disables it later.
 - Changing restrictions or allergies flags every `active`/`draft` plan `needs_revalidation` in the same transaction
   (ids in `plans_flagged` and header `X-Plans-Flagged`). Measurement changes add a `body_measurements` row; important
   changes are logged in `profile_change_log` (section + field names only, never values).
@@ -404,6 +407,16 @@ AI tools (backend-only, see ADR-003): `get_user_profile`, `get_dietary_preferenc
 `update_meal_schedule`) call the same authenticated service layer as the REST handlers, scoped to the
 conversation's user; `generate_meal_plan`/`replace_meal` only ever create **draft** artefacts or replace a meal
 in a draft plan — activation always requires the user's explicit `/activate` call.
+
+### Regions (Phase 11)
+Supported countries NG, GH, KE, ZA, GB, US, CA and currencies NGN, GHS, KES, ZAR, GBP, USD, CAD
+(docs/regional-configuration.md). Configuration only: nothing here rewrites stored money or history.
+- `GET /regions` → `{ regions: Region[], currencies: Currency[] }`: regions whose status is `active` or `beta`, enabled
+  currencies. A region carries its defaults (currency, language, timezone, `measurement_system`, `date_format`,
+  `first_day_of_week`) and `food_coverage` (`curated | partial | none`). Allowed before email verification.
+- Admin (role `admin`): `GET /admin/regions` (all), `PATCH /admin/regions/{code}` (partial `RegionPatch`, audited;
+  `409` when disabling the last active region), `PATCH /admin/currencies/{code}` `{ enabled }` (`409` while a
+  selectable region uses it by default), `GET /admin/{regions|currencies}/{code}/audit`.
 
 ### Subscription
 Native in-app subscriptions through RevenueCat (ADR-008, docs/subscriptions.md). The backend is authoritative:
