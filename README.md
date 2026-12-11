@@ -25,6 +25,7 @@ packages/api-contracts/ API contract      infrastructure/      scripts (smoke te
 | 2. Meal planning | Rule-based planning engine, nutrition validator, plan review/activation, meals (complete/skip with offline outbox), substitutions, schedule, dashboard; Home, My Plan, plan review and meal detail screens | ✅ |
 | 3. AI assistant | OpenAI tool-calling orchestrator (10 tools), SSE chat with retry, AI planner producing validated draft plans; chat screens | ✅ (needs `OPENAI_API_KEY` to run) |
 | 4. Daily life | Water and weight logging (offline outbox), progress summary + charts, AI insights, local meal/water reminders with snooze, quiet hours and missed-meal check-ins, opt-in voice read-out, profile editing, data export and account deletion | ✅ |
+| Roadmap Phase 3. Food catalogue | 81 foods (USDA FDC SR Legacy values plus labelled Nigerian dish estimates), 14 nutrients with provenance, per-food servings, Nigerian-spelling search, deterministic nutrition and recipe engine, admin API with audit log; Explore foods and food detail screens (ADR-007) | ✅ |
 
 ## What needs credentials
 
@@ -33,6 +34,7 @@ packages/api-contracts/ API contract      infrastructure/      scripts (smoke te
 | AI assistant | `OPENAI_API_KEY` (backend only) | `/assistant/status` returns `configured:false`; AI endpoints return `503 AI_NOT_CONFIGURED`. Nothing is mocked. |
 | Email delivery | `MAIL_DRIVER=smtp` + `SMTP_*` | **DEV MAILER**: verification and reset codes are printed in the API log. Refused when `APP_ENV=production`. |
 | Server push notifications | `EAS_PROJECT_ID` (mobile build) | The app doesn't register a push token. Server push sending isn't built yet (see [deployment guide](docs/deployment.md#known-gaps)); local meal and water reminders work without it. |
+| Food catalogue admin | a user with role `admin` or `nutrition_data_manager` (`go run ./cmd/admin grant-role`) | `/admin/*` returns 403. The admin screens are planned for Phase 9; Phase 3 ships the API. |
 | AI progress insights | `OPENAI_API_KEY` | `POST /progress/insights` returns `503 AI_NOT_CONFIGURED`; the Progress screen says so. |
 
 ## Run locally

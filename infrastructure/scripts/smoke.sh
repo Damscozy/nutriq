@@ -72,6 +72,24 @@ TOKEN=$(jqb .data.tokens.access_token)
 call GET /assistant/status; expect 200 "assistant status (configured=$(jqb .data.configured))"
 call GET "/foods?q=jollof"; expect 200 "food search"
 FOOD=$(jqb '.data.items[0].id')
+
+# Food catalogue and nutrition engine (Phase 3)
+call GET /foods/categories; expect 200 "food categories ($(jqb '.data | length'))"
+call GET "/foods/search?q=moin%20moin"; expect 200 "search a Nigerian spelling (moin moin → $(jqb '.data.items[0].slug'))"
+[ "$(jqb '.data.items[0].slug')" = moi-moi ] || fail "moin moin did not find moi moi"
+call GET /foods/search/recent; expect 200 "recent searches ($(jqb '.data[0].query'))"
+call GET "/foods?category=rice_grains&sort=protein_desc&limit=5"; expect 200 "filter and sort ($(jqb '.data.total') rice and grains)"
+call GET "/foods/search?q=white%20rice"; RICE=$(jqb '[.data.items[] | select(.slug == "white-rice-boiled")][0].id')
+[ -n "$RICE" ] && [ "$RICE" != null ] || fail "white rice not found"
+call GET "/foods/$RICE"; expect 200 "food detail ($(jqb '.data.nutrients | length') nutrients, $(jqb '.data.verification.status'), source $(jqb '.data.sources[0].slug'))"
+call GET "/foods/$RICE/servings"; expect 200 "servings and units ($(jqb '[.data.conversions[].unit] | join(",")'))"
+call POST /nutrition/calculate "{\"items\":[{\"food_id\":\"$RICE\",\"quantity\":250,\"unit\":\"g\"}]}"
+expect 200 "calculate 250 g rice ($(jqb '.data.totals[] | select(.code == "energy_kcal") | .amount') kcal)"
+call POST /nutrition/calculate "{\"items\":[{\"food_id\":\"$RICE\",\"quantity\":1,\"unit\":\"piece\"}]}"
+expect 422 "no universal weight for a piece of rice"
+call POST /recipes/calculate "{\"items\":[{\"food_id\":\"$RICE\",\"quantity\":500,\"unit\":\"g\"}],\"servings\":4,\"scale_to_servings\":2}"
+expect 200 "recipe per serving ($(jqb '.data.per_serving[] | select(.code == "energy_kcal") | .amount') kcal, scaled x$(jqb .data.scaled.factor))"
+call GET /admin/foods; expect 403 "catalogue admin needs a role"
 TZ_NAME=Africa/Lagos
 TODAY=$(TZ=$TZ_NAME date +%Y-%m-%d)
 
