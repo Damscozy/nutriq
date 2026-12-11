@@ -42,8 +42,8 @@ packages/api-contracts/ API contract      infrastructure/      scripts (smoke te
 Full guide: [docs/development-setup.md](docs/development-setup.md). In short:
 
 ```bash
-make setup      # env files from templates (then set the passwords and JWT_SECRET), Go modules, npm packages
-make up         # PostgreSQL, Redis, API (:8080) and worker in Docker
+make setup      # env files from templates (random local database password and JWT_SECRET), Go modules, npm packages
+make run        # PostgreSQL and Redis in Docker, API (:8080) and worker on the host
 make mobile     # Expo dev server (use a development build: notifications and secure storage are native)
 make test lint  # Go + jest tests, vet/gofmt/tsc/eslint
 make help       # every command
