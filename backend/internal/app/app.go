@@ -27,6 +27,7 @@ import (
 	"github.com/nutriq/backend/internal/preferences"
 	"github.com/nutriq/backend/internal/profiles"
 	"github.com/nutriq/backend/internal/subscriptions"
+	"github.com/nutriq/backend/internal/tracking"
 	"github.com/nutriq/backend/internal/users"
 )
 
@@ -112,6 +113,11 @@ func New(d Deps) *App {
 				subscriptions.Handler{Q: q}.Routes(r)
 				assistant.StatusHandler{Configured: llm != nil, Model: cfg.OpenAIModel}.Routes(r)
 				mealplans.Handler{S: planSvc, Profiles: profileSvc}.Routes(r)
+				trackingH := tracking.Handler{S: tracking.Service{Q: q, Profiles: profileSvc, Plans: planSvc}}
+				if llm != nil {
+					trackingH.Insights = assistant.InsightWriter{LLM: llm}
+				}
+				trackingH.Routes(r)
 				r.Group(func(r chi.Router) {
 					// AI calls are costly: a tighter per-user budget on top of the default limit.
 					r.Use(middleware.RateLimitByUser(d.Limiter, "assistant", 20, time.Minute))
