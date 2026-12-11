@@ -12,6 +12,8 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   variant?: ButtonVariant;
   loading?: boolean;
   icon?: ReactNode;
+  /** Shown after the title, e.g. an arrow on a Continue button. */
+  trailingIcon?: ReactNode;
   fullWidth?: boolean;
   size?: 'md' | 'sm';
   style?: StyleProp<ViewStyle>;
@@ -23,6 +25,7 @@ export const Button = memo(function Button({
   loading = false,
   disabled,
   icon,
+  trailingIcon,
   fullWidth = true,
   size = 'md',
   style,
@@ -67,6 +70,7 @@ export const Button = memo(function Button({
           <Text variant="bodyStrong" style={{ color: fg }} numberOfLines={1}>
             {title}
           </Text>
+          {trailingIcon}
         </View>
       )}
     </Pressable>

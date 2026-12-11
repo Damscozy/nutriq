@@ -193,5 +193,37 @@ export interface Theme {
   sizes: typeof sizes;
 }
 
+/**
+ * Onboarding uses its own light palette (teal header glow, white option cards, orange progress), whatever the app
+ * theme is, so the first-run flow looks the same for everyone.
+ */
+export const onboardingColors: ColorTokens = {
+  ...lightColors,
+  primary: '#245A52',
+  onPrimary: '#FFFFFF',
+  secondary: '#EAF3FB',
+  onSecondary: '#245A52',
+  accent: '#F29D0B',
+  background: '#F6F7F8',
+  surface: '#FFFFFF',
+  surfaceMuted: '#EEF1F2',
+  text: '#121A18',
+  textSecondary: '#5F6B68',
+  border: '#E3E8E7',
+  track: '#ECEFEF',
+};
+
+/** Decorative colours for the onboarding header and progress bar. */
+export const onboardingDecor = {
+  headerTop: '#2B5F57',
+  headerMid: '#5E8C88',
+  orbLight: '#D7ECF7',
+  orbMid: '#7FB4D3',
+  orbDark: '#2F6F95',
+  progress: '#F29D0B',
+  onProgress: '#FFFFFF',
+} as const;
+
 export const lightTheme: Theme = { scheme: 'light', colors: lightColors, spacing, radii, typography, shadows, elevation, sizes };
 export const darkTheme: Theme = { scheme: 'dark', colors: darkColors, spacing, radii, typography, shadows, elevation, sizes };
+export const onboardingTheme: Theme = { scheme: 'light', colors: onboardingColors, spacing, radii, typography, shadows, elevation, sizes };

@@ -94,7 +94,7 @@ describe('onboarding', () => {
     expect(await screen.findByText('Your measurements')).toBeOnTheScreen();
     await press('Skip for now');
     expect(api.saveStep).toHaveBeenLastCalledWith(2, {});
-    expect(await screen.findByText('What would you like to achieve?')).toBeOnTheScreen();
+    expect(await screen.findByText('What’s your goal?')).toBeOnTheScreen();
     await press('Back');
     expect(screen.getByText('Your measurements')).toBeOnTheScreen();
   });
@@ -102,7 +102,7 @@ describe('onboarding', () => {
   it('blocks a step with missing required answers', async () => {
     api.get.mockResolvedValue(state({ current_step: 3, completed_steps: [1, 2] }));
     await renderWithProviders(<OnboardingScreen />);
-    expect(await screen.findByText('What would you like to achieve?')).toBeOnTheScreen();
+    expect(await screen.findByText('What’s your goal?')).toBeOnTheScreen();
     await press('Continue');
     expect(screen.getByText('Choose your main goal')).toBeOnTheScreen();
     expect(api.saveStep).not.toHaveBeenCalled();
@@ -119,12 +119,12 @@ describe('onboarding', () => {
     api.get.mockResolvedValue(state({ current_step: 3 }));
     api.saveStep.mockRejectedValueOnce(new ApiError({ code: 'NETWORK_ERROR', status: 0 }));
     await renderWithProviders(<OnboardingScreen />);
-    await screen.findByText('What would you like to achieve?');
+    await screen.findByText('What’s your goal?');
     await act(async () => useNetworkStore.setState({ isConnected: false, isInternetReachable: false }));
     await act(async () => fireEvent.press(screen.getByRole('radio', { name: /Maintain weight/ })));
     await press('Continue');
     expect(await screen.findByText(/saved on this phone and will sync/)).toBeOnTheScreen();
-    expect(screen.getByText('How active are you?')).toBeOnTheScreen();
+    expect(screen.getByText('How active are you day to day?')).toBeOnTheScreen();
     expect(useOnboardingStore.getState().unsynced).toEqual([3]);
     expect(useOnboardingStore.getState().answers?.goals.goal).toBe('maintain_weight');
 
@@ -142,7 +142,7 @@ describe('onboarding', () => {
     useNetworkStore.setState({ isConnected: false, isInternetReachable: false });
     api.get.mockRejectedValue(new ApiError({ code: 'NETWORK_ERROR', status: 0 }));
     await renderWithProviders(<OnboardingScreen />);
-    expect(await screen.findByText('How active are you?')).toBeOnTheScreen();
+    expect(await screen.findByText('How active are you day to day?')).toBeOnTheScreen();
     expect(useOnboardingStore.getState().answers?.goals.goal).toBe('build_muscle');
   });
 
@@ -162,16 +162,22 @@ describe('onboarding', () => {
     profile.activity_level = 'light';
     profile.allergy_status = 'none_known';
     api.get.mockResolvedValue(state({ current_step: 9, completed_steps: [1, 2, 3, 4, 5, 6, 7, 8], profile }));
-    api.complete.mockResolvedValue({ user: { ...user, onboarding_completed: true }, profile, targets: {} });
+    api.complete.mockResolvedValue({ user: { ...user, onboarding_completed: true }, profile, targets: { calories: 2100, protein_g: 110, carbs_g: 260, fat_g: 70, water_ml: 2500, method: 'mifflin', notes: [] } });
     await renderWithProviders(<OnboardingScreen />);
     expect(await screen.findByText('Check your profile')).toBeOnTheScreen();
     expect(screen.getByText('No known food allergies')).toBeOnTheScreen();
     await press('Edit Goals');
-    expect(screen.getByText('What would you like to achieve?')).toBeOnTheScreen();
+    expect(screen.getByText('What’s your goal?')).toBeOnTheScreen();
     await press('Save and review');
     expect(await screen.findByText('Check your profile')).toBeOnTheScreen();
     await press('Complete My Profile');
     expect(api.complete).toHaveBeenCalled();
+    // The plan summary shows before the app opens.
+    expect(await screen.findByText('Your goal: Maintain weight')).toBeOnTheScreen();
+    expect(screen.getByText('2100')).toBeOnTheScreen();
+    expect(screen.getByText('110 g')).toBeOnTheScreen();
+    expect(useSessionStore.getState().user?.onboarding_completed).not.toBe(true);
+    await press('Go to dashboard');
     expect(useSessionStore.getState().user?.onboarding_completed).toBe(true);
     expect(useOnboardingStore.getState().welcomePending).toBe(true);
   });

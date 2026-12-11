@@ -10,11 +10,13 @@ export interface SelectionCardProps {
   selected: boolean;
   onPress: () => void;
   multi?: boolean;
+  /** Optional emoji shown on the left (decorative). */
+  icon?: string;
 }
 
 /** Large tappable option used across onboarding (radio or checkbox semantics). */
-export const SelectionCard = memo(function SelectionCard({ title, description, selected, onPress, multi }: SelectionCardProps) {
-  const { colors, radii, spacing } = useTheme();
+export const SelectionCard = memo(function SelectionCard({ title, description, selected, onPress, multi, icon }: SelectionCardProps) {
+  const { colors, radii, spacing, elevation } = useTheme();
   return (
     <Pressable
       accessibilityRole={multi ? 'checkbox' : 'radio'}
@@ -23,14 +25,20 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
+        elevation.card,
         {
-          borderRadius: radii.lg,
+          borderRadius: radii.xl,
           padding: spacing.lg,
           borderColor: selected ? colors.primary : colors.border,
           backgroundColor: selected ? colors.secondary : colors.surface,
           opacity: pressed ? 0.9 : 1,
         },
       ]}>
+      {icon ? (
+        <Text style={styles.icon} accessibilityElementsHidden importantForAccessibility="no">
+          {icon}
+        </Text>
+      ) : null}
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="bodyStrong">{title}</Text>
         {description ? (
@@ -43,22 +51,19 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
         style={[
           styles.indicator,
           {
-            borderRadius: multi ? 6 : 12,
+            borderRadius: multi ? 7 : 13,
             borderColor: selected ? colors.primary : colors.border,
             backgroundColor: selected ? colors.primary : 'transparent',
           },
         ]}>
-        {selected ? (
-          <Text variant="caption" tone="inverse">
-            ✓
-          </Text>
-        ) : null}
+        {selected ? <Text style={{ color: colors.onPrimary, fontSize: 14, lineHeight: 18 }}>✓</Text> : null}
       </View>
     </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, minHeight: MIN_TOUCH + 12, gap: 12 },
-  indicator: { width: 24, height: 24, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, minHeight: MIN_TOUCH + 16, gap: 14 },
+  icon: { fontSize: 24, lineHeight: 30, width: 32, textAlign: 'center' },
+  indicator: { width: 26, height: 26, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });

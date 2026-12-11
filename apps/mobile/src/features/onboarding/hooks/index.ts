@@ -9,6 +9,8 @@ import { useIsOnline } from '@/stores/network-store';
 import { deviceTimezone } from '@/utils/format';
 import { answersFromProfile, emptyAnswers, normaliseServerErrors, REVIEW_STEP, stepBody } from '../services/steps';
 import { useOnboardingStore } from '../stores/onboarding-store';
+import type { OnboardingCompleteResponse } from '@/types/api';
+
 import type { FieldErrors } from '../types';
 
 /**
@@ -122,18 +124,27 @@ export function useSyncUnsynced() {
 }
 
 /** "Complete My Profile": the server checks required answers, marks onboarding done and returns the user. */
+/**
+ * Completes onboarding on the server. The app stays on the onboarding screen to show the plan summary; call
+ * `enterApp` (from "Go to dashboard") to switch to the main app.
+ */
 export function useCompleteOnboarding() {
-  const setUser = useSessionStore((s) => s.setUser);
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => onboardingApi.complete(),
     onSuccess: (res) => {
       qc.setQueryData(queryKeys.profile, res.profile);
       qc.setQueryData(queryKeys.targets, res.targets);
-      useOnboardingStore.getState().finish();
-      setUser(res.user);
     },
   });
+}
+
+export function useEnterApp() {
+  const setUser = useSessionStore((s) => s.setUser);
+  return (res: OnboardingCompleteResponse) => {
+    useOnboardingStore.getState().finish();
+    setUser(res.user);
+  };
 }
 
 export { REVIEW_STEP };

@@ -8,7 +8,9 @@ import { Switch, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
+import { OptionTile, TileGrid } from '@/components/ui/OptionTile';
 import { SelectionCard } from '@/components/ui/SelectionCard';
+import { StepSlider } from '@/components/ui/StepSlider';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import {
@@ -197,19 +199,62 @@ function WeightField({ label, value, unit, onValue, error, hint }: { label: stri
   );
 }
 
+/** Big readout with step buttons, so a target can be set without typing. Stored in kg. */
+function TargetWeightCard({ value, current, unit, onValue, error }: { value: number | null; current: number | null; unit: WeightUnit; onValue: (kg: number | null) => void; error?: string }) {
+  const { colors, spacing, radii, elevation } = useTheme();
+  const toUnit = (kg: number) => (unit === 'lb' ? kgToLb(kg) : kg);
+  const fromUnit = (n: number) => (unit === 'lb' ? lbToKg(n) : n);
+  const step = unit === 'lb' ? 1 : 0.5;
+  const shown = value == null ? null : Math.round(toUnit(value) / step) * step;
+  const bump = (d: number) => {
+    const base = shown ?? Math.round(toUnit(current ?? 70) / step) * step;
+    onValue(Math.max(0, Math.round(fromUnit(base + d) * 10) / 10));
+  };
+  const diff = value != null && current != null ? Math.round(toUnit(current - value) * 10) / 10 : null;
+  return (
+    <View style={[elevation.card, { backgroundColor: colors.surface, borderRadius: radii.xl, padding: spacing.lg, gap: spacing.sm, borderWidth: 1, borderColor: colors.border }]}>
+      <Text variant="label" tone="secondary" align="center">
+        Target weight (optional)
+      </Text>
+      {shown == null ? (
+        <Button title="Set a target weight" variant="secondary" onPress={() => bump(0)} />
+      ) : (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.lg }}>
+            <Button title="−" variant="ghost" size="sm" fullWidth={false} accessibilityLabel={`Decrease target by ${step} ${unit}`} onPress={() => bump(-step)} />
+            <Text variant="display" style={{ color: colors.primary, fontSize: 44, lineHeight: 52 }} accessibilityLabel={`Target weight ${shown} ${unit}`}>
+              {`${unit === 'lb' ? shown.toFixed(0) : shown.toFixed(1)} `}
+              <Text variant="bodyStrong" style={{ color: colors.primary }}>
+                {unit}
+              </Text>
+            </Text>
+            <Button title="+" variant="ghost" size="sm" fullWidth={false} accessibilityLabel={`Increase target by ${step} ${unit}`} onPress={() => bump(step)} />
+          </View>
+          {diff != null && diff !== 0 ? (
+            <Text variant="caption" tone="secondary" align="center">
+              {`That's ${Math.abs(diff)} ${unit} to ${diff > 0 ? 'lose' : 'gain'}. A steady pace is about ${unit === 'lb' ? '0.5–1 lb' : '0.25–0.5 kg'} a week.`}
+            </Text>
+          ) : null}
+          <Button title="Clear target" variant="ghost" size="sm" onPress={() => onValue(null)} />
+        </>
+      )}
+      <ErrorText message={error} />
+    </View>
+  );
+}
+
 export function MeasurementsSection({ value, onChange, errors, units }: SectionEditorProps<ProfileMeasurements> & { units: { weight: WeightUnit; height: HeightUnit } }) {
   return (
     <Stack gap="lg">
       <Text tone="secondary">All optional. These make energy estimates more accurate. You can add or change them later.</Text>
       <HeightField key={units.height} value={value.height_cm} unit={units.height} onValue={(height_cm) => onChange({ height_cm })} error={errors.height_cm} />
       <WeightField label="Current weight" value={value.weight_kg} unit={units.weight} onValue={(weight_kg) => onChange({ weight_kg })} error={errors.weight_kg} />
-      <WeightField
-        label="Target weight"
+      <TargetWeightCard
         value={value.target_weight_kg}
+        current={value.weight_kg}
         unit={units.weight}
         onValue={(target_weight_kg) => onChange({ target_weight_kg })}
         error={errors.target_weight_kg}
-        hint="Only if you have one in mind."
       />
     </Stack>
   );
@@ -224,7 +269,7 @@ export function GoalsSection({ value, onChange, errors }: SectionEditorProps<Pro
       <FieldGroup title="Main goal" error={errors.goal}>
         <View style={{ gap: spacing.sm }} accessibilityRole="radiogroup">
           {GOALS.map((g) => (
-            <SelectionCard key={g.value} title={g.label} description={g.description} selected={value.goal === g.value} onPress={() => onChange({ goal: g.value })} />
+            <SelectionCard key={g.value} icon={g.icon} title={g.label} description={g.description} selected={value.goal === g.value} onPress={() => onChange({ goal: g.value })} />
           ))}
         </View>
       </FieldGroup>
@@ -256,21 +301,24 @@ export function ActivitySection({ value, onChange, errors }: SectionEditorProps<
       <FieldGroup title="How active is a typical week?" error={errors.activity_level}>
         <View style={{ gap: spacing.sm }} accessibilityRole="radiogroup">
           {ACTIVITY_LEVELS.map((a) => (
-            <SelectionCard key={a.value} title={a.label} description={a.description} selected={value.activity_level === a.value} onPress={() => onChange({ activity_level: a.value })} />
+            <SelectionCard key={a.value} icon={a.icon} title={a.label} description={a.description} selected={value.activity_level === a.value} onPress={() => onChange({ activity_level: a.value })} />
           ))}
         </View>
       </FieldGroup>
-      <FieldGroup title="Exercise days per week (optional)" error={errors.exercise_days_per_week}>
-        <Wrap>
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-            <Chip
-              key={n}
-              label={String(n)}
-              selected={value.exercise_days_per_week === n}
-              onPress={() => onChange({ exercise_days_per_week: value.exercise_days_per_week === n ? null : n })}
-            />
-          ))}
-        </Wrap>
+      <FieldGroup title="Weekly training days (optional)" hint="Tap a number. Tap it again to clear." error={errors.exercise_days_per_week}>
+        <Text variant="h2" align="center" accessibilityLiveRegion="polite">
+          {value.exercise_days_per_week == null
+            ? 'Not set'
+            : `${value.exercise_days_per_week} ${value.exercise_days_per_week === 1 ? 'day' : 'days'} a week`}
+        </Text>
+        <StepSlider
+          min={0}
+          max={7}
+          value={value.exercise_days_per_week}
+          onChange={(exercise_days_per_week) => onChange({ exercise_days_per_week })}
+          label="Exercise days per week"
+          clearable
+        />
       </FieldGroup>
       <FieldGroup title="Work routine (optional)" error={errors.work_routine}>
         <ChoiceChips options={WORK_ROUTINES} value={value.work_routine} onChange={(work_routine) => onChange({ work_routine })} clearable />
@@ -315,9 +363,11 @@ export function RestrictionsSection({ value, onChange, errors }: SectionEditorPr
   return (
     <FieldGroup title="Dietary restrictions" hint="Ways of eating you follow. Choose none if they don’t apply." error={errors.dietary_restrictions}>
       <View style={{ gap: spacing.sm }}>
-        {DIETARY_RESTRICTIONS.map((r) => (
-          <SelectionCard key={r.value} multi title={r.label} description={r.description} selected={selected.has(r.value)} onPress={() => toggle(r.value)} />
-        ))}
+        <TileGrid>
+          {DIETARY_RESTRICTIONS.map((r) => (
+            <OptionTile key={r.value} icon={r.icon} label={r.label} selected={selected.has(r.value)} onPress={() => toggle(r.value)} />
+          ))}
+        </TileGrid>
         {other ? (
           <TextField
             label="Describe your other restriction"
@@ -375,18 +425,18 @@ export function AllergiesSection({ value, onChange, errors }: SectionEditorProps
     <View style={{ gap: spacing.lg }}>
       <FieldGroup title="Do you have any food allergies?" hint="Allergies are safety rules: foods containing them are never suggested." error={errors.allergy_status}>
         <View style={{ gap: spacing.sm }} accessibilityRole="radiogroup">
-          <SelectionCard title="Yes, I have food allergies" selected={has} onPress={() => onChange({ allergy_status: 'has_allergies' })} />
-          <SelectionCard title="No known food allergies" selected={value.allergy_status === 'none_known'} onPress={() => onChange({ allergy_status: 'none_known', allergies: [] })} />
+          <SelectionCard icon="⚠️" title="Yes, I have food allergies" selected={has} onPress={() => onChange({ allergy_status: 'has_allergies' })} />
+          <SelectionCard icon="✅" title="No known food allergies" selected={value.allergy_status === 'none_known'} onPress={() => onChange({ allergy_status: 'none_known', allergies: [] })} />
         </View>
       </FieldGroup>
       {has ? (
         <>
           <FieldGroup title="Which ones?" error={errors.allergies}>
-            <Wrap>
+            <TileGrid>
               {ALLERGENS.map((a) => (
-                <Chip key={a.value} label={a.label} selected={listed.has(a.value)} onPress={() => toggle(a.value)} />
+                <OptionTile key={a.value} icon={a.icon} label={a.label} selected={listed.has(a.value)} onPress={() => toggle(a.value)} />
               ))}
-            </Wrap>
+            </TileGrid>
             <Button
               title="Add another allergy"
               variant="ghost"
