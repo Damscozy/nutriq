@@ -18,6 +18,7 @@ import (
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/mealplans"
 	"github.com/nutriq/backend/internal/middleware"
 	"github.com/nutriq/backend/internal/notifications/mailer"
 	"github.com/nutriq/backend/internal/onboarding"
@@ -93,6 +94,7 @@ func New(d Deps) *App {
 				r.Use(middleware.RequireVerified(authSvc))
 				subscriptions.Handler{Q: q}.Routes(r)
 				assistant.StatusHandler{Configured: cfg.AIConfigured(), Model: cfg.OpenAIModel}.Routes(r)
+				mealplans.Handler{S: mealplans.Service{Q: q, Tx: tx}, Profiles: profileSvc}.Routes(r)
 			})
 		})
 	})
