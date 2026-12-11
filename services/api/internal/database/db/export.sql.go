@@ -23,8 +23,13 @@ SELECT json_build_object(
         FROM meal_plans mp WHERE mp.user_id = $1) p), '[]'::json),
     'hydration_entries', COALESCE((SELECT json_agg(json_build_object('id', h.id, 'amount_ml', h.amount_ml, 'logged_at', h.logged_at) ORDER BY h.logged_at)
         FROM hydration_entries h WHERE h.user_id = $1), '[]'::json),
-    'weight_entries', COALESCE((SELECT json_agg(json_build_object('id', w.id, 'weight_kg', w.weight_kg, 'recorded_at', w.recorded_at, 'note', w.note) ORDER BY w.recorded_at)
-        FROM weight_entries w WHERE w.user_id = $1), '[]'::json),
+    'body_measurements', COALESCE((SELECT json_agg(json_build_object('id', w.id, 'weight_kg', w.weight_kg, 'height_cm', w.height_cm,
+        'target_weight_kg', w.target_weight_kg, 'source', w.source, 'recorded_at', w.recorded_at, 'note', w.note) ORDER BY w.recorded_at)
+        FROM body_measurements w WHERE w.user_id = $1), '[]'::json),
+    'consents', COALESCE((SELECT json_agg(json_build_object('document', c.document, 'version', c.version, 'source', c.source,
+        'accepted_at', c.accepted_at) ORDER BY c.accepted_at) FROM user_consents c WHERE c.user_id = $1), '[]'::json),
+    'profile_changes', COALESCE((SELECT json_agg(json_build_object('section', l.section, 'fields', l.fields, 'source', l.source,
+        'changed_at', l.changed_at) ORDER BY l.changed_at) FROM profile_change_log l WHERE l.user_id = $1), '[]'::json),
     'conversations', COALESCE((SELECT json_agg(json_build_object('id', c.id, 'title', c.title, 'created_at', c.created_at,
         'messages', COALESCE((SELECT json_agg(json_build_object('role', cm.role, 'content', cm.content, 'created_at', cm.created_at) ORDER BY cm.created_at)
             FROM chat_messages cm WHERE cm.conversation_id = c.id), '[]'::json)) ORDER BY c.created_at)

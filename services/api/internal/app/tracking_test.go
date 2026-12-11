@@ -14,6 +14,8 @@ func TestHydrationWeightsAndReminders(t *testing.T) {
 	s := onboarded(t, h, "track@example.com")
 	other := onboarded(t, h, "other@example.com")
 	now := time.Now().UTC().Add(-time.Minute).Format(time.RFC3339)
+	// Onboarding recorded a measurement a moment ago; date it to before this test's log entries.
+	h.execFn(`UPDATE body_measurements SET recorded_at = now() - interval '30 days' WHERE source = 'onboarding'`)
 
 	// Hydration: idempotent by client_id (201 then 200 with the same entry).
 	cid := uuid.NewString()
@@ -95,7 +97,8 @@ func TestHydrationWeightsAndReminders(t *testing.T) {
 		t.Fatalf("profile weight: %v", prof["weight_kg"])
 	}
 	ws := list(h.do("GET", "/api/v1/progress/weights", s.access, nil).Body["data"])
-	if len(ws) != 2 {
+	// Two logged entries plus the onboarding measurement: history is kept, never overwritten.
+	if len(ws) != 3 {
 		t.Fatalf("weights: %v", ws)
 	}
 	if r := h.do("DELETE", "/api/v1/progress/weights/"+w1.data()["id"].(string), other.access, nil); r.Status != 404 {
@@ -129,7 +132,8 @@ func TestHydrationWeightsAndReminders(t *testing.T) {
 	if adh["completed"].(float64) != 1 || adh["planned"].(float64) < 3 || len(list(sd["days"])) != 7 {
 		t.Fatalf("adherence: %v", sd)
 	}
-	if wt["start_kg"].(float64) != 64.2 || wt["current_kg"].(float64) != 65.4 || wt["change_kg"].(float64) != 1.2 || wt["target_kg"].(float64) != 72 {
+	// The start is the last measurement before the week: the onboarding weight (64 kg, 30 days ago).
+	if wt["start_kg"].(float64) != 64 || wt["current_kg"].(float64) != 65.4 || wt["change_kg"].(float64) != 1.4 || wt["target_kg"].(float64) != 72 {
 		t.Fatalf("weight summary: %v", wt)
 	}
 	if r := h.do("GET", "/api/v1/progress/summary?period=year", s.access, nil); r.Status != 422 {

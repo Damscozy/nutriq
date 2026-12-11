@@ -19,24 +19,27 @@ ORDER BY logged_at;
 UPDATE profiles SET hydration_target_ml = $2, updated_at = now() WHERE user_id = $1;
 
 -- name: CreateWeightEntry :one
-INSERT INTO weight_entries (user_id, client_id, weight_kg, recorded_at, note)
+INSERT INTO body_measurements (user_id, client_id, weight_kg, recorded_at, note)
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (user_id, client_id) DO NOTHING
 RETURNING *;
 
 -- name: GetWeightEntryByClientID :one
-SELECT * FROM weight_entries WHERE user_id = $1 AND client_id = $2;
+SELECT * FROM body_measurements WHERE user_id = $1 AND client_id = $2;
 
 -- name: ListWeightEntries :many
-SELECT * FROM weight_entries
+SELECT * FROM body_measurements
 WHERE user_id = $1 AND recorded_at >= sqlc.arg('from_ts') AND recorded_at < sqlc.arg('to_ts')
 ORDER BY recorded_at;
 
 -- name: LatestWeightBefore :one
-SELECT * FROM weight_entries WHERE user_id = $1 AND recorded_at < $2 ORDER BY recorded_at DESC LIMIT 1;
+SELECT * FROM body_measurements WHERE user_id = $1 AND recorded_at < $2 ORDER BY recorded_at DESC LIMIT 1;
+
+-- name: LatestLoggedWeight :one
+SELECT * FROM body_measurements WHERE user_id = $1 AND source = 'log' ORDER BY recorded_at DESC, created_at DESC LIMIT 1;
 
 -- name: DeleteWeightEntry :execrows
-DELETE FROM weight_entries WHERE id = $1 AND user_id = $2;
+DELETE FROM body_measurements WHERE id = $1 AND user_id = $2;
 
 -- name: SetProfileWeight :exec
 UPDATE profiles SET weight_kg = $2, updated_at = now() WHERE user_id = $1;
@@ -61,3 +64,8 @@ ON CONFLICT (push_token) DO UPDATE SET user_id = EXCLUDED.user_id, platform = EX
 
 -- name: DeleteDevice :exec
 DELETE FROM devices WHERE push_token = $1 AND user_id = $2;
+
+-- name: RecordBodyMeasurement :one
+INSERT INTO body_measurements (user_id, client_id, weight_kg, height_cm, target_weight_kg, recorded_at, source)
+VALUES ($1, gen_random_uuid(), $2, $3, $4, now(), $5)
+RETURNING *;

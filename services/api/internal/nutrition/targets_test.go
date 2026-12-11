@@ -63,3 +63,16 @@ func TestHydrationRecommendation_Clamped(t *testing.T) {
 		t.Fatalf("high clamp: %d", r.RecommendedMl)
 	}
 }
+
+func TestCalculate_GoalNeverAddsDeficitOrSurplus(t *testing.T) {
+	now := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
+	base := Inputs{DateOfBirth: ptr(time.Date(1996, 1, 1, 0, 0, 0, 0, time.UTC)), Gender: ptr("male"),
+		HeightCm: ptr(180.0), WeightKg: ptr(80.0), ActivityLevel: ptr("moderate")}
+	for _, g := range []string{"lose_weight", "gain_weight", "build_muscle", "maintain_weight"} {
+		in := base
+		in.Goal = ptr(g)
+		if got := Calculate(in, now); got.Calories != 2759 {
+			t.Fatalf("%s: calories = %v, want maintenance 2759", g, got.Calories)
+		}
+	}
+}

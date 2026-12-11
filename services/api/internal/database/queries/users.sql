@@ -1,6 +1,6 @@
 -- name: CreateUser :one
-INSERT INTO users (email, password_hash, first_name)
-VALUES ($1, $2, $3)
+INSERT INTO users (email, password_hash, full_name, first_name, auth_provider, email_verified, email_verified_at)
+VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $6 THEN now() END)
 RETURNING *;
 
 -- name: GetUserByID :one
@@ -10,16 +10,17 @@ SELECT * FROM users WHERE id = $1;
 SELECT * FROM users WHERE email = $1;
 
 -- name: SetEmailVerified :one
-UPDATE users SET email_verified = true, updated_at = now() WHERE id = $1 RETURNING *;
+UPDATE users SET email_verified = true, email_verified_at = COALESCE(email_verified_at, now()), updated_at = now()
+WHERE id = $1 RETURNING *;
 
 -- name: SetPasswordHash :exec
 UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1;
 
 -- name: SetOnboardingCompleted :one
-UPDATE users SET onboarding_completed = true, first_name = $2, updated_at = now() WHERE id = $1 RETURNING *;
+UPDATE users SET onboarding_completed = true, updated_at = now() WHERE id = $1 RETURNING *;
 
--- name: UpdateUserFirstName :exec
-UPDATE users SET first_name = $2, updated_at = now() WHERE id = $1;
+-- name: UpdateUserName :exec
+UPDATE users SET full_name = $2, first_name = $3, updated_at = now() WHERE id = $1;
 
 -- name: DeleteUser :exec
 DELETE FROM users WHERE id = $1;

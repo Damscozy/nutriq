@@ -18,6 +18,7 @@ import (
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/integrations/google"
 	"github.com/nutriq/backend/internal/integrations/openai"
 	"github.com/nutriq/backend/internal/mealplans"
 	"github.com/nutriq/backend/internal/middleware"
@@ -40,6 +41,8 @@ type Deps struct {
 	// LLM overrides the AI provider (tests use a scripted fake). When nil, a real OpenAI client is created only
 	// if OPENAI_API_KEY is configured; otherwise AI endpoints return 503 AI_NOT_CONFIGURED.
 	LLM openai.LLM
+	// Google overrides the Google ID-token verifier (tests point it at a local key set).
+	Google *google.Verifier
 }
 
 type App struct {
@@ -52,7 +55,14 @@ func New(d Deps) *App {
 	tx := database.PoolTx{Pool: d.Pool}
 	cfg := d.Config
 	issuer := auth.TokenIssuer{Secret: cfg.JWTSecret, TTL: cfg.AccessTokenTTL}
-	authSvc := auth.NewService(q, tx, issuer, d.Mailer, cfg.RefreshTokenTTL, cfg.BcryptCost)
+	gv := d.Google
+	if gv == nil {
+		gv = google.NewVerifier(cfg.GoogleClientIDs)
+	}
+	authSvc := auth.NewService(q, tx, issuer, d.Mailer, auth.Options{
+		RefreshTTL: cfg.RefreshTokenTTL, BcryptCost: cfg.BcryptCost, Password: cfg.Password, ResetTTL: cfg.PasswordResetTTL,
+		ResetURL: cfg.PasswordResetURL, TermsVersion: cfg.TermsVersion, PrivacyVersion: cfg.PrivacyVersion, GoogleVerifier: gv,
+	})
 	profileSvc := profiles.Service{Q: q, Tx: tx}
 	prefSvc := preferences.Service{Q: q, Tx: tx}
 	foodSvc := foods.Service{Q: q}
@@ -108,7 +118,7 @@ func New(d Deps) *App {
 			// Allowed before email verification (contract: /me, /auth/*, /onboarding*, /profile, /preferences, /foods*).
 			authH.AuthedRoutes(r)
 			users.Handler{S: users.Service{Q: q, Auth: authSvc, Profiles: profileSvc, Preferences: prefSvc}}.Routes(r)
-			onboarding.Handler{S: onboarding.Service{Q: q, Tx: tx}}.Routes(r)
+			onboarding.Handler{S: onboarding.Service{Q: q, Tx: tx, Profiles: profileSvc}}.Routes(r)
 			profiles.Handler{S: profileSvc}.Routes(r)
 			preferences.Handler{S: prefSvc}.Routes(r)
 			foods.Handler{S: foodSvc}.Routes(r)

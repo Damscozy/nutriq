@@ -28,11 +28,6 @@ var activityFactor = map[string]float64{
 	"sedentary": 1.2, "light": 1.375, "moderate": 1.55, "active": 1.725, "very_active": 1.9,
 }
 
-var goalAdjust = map[string]float64{
-	"lose_weight": -0.15, "gain_weight": 0.12, "build_muscle": 0.08,
-	"maintain_weight": 0, "improve_nutrition": 0, "healthier_habits": 0,
-}
-
 const disclaimer = "These are general estimates, not medical advice. Speak to a doctor or registered dietitian if you are pregnant, breastfeeding, managing a medical condition or have a history of disordered eating."
 
 func ageOn(dob time.Time, now time.Time) int {
@@ -43,7 +38,8 @@ func ageOn(dob time.Time, now time.Time) int {
 	return age
 }
 
-// Calculate returns targets using Mifflin-St Jeor BMR × activity factor with a goal adjustment.
+// Calculate returns estimated maintenance energy (Mifflin-St Jeor BMR × activity factor). The goal never adds an
+// automatic calorie deficit or surplus: that is a decision for the user and, where needed, a clinician.
 // If any required input is missing, it returns Complete=false with zero macros (targets are never fabricated).
 func Calculate(in Inputs, now time.Time) Targets {
 	t := Targets{Method: "mifflin_st_jeor", Notes: []string{disclaimer}}
@@ -78,7 +74,11 @@ func Calculate(in Inputs, now time.Time) Targets {
 	}
 	tdee := bmr * factor
 	goal := deref(in.Goal)
-	kcal := tdee * (1 + goalAdjust[goal])
+	kcal := tdee
+	switch goal {
+	case "lose_weight", "gain_weight", "build_muscle":
+		t.Notes = append(t.Notes, "This is your estimated maintenance energy. NutriQ does not set a calorie deficit or surplus for you; a registered dietitian can help you choose one safely.")
+	}
 	floor := 1500.0
 	if gender == "female" {
 		floor = 1200

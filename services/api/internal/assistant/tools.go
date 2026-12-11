@@ -138,17 +138,23 @@ func registry() map[string]Tool {
 					}
 				}
 				// No email, date of birth or other identifiers are sent to the model (ADR-003).
-				return map[string]any{"first_name": p.FirstName, "age": ageOn(dob, d.now()), "gender": p.Gender, "height_cm": p.HeightCm,
-					"weight_kg": p.WeightKg, "target_weight_kg": p.TargetWeightKg, "goal": p.Goal, "diet_type": p.DietType,
-					"activity_level": p.ActivityLevel, "work_routine": p.WorkRoutine, "meal_slots": p.MealSlots, "budget_amount": p.BudgetAmount,
-					"budget_period": p.BudgetPeriod, "currency": p.Currency, "targets": t}, nil
+				return map[string]any{"first_name": p.FirstName, "age": ageOn(dob, d.now()), "biological_sex": p.BiologicalSex, "height_cm": p.HeightCm,
+					"weight_kg": p.WeightKg, "target_weight_kg": p.TargetWeightKg, "goal": p.Goal, "secondary_goals": p.SecondaryGoals,
+					"goal_description": p.GoalDescription, "dietary_restrictions": p.DietaryRestrictions.DietaryRestrictions,
+					"activity_level": p.ActivityLevel, "work_routine": p.WorkRoutine, "meal_slots": p.MealSlots, "meal_preferences": p.MealPreferences, "budget_amount": p.BudgetAmount,
+					"budget_min_amount": p.BudgetMinAmount,
+					"budget_period":     p.BudgetPeriod, "currency": p.Currency, "targets": t}, nil
 			},
 		},
 		{
-			Def: openai.ToolDef{Name: "get_dietary_preferences", Description: "Favourite and disliked foods, excluded ingredients, allergies, intolerances and cuisines.",
+			Def: openai.ToolDef{Name: "get_dietary_preferences", Description: "Allergies (with allergy_status: unknown means NOT confirmed allergy-free), dietary restrictions, favourite and disliked foods, excluded ingredients, intolerances, food categories and cuisines.",
 				Parameters: schema(`{"type":"object","properties":{},"additionalProperties":false}`)},
 			Run: func(ctx context.Context, d Deps, st *turnState, _ json.RawMessage) (any, error) {
 				p, err := d.Prefs.Get(ctx, st.userID)
+				if err != nil {
+					return nil, err
+				}
+				prof, err := d.Profiles.Get(ctx, st.userID)
 				if err != nil {
 					return nil, err
 				}
@@ -164,8 +170,9 @@ func registry() map[string]Tool {
 					return out
 				}
 				return map[string]any{"favourite_foods": names(p.FavouriteFoodIDs), "disliked_foods": names(p.DislikedFoodIDs),
-					"excluded_ingredients": p.ExcludedIngredients, "allergies": p.Allergies, "intolerances": p.Intolerances,
-					"preferred_cuisines": p.PreferredCuisines}, nil
+					"excluded_ingredients": p.ExcludedIngredients, "allergy_status": prof.AllergyStatus, "allergies": prof.Allergies.Allergies,
+					"dietary_restrictions": prof.DietaryRestrictions.DietaryRestrictions, "intolerances": p.Intolerances,
+					"food_categories": prof.FoodCategories, "cuisines": prof.Cuisines, "food_preference_notes": prof.FoodPreferenceNotes}, nil
 			},
 		},
 		{

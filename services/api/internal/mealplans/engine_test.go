@@ -3,6 +3,7 @@ package mealplans
 import (
 	"math"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -45,9 +46,32 @@ var targets2000 = nutrition.Targets{Macros: nutrition.Macros{Calories: 2000, Pro
 
 func ptr[T any](v T) *T { return &v }
 
-func newEngine(t *testing.T, diet *string, prefs db.Preference, seed uint64) (*Engine, []db.Food) {
+// oldPrefs keeps the table tests compact: Allergies are free-text names mapped to structured allergies.
+type oldPrefs struct{ Allergies, Intolerances, ExcludedIngredients []string }
+
+func nr(diet *string, p oldPrefs) Restrictions {
+	src := Source{AllergyStatus: "none_known", Prefs: db.Preference{Intolerances: p.Intolerances, ExcludedIngredients: p.ExcludedIngredients}}
+	if diet != nil {
+		src.Dietary = []string{*diet}
+	}
+	for _, a := range p.Allergies {
+		name := a
+		code := map[string]string{"peanut": "peanut", "fish": "fish", "shellfish": "shellfish"}[a]
+		if code == "" {
+			src.Allergies = append(src.Allergies, AllergySource{Allergen: "custom", CustomName: &name})
+		} else {
+			src.Allergies = append(src.Allergies, AllergySource{Allergen: code})
+		}
+	}
+	if len(src.Allergies) > 0 {
+		src.AllergyStatus = "has_allergies"
+	}
+	return NewRestrictions(src)
+}
+
+func newEngine(t *testing.T, diet *string, prefs oldPrefs, seed uint64) (*Engine, []db.Food) {
 	all := catalogue(t)
-	r := NewRestrictions(diet, prefs)
+	r := nr(diet, prefs)
 	return &Engine{Foods: filter(all, r.Allowed), R: r, Targets: targets2000, Rand: rand.New(rand.NewPCG(seed, 1))}, all
 }
 
@@ -62,7 +86,7 @@ func dates(n int) []time.Time {
 
 func TestRestrictionsMatchAllergensAndText(t *testing.T) {
 	all := catalogue(t)
-	r := NewRestrictions(nil, db.Preference{Allergies: []string{"peanuts"}, Intolerances: []string{"lactose"}, ExcludedIngredients: []string{"beans"}})
+	r := nr(nil, oldPrefs{Allergies: []string{"peanuts"}, Intolerances: []string{"lactose"}, ExcludedIngredients: []string{"beans"}})
 	cases := map[string]bool{
 		"groundnuts-roasted":     false, // canonical peanut via alias
 		"beef-suya":              false, // suya spice contains peanut
@@ -78,11 +102,11 @@ func TestRestrictionsMatchAllergensAndText(t *testing.T) {
 			t.Errorf("%s allowed=%v want %v (%s)", slug, got, want, r.Violation(bySlug(all, slug)))
 		}
 	}
-	vegan := NewRestrictions(ptr("vegan"), db.Preference{})
+	vegan := nr(ptr("vegan"), oldPrefs{})
 	if vegan.Violation(bySlug(all, "egg-boiled")) == "" || vegan.Violation(bySlug(all, "beans-boiled")) != "" {
 		t.Error("vegan diet filter is wrong")
 	}
-	if NewRestrictions(ptr("omnivore"), db.Preference{}).HasAnyHard {
+	if nr(ptr("omnivore"), oldPrefs{}).HasAnyHard {
 		t.Error("omnivore should have no hard restriction")
 	}
 }
@@ -91,12 +115,12 @@ func TestEnginePlanRespectsRestrictionsAndTargets(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		diet  *string
-		prefs db.Preference
+		prefs oldPrefs
 	}{
-		{"omnivore", ptr("omnivore"), db.Preference{}},
-		{"vegan", ptr("vegan"), db.Preference{}},
-		{"pescatarian-peanut-gluten", ptr("pescatarian"), db.Preference{Allergies: []string{"peanut"}, Intolerances: []string{"gluten"}}},
-		{"no-fish-no-shellfish", nil, db.Preference{Allergies: []string{"fish", "shellfish"}}},
+		{"omnivore", ptr("omnivore"), oldPrefs{}},
+		{"vegan", ptr("vegan"), oldPrefs{}},
+		{"pescatarian-peanut-gluten", ptr("pescatarian"), oldPrefs{Allergies: []string{"peanut"}, Intolerances: []string{"gluten"}}},
+		{"no-fish-no-shellfish", nil, oldPrefs{Allergies: []string{"fish", "shellfish"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e, _ := newEngine(t, tc.diet, tc.prefs, 42)
@@ -134,8 +158,8 @@ func TestEnginePlanRespectsRestrictionsAndTargets(t *testing.T) {
 }
 
 func TestEngineDeterministicAndVaried(t *testing.T) {
-	e1, _ := newEngine(t, nil, db.Preference{}, 7)
-	e2, _ := newEngine(t, nil, db.Preference{}, 7)
+	e1, _ := newEngine(t, nil, oldPrefs{}, 7)
+	e2, _ := newEngine(t, nil, oldPrefs{}, 7)
 	slots := profiles.DefaultSlots(3)
 	a, _ := e1.Plan(dates(3), slots)
 	b, _ := e2.Plan(dates(3), slots)
@@ -151,7 +175,7 @@ func TestEngineDeterministicAndVaried(t *testing.T) {
 }
 
 func TestEngineMonthlyRepeatsSevenDayRotation(t *testing.T) {
-	e, _ := newEngine(t, nil, db.Preference{}, 3)
+	e, _ := newEngine(t, nil, oldPrefs{}, 3)
 	meals, err := e.Plan(dates(30), profiles.DefaultSlots(3))
 	if err != nil {
 		t.Fatal(err)
@@ -166,7 +190,7 @@ func TestEngineMonthlyRepeatsSevenDayRotation(t *testing.T) {
 
 func TestEngineSwallowComesWithSoup(t *testing.T) {
 	for seed := uint64(0); seed < 40; seed++ {
-		e, _ := newEngine(t, nil, db.Preference{}, seed)
+		e, _ := newEngine(t, nil, oldPrefs{}, seed)
 		meals, _ := e.Plan(dates(2), profiles.DefaultSlots(3))
 		for _, m := range meals {
 			hasSwallow, hasSoup := false, false
@@ -182,7 +206,7 @@ func TestEngineSwallowComesWithSoup(t *testing.T) {
 }
 
 func TestEngineNotEnoughFoods(t *testing.T) {
-	e, _ := newEngine(t, nil, db.Preference{}, 1)
+	e, _ := newEngine(t, nil, oldPrefs{}, 1)
 	e.Foods = nil
 	if _, err := e.Plan(dates(1), profiles.DefaultSlots(3)); err == nil {
 		t.Fatal("expected ErrNotEnoughFoods")
@@ -219,7 +243,7 @@ func TestValidateFlagsViolationsAndCalories(t *testing.T) {
 			m2.ID: {{ID: uuid.New(), MealID: m2.ID, FoodID: rice.ID, Grams: 200}},
 		},
 		Foods:   map[uuid.UUID]db.Food{peanut.ID: peanut, rice.ID: rice},
-		R:       NewRestrictions(nil, db.Preference{Allergies: []string{"peanut"}}),
+		R:       nr(nil, oldPrefs{Allergies: []string{"peanut"}}),
 		Targets: targets2000,
 		Budget:  &Budget{Daily: 10, Currency: "NGN"},
 		Now:     time.Now(),
@@ -241,7 +265,7 @@ func TestValidateFlagsViolationsAndCalories(t *testing.T) {
 		t.Error("errors should be listed first")
 	}
 	// Without restrictions/targets/budget the same plan only carries informational warnings.
-	in.R, in.Targets, in.Budget = NewRestrictions(nil, db.Preference{}), nutrition.Targets{}, nil
+	in.R, in.Targets, in.Budget = nr(nil, oldPrefs{}), nutrition.Targets{}, nil
 	if v := Validate(in); !v.Valid {
 		t.Errorf("expected valid, got %+v", v.Issues)
 	}
@@ -257,5 +281,31 @@ func TestHouseholdMeasureAndName(t *testing.T) {
 	n := mealName([]PlannedItem{{Food: rice}, {Food: bySlug(all, "chicken-stew")}, {Food: bySlug(all, "spinach-boiled")}})
 	if !strings.Contains(n, " with ") || !strings.Contains(n, " and ") {
 		t.Errorf("name: %s", n)
+	}
+}
+
+func TestDietaryRestrictionsEnforcedSeparatelyFromAllergies(t *testing.T) {
+	all := catalogue(t)
+	r := NewRestrictions(Source{AllergyStatus: "none_known", Dietary: []string{"gluten_free", "dairy_free", "halal", "low_sodium"}})
+	if !slices.Contains(r.Allergens, "wheat_gluten") || !slices.Contains(r.Allergens, "milk") {
+		t.Fatalf("gluten/dairy free not mapped: %v", r.Allergens)
+	}
+	if r.Violation(bySlug(all, "milk-whole")) == "" {
+		t.Error("dairy-free allowed milk")
+	}
+	if r.Violation(db.Food{Name: "Pork sausage", Slug: "pork-sausage"}) == "" {
+		t.Error("halal allowed pork")
+	}
+	if !slices.Contains(r.Unenforced, "low_sodium") {
+		t.Error("low sodium should be reported as not automatically enforced")
+	}
+	// Structured allergy: wheat maps to the catalogue's wheat_gluten code; custom names are matched as text.
+	sesame := "sesame"
+	a := NewRestrictions(Source{AllergyStatus: "has_allergies", Allergies: []AllergySource{{Allergen: "wheat"}, {Allergen: "custom", CustomName: &sesame}}})
+	if !slices.Contains(a.Allergens, "wheat_gluten") || !slices.Contains(a.Allergens, "sesame") {
+		t.Fatalf("allergens = %v", a.Allergens)
+	}
+	if NewRestrictions(Source{}).AllergyStatus != "unknown" {
+		t.Error("missing allergy status must stay unknown")
 	}
 }

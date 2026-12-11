@@ -44,12 +44,24 @@ func (h Handler) suggestions(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.MustUserID(r.Context())
 	var goal, diet *string
 	if p, err := h.Q.GetProfile(r.Context(), uid); err == nil {
-		goal, diet = p.Goal, p.DietType
+		goal = p.Goal
 	} else if !database.IsNotFound(err) {
 		httpx.Fail(w, r, err)
 		return
 	}
-	_, err := h.Q.GetActiveMealPlan(r.Context(), uid)
+	rs, err := h.Q.ListDietaryRestrictions(r.Context(), uid)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	for _, x := range rs {
+		if x.Restriction == "vegan" || x.Restriction == "vegetarian" || x.Restriction == "pescatarian" {
+			d := x.Restriction
+			diet = &d
+			break
+		}
+	}
+	_, err = h.Q.GetActiveMealPlan(r.Context(), uid)
 	httpx.JSON(w, http.StatusOK, Suggestions(goal, diet, err == nil))
 }
 

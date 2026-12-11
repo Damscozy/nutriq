@@ -33,10 +33,19 @@ func (s Service) Me(ctx context.Context, userID uuid.UUID) (auth.User, error) {
 	return auth.ToUser(u), nil
 }
 
-// Delete permanently erases the user and every owned row (ON DELETE CASCADE). Requires the password.
-func (s Service) Delete(ctx context.Context, userID uuid.UUID, password string) error {
-	if err := s.Auth.VerifyPassword(ctx, userID, password); err != nil {
-		return err
+// Delete permanently erases the user and every owned row (ON DELETE CASCADE). Password accounts must re-enter
+// the password; accounts without one (Google-only) must type DELETE to confirm.
+func (s Service) Delete(ctx context.Context, userID uuid.UUID, password, confirm string) error {
+	u, err := s.Q.GetUserByID(ctx, userID)
+	if err != nil {
+		return httpx.ErrUnauthenticated
+	}
+	if u.PasswordHash != nil {
+		if err := s.Auth.VerifyPassword(ctx, userID, password); err != nil {
+			return err
+		}
+	} else if confirm != "DELETE" {
+		return httpx.Validation(map[string]string{"confirm": "type DELETE to confirm"})
 	}
 	return s.Q.DeleteUser(ctx, userID)
 }
@@ -47,7 +56,9 @@ type Export struct {
 	Preferences      preferences.Preferences `json:"preferences"`
 	MealPlans        json.RawMessage         `json:"meal_plans"`
 	HydrationEntries json.RawMessage         `json:"hydration_entries"`
-	WeightEntries    json.RawMessage         `json:"weight_entries"`
+	BodyMeasurements json.RawMessage         `json:"body_measurements"`
+	Consents         json.RawMessage         `json:"consents"`
+	ProfileChanges   json.RawMessage         `json:"profile_changes"`
 	Conversations    json.RawMessage         `json:"conversations"`
 	ExportedAt       time.Time               `json:"exported_at"`
 }
@@ -72,14 +83,16 @@ func (s Service) Export(ctx context.Context, userID uuid.UUID) (Export, error) {
 	var parts struct {
 		MealPlans        json.RawMessage `json:"meal_plans"`
 		HydrationEntries json.RawMessage `json:"hydration_entries"`
-		WeightEntries    json.RawMessage `json:"weight_entries"`
+		BodyMeasurements json.RawMessage `json:"body_measurements"`
+		Consents         json.RawMessage `json:"consents"`
+		ProfileChanges   json.RawMessage `json:"profile_changes"`
 		Conversations    json.RawMessage `json:"conversations"`
 	}
 	if err := json.Unmarshal(raw, &parts); err != nil {
 		return Export{}, err
 	}
 	return Export{User: u, Profile: p, Preferences: pr, MealPlans: parts.MealPlans, HydrationEntries: parts.HydrationEntries,
-		WeightEntries: parts.WeightEntries, Conversations: parts.Conversations, ExportedAt: time.Now().UTC()}, nil
+		BodyMeasurements: parts.BodyMeasurements, Consents: parts.Consents, ProfileChanges: parts.ProfileChanges, Conversations: parts.Conversations, ExportedAt: time.Now().UTC()}, nil
 }
 
 type Handler struct{ S Service }
@@ -102,12 +115,13 @@ func (h Handler) me(w http.ResponseWriter, r *http.Request) {
 func (h Handler) delete(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Password string `json:"password"`
+		Confirm  string `json:"confirm"`
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
-	if err := h.S.Delete(r.Context(), middleware.MustUserID(r.Context()), in.Password); err != nil {
+	if err := h.S.Delete(r.Context(), middleware.MustUserID(r.Context()), in.Password, in.Confirm); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}

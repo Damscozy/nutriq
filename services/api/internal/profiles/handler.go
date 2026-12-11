@@ -17,7 +17,14 @@ type Handler struct{ S Service }
 
 func (h Handler) Routes(r chi.Router) {
 	r.Get("/profile", h.get)
-	r.Patch("/profile", h.patch)
+	r.Put("/profile", h.put)
+	// PATCH /profile edits app settings (theme, water target); every other field has its own section endpoint.
+	r.Patch("/profile", h.section(SecSettings))
+	for _, name := range Sections {
+		if name != SecSettings {
+			r.Patch("/profile/"+name, h.section(name))
+		}
+	}
 	r.Get("/nutrition/targets", h.targets)
 }
 
@@ -30,21 +37,55 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, p)
 }
 
-func (h Handler) patch(w http.ResponseWriter, r *http.Request) {
+// ReadBody reads a JSON body of at most 64 KiB.
+func ReadBody(w http.ResponseWriter, r *http.Request) (json.RawMessage, error) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<10))
 	if err != nil || !json.Valid(body) {
-		httpx.Fail(w, r, httpx.BadRequest("Request body is not valid JSON."))
-		return
+		return nil, httpx.BadRequest("Request body is not valid JSON.")
 	}
-	p, flagged, err := h.S.Patch(r.Context(), middleware.MustUserID(r.Context()), body)
+	return body, nil
+}
+
+func (h Handler) section(name string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		body, err := ReadBody(w, r)
+		if err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+		res, err := h.S.Apply(r.Context(), middleware.MustUserID(r.Context()), []Update{{Section: name, Raw: body}}, SourceProfile, false)
+		if err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+		writeResult(w, res)
+	}
+}
+
+func (h Handler) put(w http.ResponseWriter, r *http.Request) {
+	body, err := ReadBody(w, r)
 	if err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
-	if len(flagged) > 0 {
-		w.Header().Set("X-Plans-Flagged", joinIDs(flagged))
+	var sections map[string]json.RawMessage
+	if err := json.Unmarshal(body, &sections); err != nil || sections == nil {
+		httpx.Fail(w, r, httpx.BadRequest("Request body must be a JSON object of profile sections."))
+		return
 	}
-	httpx.JSON(w, http.StatusOK, p)
+	res, err := h.S.Replace(r.Context(), middleware.MustUserID(r.Context()), sections)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	writeResult(w, res)
+}
+
+func writeResult(w http.ResponseWriter, res Result) {
+	if len(res.PlansFlagged) > 0 {
+		w.Header().Set("X-Plans-Flagged", joinIDs(res.PlansFlagged))
+	}
+	httpx.JSON(w, http.StatusOK, res)
 }
 
 func (h Handler) targets(w http.ResponseWriter, r *http.Request) {
