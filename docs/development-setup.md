@@ -26,6 +26,13 @@ Everything else has a working development default. Never put real credentials in
 make run       # postgres + redis in Docker, then the API (:8080) and worker on the host; Ctrl-C stops both
 ```
 
+To sign in without going through email verification, create a verified test account while the database is up. It prints a readable password; run it again to reset the password:
+
+```bash
+make test-user                       # tester@nutriq.local
+make test-user EMAIL=ada@example.com
+```
+
 `make run` frees port 8080 first (it stops a Docker API container or an old host process). The API migrates on start (`AUTO_MIGRATE=true`) and seeds the dev food catalogue. Verification codes and reset links print in the same terminal.
 
 Other ways to run it:

@@ -6,7 +6,7 @@ MOBILE := apps/mobile
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
-	run api api-stop worker backend-test test-api test-integration fmt contracts smoke \
+	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke \
 	mobile ios android web prebuild pods ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
@@ -52,6 +52,9 @@ migrate-down: ## Roll back the most recent database migration
 
 migrate-version: ## Print the current database schema version
 	@$(ENV) cd $(API) && go run ./cmd/migrate version
+
+test-user: ## Create (or reset) a verified local test account and print its password (EMAIL=... to choose the address)
+	@$(ENV) cd $(API) && go run ./cmd/admin create-user -email $(or $(EMAIL),tester@nutriq.local)
 
 seed: ## Load the development food catalogue
 	@$(ENV) cd $(API) && go run ./cmd/seed
