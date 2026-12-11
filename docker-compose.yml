@@ -1,11 +1,14 @@
-# Local development stack: Postgres, Redis, API and worker.
-# Usage: cp .env.example .env && cp services/api/.env.example services/api/.env, set the passwords, then docker compose up --build
-# Database credentials come from the git-ignored root .env file; none are hard-coded here.
+# Local development stack.
+#
+#   make run                      # Postgres + Redis here, API and worker on the host (recommended)
+#   docker compose up -d --build  # everything in Docker
+#
+# Credentials come from the git-ignored root .env that `make setup` creates; none are hard-coded here.
 name: nutriq
 services:
   postgres:
     image: postgres:16-alpine
-    env_file: .env   # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
+    env_file: .env   # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB, created by make setup
     ports: ["127.0.0.1:5432:5432"]   # host access for local tools only
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:

@@ -6,7 +6,7 @@ MOBILE := apps/mobile
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
-	api api-stop worker test-api test-integration fmt contracts smoke \
+	run api api-stop worker backend-test test-api test-integration fmt contracts smoke \
 	mobile ios android web prebuild pods ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
@@ -17,8 +17,13 @@ help: ## Show all available NutriQ commands
 ##@ Setup & Infrastructure
 
 setup: ## First-time setup: env templates, Go modules, mobile dependencies
-	@[ -f .env ] || (cp .env.example .env && echo "created .env: set POSTGRES_PASSWORD and COMPOSE_DATABASE_URL")
-	@[ -f $(API)/.env ] || (cp $(API)/.env.example $(API)/.env && echo "created $(API)/.env: set DATABASE_URL and JWT_SECRET")
+	@[ -f .env ] || (pw=$$(openssl rand -hex 16); \
+		sed "s|<POSTGRES_PASSWORD>|$$pw|g" .env.example > .env; \
+		[ -f $(API)/.env ] || sed -e "s|<POSTGRES_PASSWORD>|$$pw|g" -e "s|^JWT_SECRET=.*|JWT_SECRET=$$(openssl rand -hex 32)|" \
+			$(API)/.env.example > $(API)/.env; \
+		echo "created .env and $(API)/.env with a random local database password and JWT_SECRET")
+	@[ -f $(API)/.env ] || (sed "s|^JWT_SECRET=.*|JWT_SECRET=$$(openssl rand -hex 32)|" $(API)/.env.example > $(API)/.env; \
+		echo "created $(API)/.env: put the POSTGRES_PASSWORD from .env into DATABASE_URL")
 	@[ -f $(MOBILE)/.env.local ] || (cp $(MOBILE)/.env.example $(MOBILE)/.env.local && echo "created $(MOBILE)/.env.local")
 	@cd $(API) && go mod download
 	@cd $(MOBILE) && npm ci
@@ -54,14 +59,23 @@ seed: ## Load the development food catalogue
 sqlc: ## Regenerate Go database code with sqlc
 	@cd $(API) && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate
 
-api: ## Run the Go API on the host (needs infra-up)
+run: infra-up api-stop ## Start Postgres + Redis in Docker, then the API and worker on the host (Ctrl-C stops both)
+	@cd $(API) && go build -o bin/ ./cmd/api ./cmd/worker
+	@echo "API on http://localhost:8080 (verification codes and reset links print below)"
+	@$(ENV) cd $(API) && (bin/worker & W=$$!; trap 'kill $$W 2>/dev/null' EXIT INT TERM; bin/api)
+
+api: infra-up api-stop ## Start Postgres + Redis, then only the Go API on the host
 	@$(ENV) cd $(API) && go run ./cmd/api
 
-api-stop: ## Kill any process listening on port 8080
+api-stop: ## Free port 8080 (stops the Docker api/worker and any host process on it)
+	@docker compose stop api worker >/dev/null 2>&1 || true
 	@lsof -ti :8080 | xargs kill -9 2>/dev/null || true
 
 worker: ## Run the background worker on the host
 	@$(ENV) cd $(API) && go run ./cmd/worker
+
+backend-test: ## Format, vet and run all Go tests
+	@cd $(API) && gofmt -w . && go vet ./... && go test -count=1 ./...
 
 test-api: ## Run Go unit tests (integration tests skip without TEST_DATABASE_URL)
 	@cd $(API) && go test ./...
