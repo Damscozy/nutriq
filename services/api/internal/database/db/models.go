@@ -65,33 +65,140 @@ type Device struct {
 }
 
 type Food struct {
-	ID                 uuid.UUID
-	Slug               string
-	Name               string
-	LocalNames         []string
-	Category           string
-	CountryCode        *string
-	ImageUrl           *string
-	Description        string
-	Ingredients        []string
-	ServingSizeG       float64
-	ServingDescription string
-	Kcal100g           float64
-	Protein100g        float64
-	Carbs100g          float64
-	Fat100g            float64
-	Fiber100g          *float64
-	DietTags           []string
-	Allergens          []string
-	MealRoles          []string
-	PriceAmount        *float64
-	PriceCurrency      *string
-	PricePerG          *float64
-	SourceName         string
-	SourceReference    *string
+	ID                  uuid.UUID
+	Slug                string
+	Name                string
+	LocalNames          []string
+	Category            string
+	CountryCode         *string
+	ImageUrl            *string
+	Description         string
+	Ingredients         []string
+	ServingSizeG        float64
+	ServingDescription  string
+	Kcal100g            float64
+	Protein100g         float64
+	Carbs100g           float64
+	Fat100g             float64
+	Fiber100g           *float64
+	DietTags            []string
+	Allergens           []string
+	MealRoles           []string
+	PriceAmount         *float64
+	PriceCurrency       *string
+	PricePerG           *float64
+	SourceName          string
+	SourceReference     *string
+	VerificationStatus  string
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	FoodType            string
+	Cuisine             *string
+	PreparationMethod   *string
+	Status              string
+	HasCoreNutrition    bool
+	NutritionReviewedAt *time.Time
+}
+
+type FoodAllergen struct {
+	FoodID   uuid.UUID
+	Allergen string
+	Presence string
+	Notes    *string
+}
+
+type FoodAuditLog struct {
+	ID          int64
+	FoodID      uuid.UUID
+	ActorUserID *uuid.UUID
+	Action      string
+	Changes     json.RawMessage
+	CreatedAt   time.Time
+}
+
+type FoodCategory struct {
+	Slug       string
+	Name       string
+	ParentSlug *string
+	SortOrder  int32
+}
+
+type FoodDataSource struct {
+	ID        uuid.UUID
+	Slug      string
+	Name      string
+	Kind      string
+	Publisher *string
+	Version   *string
+	Url       *string
+	Licence   *string
+	Notes     *string
+	CreatedAt time.Time
+}
+
+type FoodDietaryAttribute struct {
+	FoodID    uuid.UUID
+	Attribute string
+}
+
+type FoodImage struct {
+	ID          uuid.UUID
+	FoodID      uuid.UUID
+	Url         string
+	AltText     string
+	Attribution *string
+	Licence     *string
+	IsPrimary   bool
+	SortOrder   int32
+}
+
+type FoodIngredient struct {
+	ID               uuid.UUID
+	FoodID           uuid.UUID
+	Position         int32
+	Name             string
+	IngredientFoodID *uuid.UUID
+	GramsPer100g     *float64
+	Notes            *string
+}
+
+type FoodNutrient struct {
+	FoodID             uuid.UUID
+	NutrientCode       string
+	Amount             float64
+	PerQuantity        float64
+	PerUnit            string
+	Basis              string
 	VerificationStatus string
-	CreatedAt          time.Time
+	DataSourceID       uuid.UUID
+	SourceReference    *string
+	ReviewedAt         *time.Time
 	UpdatedAt          time.Time
+}
+
+type FoodPreparationMethod struct {
+	Slug string
+	Name string
+}
+
+type FoodSearch struct {
+	FoodID   uuid.UUID
+	Document interface{}
+}
+
+type FoodServingSize struct {
+	ID                 uuid.UUID
+	FoodID             uuid.UUID
+	Label              string
+	Quantity           float64
+	Unit               string
+	Grams              float64
+	IsDefault          bool
+	Basis              string
+	VerificationStatus string
+	DataSourceID       uuid.UUID
+	SourceReference    *string
+	SortOrder          int32
 }
 
 type HydrationEntry struct {
@@ -159,6 +266,15 @@ type MealPlan struct {
 	CreatedAt      time.Time
 	ActivatedAt    *time.Time
 	UpdatedAt      time.Time
+}
+
+type Nutrient struct {
+	Code          string
+	Name          string
+	Unit          string
+	SortOrder     int32
+	IsCore        bool
+	FdcNutrientID *int32
 }
 
 type OnboardingProgress struct {
@@ -273,6 +389,7 @@ type User struct {
 	FullName            string
 	Status              string
 	EmailVerifiedAt     *time.Time
+	Role                string
 }
 
 type UserAllergy struct {
@@ -318,4 +435,11 @@ type UserFoodPreference struct {
 	PreferenceType string
 	Value          string
 	CreatedAt      time.Time
+}
+
+type UserFoodSearch struct {
+	UserID     uuid.UUID
+	Query      string
+	Normalised string
+	SearchedAt time.Time
 }
