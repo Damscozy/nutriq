@@ -4,12 +4,12 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button, Card, CardSkeleton, ErrorState, Screen, Text } from '@/components/ui';
-import { Pill, VerificationNote } from '@/features/plans/components';
+import { MacroSplit, MealPhoto, Pill, StatTiles, VerificationNote } from '@/features/plans/components';
 import { useMeal, useMealAction, usePatchMeal, useSubstitute, useSubstitutes } from '@/features/plans/hooks';
 import { longDate, slotLabel } from '@/features/plans/model';
 import { errorMessage } from '@/services/api/errors';
 import { useIsOnline } from '@/stores/network-store';
-import { useTheme } from '@/theme';
+import { onboardingDecor, useTheme } from '@/theme';
 import type { Macros } from '@/types/api';
 import { formatKcal, formatMoney } from '@/utils/format';
 
@@ -75,7 +75,7 @@ function SubstitutePicker({ mealId, itemId, onDone }: { mealId: string; itemId: 
 
 export default function MealDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, radii } = useTheme();
   const meal = useMeal(id);
   const act = useMealAction();
   const patch = usePatchMeal();
@@ -98,28 +98,44 @@ export default function MealDetail() {
       footer={
         m.status === 'planned' ? (
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <Button title="Mark as eaten" style={{ flex: 1 }} onPress={() => act(m.id, 'complete')} />
-            <Button title="Skip" variant="ghost" fullWidth={false} onPress={() => act(m.id, 'skip')} />
+            <Button title="✓ Mark as eaten" accessibilityLabel="Mark as eaten" style={{ flex: 1, borderRadius: radii.pill }} onPress={() => act(m.id, 'complete')} />
+            <Button title="Skip" variant="ghost" fullWidth={false} style={{ borderRadius: radii.pill }} onPress={() => act(m.id, 'skip')} />
           </View>
         ) : (
-          <Button title="Undo" variant="secondary" onPress={() => act(m.id, 'reset')} />
+          <Button title="Undo" variant="secondary" style={{ borderRadius: radii.pill }} onPress={() => act(m.id, 'reset')} />
         )
       }>
       <Stack.Screen options={{ headerShown: true, title: slotLabel(m) }} />
-      <View style={{ gap: spacing.xs }}>
+      <View style={{ alignItems: 'center', gap: spacing.sm }}>
+        <MealPhoto meal={m} size={180} />
         <Text variant="caption" tone="secondary">
           {longDate(m.date)} · {m.scheduled_time}
         </Text>
-        <Text variant="h1" accessibilityRole="header">
+        <Text variant="h1" align="center" accessibilityRole="header">
           {m.name}
         </Text>
-        <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+        {m.description ? (
+          <Text tone="secondary" align="center">
+            {m.description}
+          </Text>
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap', justifyContent: 'center' }}>
           <Pill label={m.status === 'completed' ? 'Eaten' : m.status === 'skipped' ? 'Skipped' : 'Planned'} tone={m.status === 'completed' ? 'success' : 'neutral'} />
           {m.estimated_cost !== null ? <Pill label={`≈ ${formatMoney(m.estimated_cost, m.currency)}`} /> : null}
         </View>
       </View>
 
-      <Card style={{ gap: spacing.md }}>
+      <StatTiles
+        tiles={[
+          { icon: '⏱️', label: m.prep_minutes ? `${m.prep_minutes} min` : 'No prep time', color: colors.primary },
+          { icon: '🥣', label: `${m.items.length} ${m.items.length === 1 ? 'food' : 'foods'}`, color: colors.water },
+          { icon: '🔥', label: formatKcal(m.totals.calories), color: onboardingDecor.progress },
+        ]}
+      />
+
+      <Card style={{ gap: spacing.md, borderRadius: radii.xl }}>
+        <Text variant="h2">Per serving</Text>
+        <MacroSplit m={m.totals} />
         <MacroGrid m={m.totals} />
         {unverified ? (
           <Text variant="caption" tone="secondary">
@@ -137,7 +153,7 @@ export default function MealDetail() {
 
       <Text variant="h2">What’s in it</Text>
       {m.items.map((it) => (
-        <Card key={it.id} style={{ gap: spacing.xs }}>
+        <Card key={it.id} style={{ gap: spacing.xs, borderRadius: radii.xl }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm }}>
             <Text variant="bodyStrong" style={{ flex: 1 }}>
               {it.food_name}

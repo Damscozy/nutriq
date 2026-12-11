@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Button, Card, CardSkeleton, EmptyState, ErrorState, Screen, Text } from '@/components/ui';
 import { DayStrip, MealCard, Pill, SourceBadge } from '@/features/plans/components';
 import { useActivePlan, useMealAction, usePlans } from '@/features/plans/hooks';
-import { PLAN_STATUS_LABELS, shortDay } from '@/features/plans/model';
+import { parseISODate, PLAN_STATUS_LABELS, shortDay } from '@/features/plans/model';
 import { useTheme } from '@/theme';
 import { todayISO } from '@/utils/format';
 
@@ -22,13 +22,18 @@ export default function Plan() {
   const day = plan?.days.find((d) => d.date === selected);
   // A long (monthly) plan shows a rolling two-week window starting today.
   const visibleDays = days.filter((d) => d.date >= today).slice(0, 14);
+  const doneDates = useMemo(
+    () => (plan ? plan.days.filter((d) => d.date < today && d.meals.length > 0 && d.meals.every((m) => m.status === 'completed')).map((d) => d.date) : []),
+    [plan, today],
+  );
+  const selectedLabel = parseISODate(selected).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const pendingPlans = (others.data ?? []).filter((p) => p.status === 'draft' || p.status === 'needs_revalidation');
 
   return (
     <Screen edges={['top']}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text variant="h1" accessibilityRole="header">
-          My Plan
+          My meals
         </Text>
         <Button title="New plan" size="sm" fullWidth={false} variant="secondary" onPress={() => router.push('/plan/generate')} />
       </View>
@@ -66,7 +71,13 @@ export default function Plan() {
               Daily target {Math.round(plan.targets.calories)} kcal · {Math.round(plan.targets.protein_g)} g protein
             </Text>
           </Card>
-          <DayStrip days={visibleDays.length > 0 ? visibleDays : days.slice(-7)} selected={selected} onSelect={setPicked} />
+          <Text variant="h2">
+            <Text variant="h2" tone="primary">
+              {selected === today ? 'Today, ' : `${shortDay(selected).weekday}, `}
+            </Text>
+            {selectedLabel}
+          </Text>
+          <DayStrip days={visibleDays.length > 0 ? visibleDays : days.slice(-7)} selected={selected} onSelect={setPicked} doneDates={doneDates} />
           {day ? (
             <>
               <Text variant="caption" tone="secondary">
