@@ -87,7 +87,7 @@ export default function Home() {
         <StatTiles
           tiles={[
             { icon: '🔎', label: 'Foods', color: colors.primary, onPress: () => router.push('/foods'), hint: 'Search the food catalogue and check nutrition' },
-            { icon: '💧', label: 'Water', color: colors.water, onPress: () => router.push('/hydration'), hint: 'Log water and see today’s total' },
+            { icon: '🥛', label: 'Water', color: colors.water, onPress: () => router.push('/hydration'), hint: 'Log water and see today’s total' },
             { icon: '✨', label: 'For you', color: onboardingDecor.progress, onPress: () => router.push('/recommendations'), hint: 'Food suggestions that fit your profile' },
           ]}
         />

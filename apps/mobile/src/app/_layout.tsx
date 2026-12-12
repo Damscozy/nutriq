@@ -47,7 +47,7 @@ function RootNavigator() {
           headerShown: false,
           contentStyle: { backgroundColor: theme.colors.background },
           // Headers blend into the soft teal wash that Screen draws below them.
-          headerStyle: { backgroundColor: headerWash[theme.scheme].top },
+          headerStyle: { backgroundColor: headerWash[theme.scheme].mid },
           headerShadowVisible: false,
           headerTintColor: theme.colors.text,
           headerTitleStyle: { fontFamily: fontFamilies.semibold },

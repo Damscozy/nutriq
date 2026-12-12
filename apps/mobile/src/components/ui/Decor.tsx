@@ -1,7 +1,7 @@
 /** Decorative pieces shared by onboarding and the rest of the app: header glow and glossy orb. */
 import { memo, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { headerWash, onboardingDecor as decor, useTheme } from '@/theme';
 
@@ -15,8 +15,10 @@ export const HeaderGlow = memo(function HeaderGlow({ height = 380, variant = 'br
   const { colors, scheme } = useTheme();
   // "brand" is the deep teal used behind white text (onboarding); "soft" is a light wash that keeps dark text readable.
   const wash = headerWash[scheme];
-  const top = variant === 'brand' ? decor.headerTop : wash.top;
-  const mid = variant === 'brand' ? decor.headerMid : wash.mid;
+  // Brand (onboarding) and soft (in-app) now share the green glow; brand always uses the dark wash.
+  const w = variant === 'brand' ? headerWash.dark : wash;
+  const top = w.top;
+  const mid = w.mid;
   const fade = useSvgId('fade');
   const light = useSvgId('light');
   return (
@@ -24,17 +26,16 @@ export const HeaderGlow = memo(function HeaderGlow({ height = 380, variant = 'br
       <Svg width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={top} stopOpacity="1" />
-            <Stop offset="0.45" stopColor={mid} stopOpacity={variant === 'brand' ? 0.75 : 0.9} />
+            <Stop offset="0" stopColor={mid} stopOpacity="1" />
             <Stop offset="1" stopColor={colors.background} stopOpacity="1" />
           </LinearGradient>
-          <RadialGradient id={light} cx="80%" cy="10%" rx="60%" ry="45%">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.22" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          <RadialGradient id={light} cx="0.85" cy="0" r="0.75" fx="0.85" fy="0">
+            <Stop offset="0" stopColor={top} stopOpacity="0.95" />
+            <Stop offset="1" stopColor={top} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${fade})`} />
-        <Ellipse cx="80%" cy="10%" rx="60%" ry="45%" fill={`url(#${light})`} />
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${light})`} />
       </Svg>
     </View>
   );

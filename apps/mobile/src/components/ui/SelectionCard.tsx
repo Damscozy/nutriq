@@ -30,7 +30,7 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
           borderRadius: radii.xl,
           padding: spacing.lg,
           borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected ? colors.secondary : colors.surface,
+          backgroundColor: selected ? colors.primary : colors.surface,
           opacity: pressed ? 0.9 : 1,
         },
       ]}>
@@ -40,9 +40,11 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
         </Text>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="bodyStrong" style={selected ? { color: colors.onPrimary } : undefined}>
+          {title}
+        </Text>
         {description ? (
-          <Text variant="caption" tone="secondary">
+          <Text variant="caption" tone="secondary" style={selected ? { color: colors.onPrimary, opacity: 0.8 } : undefined}>
             {description}
           </Text>
         ) : null}
@@ -52,11 +54,11 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
           styles.indicator,
           {
             borderRadius: multi ? 7 : 13,
-            borderColor: selected ? colors.primary : colors.border,
-            backgroundColor: selected ? colors.primary : 'transparent',
+            borderColor: selected ? colors.onPrimary : colors.border,
+            backgroundColor: selected ? colors.onPrimary : 'transparent',
           },
         ]}>
-        {selected ? <Text style={{ color: colors.onPrimary, fontSize: 14, lineHeight: 18 }}>✓</Text> : null}
+        {selected ? <Text style={{ color: colors.primary, fontSize: 14, lineHeight: 18 }}>✓</Text> : null}
       </View>
     </Pressable>
   );
