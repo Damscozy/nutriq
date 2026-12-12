@@ -1,4 +1,4 @@
-import { darkColors, darkTheme, lightColors, lightTheme, type ColorTokens } from '../tokens';
+import { darkColors, darkTheme, lightColors, lightTheme, readableOn, type ColorTokens } from '../tokens';
 
 /** WCAG relative luminance contrast ratio between two #RRGGBB colours. */
 function contrast(a: string, b: string): number {
@@ -16,11 +16,11 @@ function contrast(a: string, b: string): number {
 describe('design tokens', () => {
   it('uses the brand palette exactly', () => {
     expect(lightColors).toMatchObject({
-      primary: '#245A52', secondary: '#EAF3FB', accent: '#F29D0B', background: '#F6F7F8', surface: '#FFFFFF',
-      text: '#121A18', textSecondary: '#5F6B68', border: '#E3E8E7',
+      primary: '#143A33', onPrimary: '#D7F37A', accent: '#D7F37A', background: '#EEF5E8', surface: '#FFFFFF',
+      text: '#0F231F', textSecondary: '#55685F', border: '#D6E3CF',
     });
     expect(darkColors).toMatchObject({
-      primary: '#6FB8AC', background: '#0F1816', surface: '#18231F', text: '#F2F6F5', textSecondary: '#A0AEAA', border: '#2A3934',
+      primary: '#D7F37A', onPrimary: '#10231F', background: '#0D2622', surface: '#173430', text: '#F1F6EE', textSecondary: '#A6BAB3', border: '#2A4A44',
     });
   });
 
@@ -38,5 +38,10 @@ describe('design tokens', () => {
     expect(contrast(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
     // Secondary text is used for captions and hints: AA for large text at least.
     expect(contrast(c.textSecondary, c.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('picks readable text for coloured tiles', () => {
+    expect(readableOn('#D7F37A')).toBe('#10231F');
+    expect(readableOn('#143A33')).toBe('#FFFFFF');
   });
 });

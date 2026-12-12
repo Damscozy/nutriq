@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { onboardingDecor as decor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 export { HeaderGlow, Orb } from '@/components/ui/Decor';
 
@@ -15,22 +15,33 @@ export function BackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Orange bar with a percentage pill, as in the design. */
+/** Segmented dots: the current step is a long lime pill, as in the design. */
 export const OnboardingProgress = memo(function OnboardingProgress({ step, total }: { step: number; total: number }) {
   const { colors, radii } = useTheme();
-  const pct = Math.round((Math.min(step, total) / total) * 100);
+  const current = Math.min(Math.max(step, 1), total);
+  const pct = Math.round((current / total) * 100);
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${step} of ${total}`}
+      accessibilityLabel={`Step ${current} of ${total}`}
       accessibilityValue={{ min: 0, max: 100, now: pct }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ flex: 1, height: 10, borderRadius: radii.pill, backgroundColor: colors.track, overflow: 'hidden' }}>
-        <View style={{ width: `${pct}%`, height: '100%', borderRadius: radii.pill, backgroundColor: decor.progress }} />
-      </View>
-      <View style={{ backgroundColor: decor.progress, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 2, minWidth: 48, alignItems: 'center' }}>
-        <Text variant="label" style={{ color: decor.onProgress }}>{`${pct}%`}</Text>
-      </View>
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+      {Array.from({ length: total }, (_, i) => {
+        const active = i + 1 === current;
+        const done = i + 1 < current;
+        return (
+          <View
+            key={i}
+            style={{
+              width: active ? 28 : 8,
+              height: 8,
+              borderRadius: radii.pill,
+              backgroundColor: active ? colors.primary : done ? colors.primary : colors.border,
+              opacity: done ? 0.55 : 1,
+            }}
+          />
+        );
+      })}
     </View>
   );
 });

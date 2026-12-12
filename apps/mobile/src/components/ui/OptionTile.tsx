@@ -32,21 +32,21 @@ export const OptionTile = memo(function OptionTile({
           borderRadius: radii.xl,
           padding: spacing.md,
           borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected ? colors.secondary : colors.surface,
+          backgroundColor: selected ? colors.primary : colors.surface,
           opacity: pressed ? 0.9 : 1,
         },
       ]}>
       <Text style={styles.icon} accessibilityElementsHidden importantForAccessibility="no">
         {icon ?? '•'}
       </Text>
-      <Text variant="label" align="center" numberOfLines={2}>
+      <Text variant="label" align="center" numberOfLines={2} style={selected ? { color: colors.onPrimary } : undefined}>
         {label}
       </Text>
       <View
-        style={[styles.badge, { backgroundColor: selected ? colors.primary : colors.surfaceMuted }]}
+        style={[styles.badge, { backgroundColor: selected ? colors.onPrimary : colors.surfaceMuted }]}
         accessibilityElementsHidden
         importantForAccessibility="no">
-        <Text style={{ color: selected ? colors.onPrimary : colors.text, fontSize: 14, lineHeight: 18 }}>{selected ? '✓' : '+'}</Text>
+        <Text style={{ color: selected ? colors.primary : colors.text, fontSize: 14, lineHeight: 18 }}>{selected ? '✓' : '+'}</Text>
       </View>
     </Pressable>
   );

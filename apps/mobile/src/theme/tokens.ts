@@ -29,53 +29,55 @@ export interface ColorTokens {
 }
 
 export const lightColors: ColorTokens = {
-  primary: '#245A52',
-  onPrimary: '#FFFFFF',
-  secondary: '#EAF3FB',
-  onSecondary: '#245A52',
-  accent: '#F29D0B',
-  background: '#F6F7F8',
+  // Light companion to the dark green brand look: mint background, deep green buttons with lime text.
+  primary: '#143A33',
+  onPrimary: '#D7F37A',
+  secondary: '#E6F7B8',
+  onSecondary: '#143A33',
+  accent: '#D7F37A',
+  background: '#EEF5E8',
   surface: '#FFFFFF',
-  surfaceMuted: '#EEF1F2',
-  text: '#121A18',
-  textSecondary: '#5F6B68',
-  border: '#E3E8E7',
-  warning: '#E7A23B',
-  warningSurface: '#FDF1DC',
-  error: '#D9534F',
-  errorSurface: '#FBE7E6',
-  success: '#2F8F6B',
-  overlay: 'rgba(16, 26, 22, 0.45)',
-  protein: '#245A52',
-  carbs: '#4C9DBF',
-  fat: '#F29D0B',
-  water: '#4C9DBF',
-  track: '#ECEFEF',
+  surfaceMuted: '#E3EEDC',
+  text: '#0F231F',
+  textSecondary: '#55685F',
+  border: '#D6E3CF',
+  warning: '#C77700',
+  warningSurface: '#FCEFD6',
+  error: '#C9443C',
+  errorSurface: '#FBE5E3',
+  success: '#2F8F4E',
+  overlay: 'rgba(8, 24, 20, 0.45)',
+  protein: '#1E9BD0',
+  carbs: '#7FA31C',
+  fat: '#E08A00',
+  water: '#1E9BD0',
+  track: '#E0EAD9',
 };
 
 export const darkColors: ColorTokens = {
-  primary: '#6FB8AC',
-  onPrimary: '#0B1A17',
-  secondary: '#1E3440',
-  onSecondary: '#D7ECF7',
-  accent: '#F2A93B',
-  background: '#0F1816',
-  surface: '#18231F',
-  surfaceMuted: '#20302B',
-  text: '#F2F6F5',
-  textSecondary: '#A0AEAA',
-  border: '#2A3934',
-  warning: '#E7A23B',
-  warningSurface: '#3A2E1A',
-  error: '#E06A66',
-  errorSurface: '#3A1F1E',
-  success: '#5CC79A',
+  // The brand look: deep green background, translucent-feeling green cards, lime for actions and selections.
+  primary: '#D7F37A',
+  onPrimary: '#10231F',
+  secondary: '#24443D',
+  onSecondary: '#D7F37A',
+  accent: '#D7F37A',
+  background: '#0D2622',
+  surface: '#173430',
+  surfaceMuted: '#1F3F39',
+  text: '#F1F6EE',
+  textSecondary: '#A6BAB3',
+  border: '#2A4A44',
+  warning: '#F5A524',
+  warningSurface: '#3A3320',
+  error: '#FF8A7E',
+  errorSurface: '#3A2422',
+  success: '#9BE07A',
   overlay: 'rgba(0, 0, 0, 0.6)',
-  protein: '#6FB8AC',
-  carbs: '#6DB7D6',
-  fat: '#F2A93B',
-  water: '#6DB7D6',
-  track: '#2A3934',
+  protein: '#4CC3F0',
+  carbs: '#D7F37A',
+  fat: '#F5A524',
+  water: '#4CC3F0',
+  track: '#2A4A44',
 };
 
 export const spacing = {
@@ -182,6 +184,16 @@ export const breakpoints = {
 /** Minimum touch target in points (WCAG / platform HIG). */
 export const MIN_TOUCH = sizes.minTouch;
 
+/** Dark or light text, whichever reads better on a solid #RRGGBB background (used for coloured tiles). */
+export function readableOn(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.3 ? '#10231F' : '#FFFFFF';
+}
+
 export interface Theme {
   scheme: 'light' | 'dark';
   colors: ColorTokens;
@@ -197,25 +209,26 @@ export interface Theme {
  * Onboarding uses its own light palette (teal header glow, white option cards, orange progress), whatever the app
  * theme is, so the first-run flow looks the same for everyone.
  */
-export const onboardingColors: ColorTokens = { ...lightColors };
+/** Onboarding always uses the dark green brand look, whatever the app theme is. */
+export const onboardingColors: ColorTokens = { ...darkColors };
 
 /** Decorative colours for the onboarding header and progress bar. */
 export const onboardingDecor = {
-  headerTop: '#2B5F57',
-  headerMid: '#5E8C88',
-  orbLight: '#D7ECF7',
-  orbMid: '#7FB4D3',
-  orbDark: '#2F6F95',
-  progress: '#F29D0B',
-  onProgress: '#FFFFFF',
+  headerTop: '#0D2622',
+  headerMid: '#3E6B45',
+  orbLight: '#F2FFC4',
+  orbMid: '#B7DA5C',
+  orbDark: '#3E6B45',
+  progress: '#F5A524',
+  onProgress: '#10231F',
 } as const;
 
 /** Soft header wash for in-app screens: a light teal tint that keeps dark text readable. */
 export const headerWash = {
-  light: { top: '#CFE3E0', mid: '#E4EFF1' },
-  dark: { top: '#1D3A35', mid: '#16262A' },
+  light: { top: '#C9E7A6', mid: '#E2F0D6' },
+  dark: { top: '#4B7A47', mid: '#15332D' },
 } as const;
 
 export const lightTheme: Theme = { scheme: 'light', colors: lightColors, spacing, radii, typography, shadows, elevation, sizes };
 export const darkTheme: Theme = { scheme: 'dark', colors: darkColors, spacing, radii, typography, shadows, elevation, sizes };
-export const onboardingTheme: Theme = { scheme: 'light', colors: onboardingColors, spacing, radii, typography, shadows, elevation, sizes };
+export const onboardingTheme: Theme = { scheme: 'dark', colors: onboardingColors, spacing, radii, typography, shadows, elevation, sizes };

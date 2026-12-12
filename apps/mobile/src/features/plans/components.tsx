@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { Pill } from '@/components/ui/Pill';
 import type { FoodVerificationStatus, Macros, Meal, MealPlanSummary, MealSlot, PlanValidation } from '@/types/api';
 import { useResponsive } from '@/hooks/useResponsive';
-import { onboardingDecor, useTheme } from '@/theme';
+import { readableOn, useTheme } from '@/theme';
 import { formatKcal, formatMoney } from '@/utils/format';
 import { slotLabel } from './model';
 
@@ -245,7 +245,7 @@ export function StatTiles({ tiles }: { tiles: { icon: string; label: string; col
             <Text style={{ fontSize: 24, lineHeight: 30 }} accessibilityElementsHidden importantForAccessibility="no">
               {t.icon}
             </Text>
-            <Text variant="label" align="center" style={{ color: '#FFFFFF' }}>
+            <Text variant="label" align="center" style={{ color: readableOn(t.color) }}>
               {t.label}
             </Text>
           </>
@@ -275,9 +275,9 @@ export function MacroSplit({ m }: { m: Macros }) {
   const { colors, spacing, radii } = useTheme();
   const kcal = m.protein_g * 4 + m.carbs_g * 4 + m.fat_g * 9;
   const rows = [
-    { label: 'Carbs', g: m.carbs_g, kcal: m.carbs_g * 4, color: colors.water },
-    { label: 'Protein', g: m.protein_g, kcal: m.protein_g * 4, color: onboardingDecor.progress },
-    { label: 'Fat', g: m.fat_g, kcal: m.fat_g * 9, color: colors.primary },
+    { label: 'Carbs', g: m.carbs_g, kcal: m.carbs_g * 4, color: colors.carbs },
+    { label: 'Protein', g: m.protein_g, kcal: m.protein_g * 4, color: colors.protein },
+    { label: 'Fat', g: m.fat_g, kcal: m.fat_g * 9, color: colors.fat },
   ];
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm }}>
