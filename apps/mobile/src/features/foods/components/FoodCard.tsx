@@ -43,7 +43,7 @@ export const FoodCard = memo(function FoodCard({ food, onPress }: { food: Food; 
       })}>
       <FoodImage uri={food.image_url} name={food.name} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong" numberOfLines={1}>
+        <Text variant="bodyStrong" numberOfLines={2}>
           {food.is_favourite ? '♥ ' : ''}
           {food.name}
         </Text>
