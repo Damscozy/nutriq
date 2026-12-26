@@ -111,14 +111,19 @@ export function patchMealEverywhere(qc: QueryClient, mealId: string, fn: (m: Mea
   }
 }
 
+/**
+ * The meal as it looks once a queued action is applied. Returns the same object when nothing changes: startOutbox
+ * writes to the cache from a cache listener, so a fresh copy every time would make it call itself without end.
+ */
+function withAction(m: Meal, item: MealActionItem): Meal {
+  const status = STATUS_FOR[item.action];
+  const completed_at = status === 'completed' ? item.occurred_at : null;
+  return m.status === status && m.completed_at === completed_at ? m : { ...m, status, completed_at };
+}
+
 export function applyLocalAction(qc: QueryClient, item: OutboxItem): void {
   if (item.kind !== 'meal_action') return;
-  const status = STATUS_FOR[item.action];
-  patchMealEverywhere(qc, item.meal_id, (m) => ({
-    ...m,
-    status,
-    completed_at: status === 'completed' ? item.occurred_at : null,
-  }));
+  patchMealEverywhere(qc, item.meal_id, (m) => withAction(m, item));
 }
 
 /** Queue a meal action, apply it to the cache immediately and try to send it. */
@@ -254,11 +259,11 @@ export function startOutbox(qc: QueryClient): () => void {
       if (pending.length === 0) return;
       const data = event.query.state.data;
       let next = data;
-      for (const item of pending) {
-        if (item.kind !== 'meal_action') continue;
-        const status = STATUS_FOR[item.action];
-        next = mapMeals(next, item.meal_id, (m) => ({ ...m, status, completed_at: status === 'completed' ? item.occurred_at : null }));
-      }
+      // Only the last action per meal counts. Replaying an older one first (eaten, then undone) would change the meal
+      // back and forth and always produce a new object.
+      const latest = new Map<string, MealActionItem>();
+      for (const item of pending) if (item.kind === 'meal_action') latest.set(item.meal_id, item);
+      for (const item of latest.values()) next = mapMeals(next, item.meal_id, (m) => withAction(m, item));
       if (next !== data) qc.setQueryData(event.query.queryKey, next);
     }
   });
