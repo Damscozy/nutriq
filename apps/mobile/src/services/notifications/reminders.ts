@@ -24,6 +24,9 @@ export const ACTION_SNOOZE = 'snooze';
 
 let configured = false;
 let currentSettings: ReminderSettings | null = null;
+let currentMeals: Meal[] | null = null;
+let syncing: Promise<unknown> = Promise.resolve();
+let asked = false;
 
 /** One-time setup: foreground presentation, the Android channel and the meal action buttons. */
 export async function configureNotifications(): Promise<void> {
@@ -54,6 +57,25 @@ export async function notificationPermission(): Promise<'granted' | 'denied' | '
 export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   const p = await Notifications.requestPermissionsAsync();
+  if (p.granted) await resyncReminders();
+  return p.granted;
+}
+
+/** Shows the system prompt if the user has never answered it, at most once per launch. */
+export async function askForNotificationsOnce(): Promise<void> {
+  if (asked || (await notificationPermission()) !== 'undetermined') return;
+  asked = true;
+  await requestNotificationPermission();
+}
+
+/** Android 12+ delivers reminders late unless the user allows exact alarms (off by default from Android 14). */
+export async function exactAlarmsAllowed(): Promise<boolean> {
+  return Platform.OS !== 'android' || (await Notifications.getExactAlarmPermissionsAsync()).granted;
+}
+
+export async function requestExactAlarms(): Promise<boolean> {
+  const p = await Notifications.requestExactAlarmPermissionsAsync();
+  if (p.granted) await resyncReminders();
   return p.granted;
 }
 
@@ -69,13 +91,34 @@ function content(r: PlannedReminder): Notifications.NotificationContentInput {
 }
 
 /**
- * Replaces every scheduled reminder with a fresh schedule. Returns how many were scheduled (0 without permission).
+ * Brings the scheduled reminders in line with the meals and settings. Returns how many were scheduled (0 without
+ * permission). Syncs run one at a time, so an older one can never undo a newer one.
  */
-export async function syncReminders(meals: Meal[], settings: ReminderSettings, now = new Date()): Promise<number> {
+export function syncReminders(meals: Meal[], settings: ReminderSettings): Promise<number> {
   currentSettings = settings;
-  if (Platform.OS === 'web' || (await notificationPermission()) !== 'granted') return 0;
-  const plan = buildReminderSchedule(meals, settings, now);
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  currentMeals = meals;
+  const run = syncing.then(applySchedule);
+  syncing = run.catch(() => undefined);
+  return run;
+}
+
+/** Re-applies the last schedule: after a permission is granted, or when the app returns to the foreground. */
+export async function resyncReminders(): Promise<void> {
+  if (currentMeals && currentSettings) await syncReminders(currentMeals, currentSettings);
+}
+
+async function applySchedule(): Promise<number> {
+  const meals = currentMeals;
+  const settings = currentSettings;
+  if (!meals || !settings || Platform.OS === 'web' || (await notificationPermission()) !== 'granted') return 0;
+  const plan = buildReminderSchedule(meals, settings, new Date());
+  const keep = new Set(plan.map((r) => r.id));
+  // A snoozed reminder stays until its meal is eaten or skipped.
+  for (const m of meals) if (m.status === 'planned') keep.add(`meal-${m.id}-snoozed`).add(`missed-${m.id}-snoozed`);
+  for (const n of await Notifications.getAllScheduledNotificationsAsync()) {
+    if (!keep.has(n.identifier)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+  }
+  // Scheduling an id again replaces it.
   for (const r of plan) {
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
@@ -89,7 +132,9 @@ export async function syncReminders(meals: Meal[], settings: ReminderSettings, n
 /** Removes every scheduled reminder (sign-out, or the user turned reminders off). */
 export async function clearReminders(): Promise<void> {
   currentSettings = null;
+  currentMeals = null;
   if (Platform.OS === 'web') return;
+  await syncing;
   await Notifications.cancelAllScheduledNotificationsAsync();
   await Notifications.dismissAllNotificationsAsync();
 }
@@ -128,7 +173,7 @@ export async function handleResponse(qc: QueryClient, res: Notifications.Notific
   if (res.actionIdentifier === ACTION_SNOOZE) {
     const at = snoozeUntil(new Date(), currentSettings ?? DEFAULT_REMINDER_SETTINGS);
     await Notifications.scheduleNotificationAsync({
-      identifier: `${req.identifier}-snoozed`,
+      identifier: `${req.identifier.replace(/-snoozed$/, '')}-snoozed`,
       content: { title: req.content.title, body: req.content.body, data: req.content.data, categoryIdentifier: MEAL_CATEGORY, sound: 'default' },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
     });

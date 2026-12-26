@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
 import { useReminderSync } from '@/features/reminders/hooks';
+import { useWidgetSync } from '@/features/widget/useWidgetSync';
 import { fontFamilies, useTheme, type FieldName } from '@/theme';
 
 const TABS: { name: string; title: string; icon: TabIconName; field: FieldName }[] = [
@@ -17,6 +18,7 @@ export default function TabsLayout() {
   const { colors, fields, radii } = useTheme();
   // Signed-in and onboarded: keep local meal/water reminders in step with the plan and settings.
   useReminderSync();
+  useWidgetSync();
   return (
     <Tabs
       screenOptions={{

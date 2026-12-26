@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { addDaysISO } from '@/features/plans/model';
 import { mealsApi, remindersApi } from '@/services/api/endpoints';
-import { clearReminders, configureNotifications, registerPushDevice, startReminderListeners, syncReminders } from '@/services/notifications/reminders';
+import { askForNotificationsOnce, clearReminders, configureNotifications, registerPushDevice, resyncReminders, startReminderListeners, syncReminders } from '@/services/notifications/reminders';
 import { queryKeys } from '@/services/query/client';
 import { onSignOut } from '@/stores/session-store';
 import type { ReminderSettings } from '@/types/api';
@@ -21,9 +22,20 @@ export function useSaveReminderSettings() {
   });
 }
 
+/** Today's date, brought up to date whenever the app returns to the foreground. */
+export function useToday(): string {
+  const [today, setToday] = useState(() => todayISO());
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setToday(todayISO());
+    });
+    return () => sub.remove();
+  }, []);
+  return today;
+}
+
 /** Upcoming meals used for reminders: today and the next two days. */
-export function useUpcomingMeals() {
-  const from = todayISO();
+export function useUpcomingMeals(from: string) {
   const to = addDaysISO(from, 2);
   return useQuery({ queryKey: queryKeys.meals(from, to), queryFn: ({ signal }) => mealsApi.range(from, to, { signal }) });
 }
@@ -35,7 +47,16 @@ export function useUpcomingMeals() {
 export function useReminderSync(): void {
   const qc = useQueryClient();
   const settings = useReminderSettings();
-  const meals = useUpcomingMeals();
+  const today = useToday();
+  const meals = useUpcomingMeals(today);
+
+  // Back in the foreground: the timezone or notification permission may have changed since the last sync.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void resyncReminders().catch(() => undefined);
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     void configureNotifications();
@@ -50,6 +71,9 @@ export function useReminderSync(): void {
 
   useEffect(() => {
     if (!settings.data || !meals.data) return;
-    void syncReminders(meals.data, settings.data).catch(() => undefined);
+    const wanted = settings.data.meal_reminders_enabled && meals.data.some((m) => m.status === 'planned');
+    void syncReminders(meals.data, settings.data)
+      .then(() => (wanted ? askForNotificationsOnce() : undefined))
+      .catch(() => undefined);
   }, [settings.data, meals.data]);
 }

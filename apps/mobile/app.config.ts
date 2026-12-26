@@ -60,6 +60,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         color: '#176B53',
       },
     ],
+    './plugins/withWidgetRefresh',
+    [
+      'expo-widgets',
+      {
+        enableAndroid: true,
+        widgets: [
+          {
+            name: 'MealWidget',
+            displayName: 'Next meal',
+            description: 'Your next meal and the calories you have left today.',
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium'], initialLayout: './src/features/widget/MealWidget.ios.tsx' },
+            android: { minWidth: 180, minHeight: 110, targetCellWidth: 3, targetCellHeight: 2, initialLayout: './src/features/widget/MealWidget.android.tsx' },
+          },
+        ],
+      },
+    ],
     ...(googleIosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme: googleIosUrlScheme }] as [string, unknown]] : []),
   ],
   experiments: {

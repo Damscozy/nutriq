@@ -1,15 +1,16 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Switch, View } from 'react-native';
+import { AppState, Linking, Switch, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text, TextField } from '@/components/ui';
-import { useReminderSettings, useSaveReminderSettings } from '@/features/reminders/hooks';
-import { SLOT_LABELS } from '@/features/plans/model';
+import { hhmm, slotLabel, SLOT_LABELS } from '@/features/plans/model';
+import { useReminderSettings, useSaveReminderSettings, useToday, useUpcomingMeals } from '@/features/reminders/hooks';
+import { localDateTime } from '@/features/reminders/schedule';
 import { errorMessage } from '@/services/api/errors';
-import { notificationPermission, requestNotificationPermission, speak } from '@/services/notifications/reminders';
+import { exactAlarmsAllowed, notificationPermission, requestExactAlarms, requestNotificationPermission, speak } from '@/services/notifications/reminders';
 import { useTheme } from '@/theme';
-import type { MealSlot, ReminderSettings } from '@/types/api';
+import type { Meal, MealSlot, ReminderSettings } from '@/types/api';
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -30,14 +31,26 @@ function Toggle({ label, value, onChange, hint }: { label: string; value: boolea
   );
 }
 
-function Choice<T extends number>({ label, options, value, onChange, unit }: { label: string; options: T[]; value: T; onChange: (v: T) => void; unit: string }) {
+const minutes = (n: number) => `${n} min`;
+const leadLabel = (n: number) => (n === 0 ? 'At mealtime' : n === 60 ? '1 hour' : minutes(n));
+
+/** "Your next meal is Lunch at 11:30, so we'll remind you at 11:00." */
+function leadExample(meals: Meal[], s: ReminderSettings): string | null {
+  const next = meals.find((m) => m.status === 'planned' && s.slot_enabled[m.slot] && localDateTime(m.date, m.scheduled_time) > new Date());
+  if (!next) return null;
+  const at = new Date(localDateTime(next.date, next.scheduled_time).getTime() - s.lead_minutes * 60_000);
+  const meal = `Your next meal is ${slotLabel(next)} at ${next.scheduled_time.slice(0, 5)}`;
+  return at > new Date() ? `${meal}, so we’ll remind you at ${hhmm(at)}.` : `${meal}, which is too soon for this reminder.`;
+}
+
+function Choice<T extends number>({ label, options, value, onChange, format = minutes }: { label: string; options: T[]; value: T; onChange: (v: T) => void; format?: (n: number) => string }) {
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.xs }}>
       <Text variant="label">{label}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         {options.map((o) => (
-          <Chip key={o} label={`${o} ${unit}`} selected={value === o} onPress={() => onChange(o)} />
+          <Chip key={o} label={format(o)} selected={value === o} onPress={() => onChange(o)} />
         ))}
       </View>
     </View>
@@ -73,8 +86,18 @@ function ReminderForm({ initial }: { initial: ReminderSettings }) {
   const [s, setS] = useState<ReminderSettings>(initial);
   const [permission, setPermission] = useState<'granted' | 'denied' | 'undetermined' | null>(null);
 
+  const [exact, setExact] = useState(true);
+  const example = leadExample(useUpcomingMeals(useToday()).data ?? [], s);
+
+  // Checked again on return, because both permissions can be changed in the phone's settings.
   useEffect(() => {
-    void notificationPermission().then(setPermission);
+    const check = () => {
+      void notificationPermission().then(setPermission);
+      void exactAlarmsAllowed().then(setExact);
+    };
+    check();
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && check());
+    return () => sub.remove();
   }, []);
 
   const set = (patch: Partial<ReminderSettings>) => setS({ ...s, ...patch });
@@ -104,13 +127,24 @@ function ReminderForm({ initial }: { initial: ReminderSettings }) {
             }}
           />
         </Card>
+      ) : !exact ? (
+        <Card tone="secondary" style={{ gap: spacing.sm }}>
+          <Text variant="bodyStrong">Reminders may arrive late</Text>
+          <Text>Android can delay reminders to save battery. Allow alarms and reminders for NutriQ to get them on time.</Text>
+          <Button title="Allow on-time reminders" variant="secondary" onPress={() => void requestExactAlarms().then(setExact)} />
+        </Card>
       ) : null}
 
       <Section title="Meal reminders">
         <Toggle label="Remind me before meals" value={s.meal_reminders_enabled} onChange={(v) => set({ meal_reminders_enabled: v })} />
         {s.meal_reminders_enabled ? (
           <>
-            <Choice label="How early" unit="min" options={[0, 5, 10, 15, 30]} value={s.lead_minutes} onChange={(v) => set({ lead_minutes: v })} />
+            <Choice label="How long before each meal" format={leadLabel} options={[0, 5, 10, 15, 30, 45, 60]} value={s.lead_minutes} onChange={(v) => set({ lead_minutes: v })} />
+            {example ? (
+              <Text variant="caption" tone="secondary">
+                {example}
+              </Text>
+            ) : null}
             {(Object.keys(SLOT_LABELS) as MealSlot[]).map((slot) => (
               <Toggle
                 key={slot}
@@ -128,16 +162,16 @@ function ReminderForm({ initial }: { initial: ReminderSettings }) {
           onChange={(v) => set({ missed_meal_enabled: v })}
         />
         {s.missed_meal_enabled ? (
-          <Choice label="Check in after" unit="min" options={[30, 60, 90, 120]} value={s.missed_meal_delay_minutes} onChange={(v) => set({ missed_meal_delay_minutes: v })} />
+          <Choice label="Check in after" options={[30, 60, 90, 120]} value={s.missed_meal_delay_minutes} onChange={(v) => set({ missed_meal_delay_minutes: v })} />
         ) : null}
-        <Choice label="Snooze for" unit="min" options={[5, 10, 15, 30]} value={s.snooze_minutes} onChange={(v) => set({ snooze_minutes: v })} />
+        <Choice label="Snooze for" options={[5, 10, 15, 30]} value={s.snooze_minutes} onChange={(v) => set({ snooze_minutes: v })} />
       </Section>
 
       <Section title="Water reminders">
         <Toggle label="Remind me to drink water" value={s.hydration_reminders_enabled} onChange={(v) => set({ hydration_reminders_enabled: v })} />
         {s.hydration_reminders_enabled ? (
           <>
-            <Choice label="Every" unit="min" options={[60, 90, 120, 180]} value={s.hydration_interval_minutes} onChange={(v) => set({ hydration_interval_minutes: v })} />
+            <Choice label="Every" options={[60, 90, 120, 180]} value={s.hydration_interval_minutes} onChange={(v) => set({ hydration_interval_minutes: v })} />
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               <View style={{ flex: 1 }}>
                 <TextField label="From" value={s.hydration_window.start} onChangeText={(v) => set({ hydration_window: { ...s.hydration_window, start: v } })} maxLength={5} />

@@ -1,0 +1,36 @@
+import type { Meal } from '@/types/api';
+
+import { buildWidgetEntries } from '../entries';
+
+const meal = (id: string, date: string, time: string, over: Partial<Meal> = {}) =>
+  ({ id, date, slot: 'lunch', custom_label: null, scheduled_time: time, name: `Meal ${id}`, status: 'planned', totals: { calories: 500, protein_g: 0, carbs_g: 0, fat_g: 0 }, ...over }) as Meal;
+const at = (h: number, m = 0, day = 14) => new Date(2026, 11, day, h, m);
+
+describe('widget entries', () => {
+  const meals = [
+    meal('next-day', '2026-12-15', '08:00', { slot: 'breakfast' }),
+    meal('dinner', '2026-12-14', '19:00', { slot: 'dinner' }),
+    meal('lunch', '2026-12-14', '11:30'),
+    meal('eaten', '2026-12-14', '08:00', { status: 'completed' }),
+  ];
+
+  it('moves to the next meal as each one passes and starts afresh at midnight', () => {
+    const e = buildWidgetEntries(meals, 2000, at(9));
+    expect(e.map((x) => [new Date(x.at), x.mealWhen, x.calories])).toEqual([
+      [at(9), 'Lunch · 11:30', '1,500'],
+      [at(11, 31), 'Dinner · 19:00', '1,500'],
+      [at(19, 1), 'Tomorrow · Breakfast · 08:00', '1,500'],
+      [at(0, 0, 15), 'Breakfast · 08:00', '2,000'],
+      [at(8, 1, 15), 'Next meal', '2,000'],
+    ]);
+    expect(e[0]?.url).toBe('nutriq://meal/lunch');
+  });
+
+  it('stays neutral at and above the target, and without one', () => {
+    const now = (target: number | null) => buildWidgetEntries(meals, target, at(9))[0];
+    expect(now(520)).toMatchObject({ calories: 'On target' });
+    expect(now(400)).toMatchObject({ calories: '100', caloriesLabel: 'Over your guide' });
+    expect(now(null)).toMatchObject({ calories: 'NutriQ', mealName: 'Meal lunch' });
+    expect(buildWidgetEntries([], 2000, at(9))).toMatchObject([{ calories: '2,000', mealName: 'Nothing planned' }]);
+  });
+});
