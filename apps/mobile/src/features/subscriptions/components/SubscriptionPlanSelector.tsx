@@ -25,7 +25,7 @@ export function SubscriptionPlanSelector({
   return (
     <View style={{ gap: spacing.md }}>
       {tiers.length > 1 ? (
-        <View style={{ flexDirection: 'row', gap: spacing.xs }} accessibilityRole="tablist">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }} accessibilityRole="tablist">
           {tiers.map(([t, name]) => (
             <Chip key={t} label={name} selected={t === tier} onPress={() => onTier(t)} />
           ))}

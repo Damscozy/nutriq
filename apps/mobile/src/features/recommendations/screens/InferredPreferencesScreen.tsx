@@ -1,9 +1,9 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button } from '@/components/ui/Button';
+import { ButtonRow } from '@/components/ui/ButtonRow';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
@@ -59,7 +59,7 @@ export function InferredPreferencesScreen() {
             <Text variant="caption" tone="secondary">
               {`${STATUS_TEXT[p.status]} · based on ${p.evidence_count} ${p.evidence_count === 1 ? 'reaction' : 'reactions'}`}
             </Text>
-            <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+            <ButtonRow>
               {p.status !== 'confirmed' ? (
                 <Button
                   title="That's right"
@@ -74,7 +74,7 @@ export function InferredPreferencesScreen() {
                   onPress={() => void run(() => setStatus.mutateAsync({ dimension: p.dimension, key: p.key, status: 'rejected' }))}
                 />
               ) : null}
-            </View>
+            </ButtonRow>
           </Card>
         ))
       )}

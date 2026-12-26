@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from './Button';
+export { ButtonRow } from './ButtonRow';
 export { Card } from './Card';
 export { Chip } from './Chip';
 export { OfflineBanner } from './OfflineBanner';

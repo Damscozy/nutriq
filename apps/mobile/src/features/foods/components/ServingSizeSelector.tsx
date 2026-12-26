@@ -50,7 +50,7 @@ export function ServingSizeSelector({
           />
         ))}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm }}>
         <StepButton label="−" a11y="Decrease amount" onPress={() => setAmount(Math.max(step, Math.round((amount - step) * 100) / 100))} disabled={!(amount > step)} />
         <TextInput
           accessibilityLabel={value.kind === 'serving' ? 'Number of servings' : `Amount in ${UNIT_LABELS[value.unit] ?? value.unit}`}
@@ -61,7 +61,7 @@ export function ServingSizeSelector({
           maxFontSizeMultiplier={1.6}
           style={[
             typography.bodyStrong,
-            { minWidth: 72, minHeight: MIN_TOUCH, textAlign: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text },
+            { width: 88, minHeight: MIN_TOUCH, textAlign: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text },
           ]}
         />
         <StepButton label="+" a11y="Increase amount" onPress={() => setAmount(Math.round(((amount > 0 ? amount : 0) + step) * 100) / 100)} />

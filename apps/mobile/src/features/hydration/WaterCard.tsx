@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Button, Card, ProgressBar, Text } from '@/components/ui';
+import { Button, ButtonRow, Card, ProgressBar, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { useLogWater, usePendingWater } from './hooks';
 
@@ -15,7 +15,7 @@ export function WaterCard({ date, totalMl, targetMl }: { date: string; totalMl: 
   const total = totalMl + pending;
   return (
     <Card style={{ gap: spacing.sm }} onPress={() => router.push('/hydration')} accessibilityLabel="Open water tracking">
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text variant="h2">Water</Text>
         <Text variant="caption" tone="secondary">
           Details ›
@@ -25,13 +25,11 @@ export function WaterCard({ date, totalMl, targetMl }: { date: string; totalMl: 
         {(total / 1000).toFixed(2).replace(/0$/, '')} of {(targetMl / 1000).toFixed(1)} litres today
       </Text>
       <ProgressBar value={targetMl > 0 ? total / targetMl : 0} color={colors.water} label={`Water today: ${total} of ${targetMl} millilitres`} />
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+      <ButtonRow>
         {QUICK_AMOUNTS.map((ml) => (
-          <View key={ml} style={{ flex: 1 }}>
-            <Button title={`+ ${ml} ml`} variant="secondary" onPress={() => log(ml)} accessibilityLabel={`Log ${ml} millilitres of water`} />
-          </View>
+          <Button key={ml} title={`+ ${ml} ml`} variant="secondary" onPress={() => log(ml)} accessibilityLabel={`Log ${ml} millilitres of water`} />
         ))}
-      </View>
+      </ButtonRow>
     </Card>
   );
 }

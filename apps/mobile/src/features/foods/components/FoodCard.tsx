@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
+import { useResponsive } from '@/hooks/useResponsive';
 import { MIN_TOUCH, useTheme } from '@/theme';
 import type { Food } from '@/types/api';
 import { EligibilityBadge, ELIGIBILITY_LABELS } from './EligibilityBadge';
@@ -23,9 +24,17 @@ function listBadge(f: Food): { label: string; tone: 'success' | 'warning' | 'neu
 /** One food in a list: name, category, energy per serving, data-quality badge and (when known) suitability. */
 export const FoodCard = memo(function FoodCard({ food, onPress }: { food: Food; onPress: () => void }) {
   const { spacing, colors } = useTheme();
+  const { tight } = useResponsive();
   const badge = listBadge(food);
   const kcal = food.per_serving ? `${Math.round(food.per_serving.calories)} kcal · ${food.serving_description}` : food.serving_description;
   const suit = food.eligibility ? `, ${ELIGIBILITY_LABELS[food.eligibility.status].label}` : '';
+  const badges =
+    food.eligibility || badge ? (
+      <View style={tight ? { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 } : { alignItems: 'flex-end', gap: 4 }}>
+        {food.eligibility ? <EligibilityBadge eligibility={food.eligibility} /> : null}
+        {badge ? <Pill label={badge.label} tone={badge.tone} /> : null}
+      </View>
+    ) : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -43,22 +52,20 @@ export const FoodCard = memo(function FoodCard({ food, onPress }: { food: Food; 
       })}>
       <FoodImage uri={food.image_url} name={food.name} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong" numberOfLines={2}>
+        <Text variant="bodyStrong" numberOfLines={3}>
           {food.is_favourite ? '♥ ' : ''}
           {food.name}
         </Text>
-        <Text variant="caption" tone="secondary" numberOfLines={1}>
+        <Text variant="caption" tone="secondary" numberOfLines={2}>
           {food.category_name}
           {food.cuisine ? ` · ${food.cuisine}` : ''}
         </Text>
-        <Text variant="caption" numberOfLines={1}>
+        <Text variant="caption" numberOfLines={2}>
           {kcal}
         </Text>
+        {tight ? badges : null}
       </View>
-      <View style={{ alignItems: 'flex-end', gap: 4 }}>
-        {food.eligibility ? <EligibilityBadge eligibility={food.eligibility} /> : null}
-        {badge ? <Pill label={badge.label} tone={badge.tone} /> : null}
-      </View>
+      {tight ? null : badges}
     </Pressable>
   );
 });

@@ -25,7 +25,7 @@ function MacroRow({ label, value, target, color }: { label: string; value: numbe
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.xs }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
         <Text variant="label">{label}</Text>
         <Text variant="caption" tone="secondary">
           {Math.round(value)} / {Math.round(target)} g
@@ -137,7 +137,7 @@ export default function Home() {
 
             {d.active_plan ? (
               <>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs }}>
                   <Text variant="h2">{upcoming ? 'Up next' : 'Today’s meals'}</Text>
                   <Text variant="caption" tone="secondary">
                     {completed} of {d.meals.length} eaten

@@ -189,7 +189,7 @@ export default function Progress() {
         </Text>
         <Sticker name="chart" size={72} tilt={6} />
       </View>
-      <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         <Chip label="Last 7 days" selected={period === 'week'} onPress={() => setPeriod('week')} />
         <Chip label="Last 30 days" selected={period === 'month'} onPress={() => setPeriod('month')} />
       </View>

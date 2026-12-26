@@ -41,7 +41,7 @@ export function SubscriptionManagementScreen() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="h1" accessibilityRole="header">
           Subscription
         </Text>

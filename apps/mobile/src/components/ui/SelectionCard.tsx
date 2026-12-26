@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useResponsive } from '@/hooks/useResponsive';
 import { MIN_TOUCH, useTheme } from '@/theme';
 import { PressableScale } from './PressableScale';
 import { isStickerName, Sticker } from './Sticker';
@@ -19,6 +20,7 @@ export interface SelectionCardProps {
 /** Large tappable option used across onboarding (radio or checkbox semantics). */
 export const SelectionCard = memo(function SelectionCard({ title, description, selected, onPress, multi, icon }: SelectionCardProps) {
   const { colors, radii, spacing } = useTheme();
+  const { tight } = useResponsive();
   return (
     <PressableScale
       accessibilityRole={multi ? 'checkbox' : 'radio'}
@@ -29,13 +31,14 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
         styles.card,
         {
           borderRadius: radii.xl,
-          padding: spacing.lg,
+          padding: tight ? spacing.md : spacing.lg,
+          gap: tight ? spacing.sm : 14,
           borderColor: selected ? colors.primary : colors.surface,
           backgroundColor: selected ? colors.secondary : colors.surface,
         },
       ]}>
       {icon ? (
-        <View style={styles.icon}>{isStickerName(icon) ? <Sticker name={icon} size={46} /> : <Text style={styles.emoji}>{icon}</Text>}</View>
+        <View style={{ width: tight ? 38 : 48, alignItems: 'center' }}>{isStickerName(icon) ? <Sticker name={icon} size={tight ? 36 : 46} /> : <Text style={styles.emoji}>{icon}</Text>}</View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="bodyStrong" style={selected ? { color: colors.onSecondary } : undefined}>
@@ -63,8 +66,7 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
 });
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 2.5, minHeight: MIN_TOUCH + 24, gap: 14 },
-  icon: { width: 48, alignItems: 'center' },
+  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 2.5, minHeight: MIN_TOUCH + 24 },
   emoji: { fontSize: 24, lineHeight: 30 },
   indicator: { width: 26, height: 26, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });

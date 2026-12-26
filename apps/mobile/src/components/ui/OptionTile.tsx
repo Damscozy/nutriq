@@ -1,6 +1,7 @@
 import { memo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/theme';
 import { PressableScale } from './PressableScale';
 import { isStickerName, Sticker } from './Sticker';
@@ -22,8 +23,9 @@ export const OptionTile = memo(function OptionTile({
   multi?: boolean;
 }) {
   const { colors, radii, spacing } = useTheme();
-  // Three across is too tight for words like "Pescatarian" on the smallest phones.
-  const narrow = useWindowDimensions().width < 360;
+  // Three across is too tight for words like "Pescatarian" on small phones or with large text.
+  const { tight, width } = useResponsive();
+  const twoAcross = tight || width < 375;
   return (
     <PressableScale
       accessibilityRole={multi ? 'checkbox' : 'radio'}
@@ -32,7 +34,7 @@ export const OptionTile = memo(function OptionTile({
       onPress={onPress}
       style={[
         styles.tile,
-        narrow && { flexBasis: '46%' },
+        twoAcross && { flexBasis: '46%' },
         {
           borderRadius: radii.xl,
           padding: spacing.md,
@@ -41,7 +43,7 @@ export const OptionTile = memo(function OptionTile({
         },
       ]}>
       <View style={styles.icon}>{isStickerName(icon) ? <Sticker name={icon} size={52} /> : <Text style={styles.emoji}>{icon ?? '•'}</Text>}</View>
-      <Text variant="label" align="center" numberOfLines={2} style={selected ? { color: colors.onSecondary } : undefined}>
+      <Text variant="label" align="center" numberOfLines={3} maxFontSizeMultiplier={1.25} style={selected ? { color: colors.onSecondary } : undefined}>
         {label}
       </Text>
       <View
@@ -54,7 +56,7 @@ export const OptionTile = memo(function OptionTile({
   );
 });
 
-/** Lays tiles out three to a row, two on the smallest phones. */
+/** Lays tiles out three to a row, two on small phones or with large text. */
 export function TileGrid({ children }: { children: React.ReactNode }) {
   const { spacing } = useTheme();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>{children}</View>;

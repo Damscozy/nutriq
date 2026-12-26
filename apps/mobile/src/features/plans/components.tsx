@@ -98,8 +98,8 @@ export const MealCard = memo(function MealCard({
 }) {
   const { colors, fields, spacing, radii, elevation } = useTheme();
   const status = mode === 'review' ? REVIEW[meal.review_status] : STATUS[meal.status];
-  // Small phones (e.g. 320 pt wide) give the text more room.
-  const narrow = useResponsive().width < 360;
+  // Small phones and large text give the words more room.
+  const { tight } = useResponsive();
   const actionable = mode === 'track' && (onComplete || onSkip) && meal.status === 'planned';
   return (
     <PressableScale
@@ -124,7 +124,7 @@ export const MealCard = memo(function MealCard({
           <Text variant="h2">{slotLabel(meal)}</Text>
           {meal.status !== 'planned' || mode === 'review' ? <Pill label={status.label} tone={status.tone} /> : null}
         </View>
-        <Text variant="bodyStrong" numberOfLines={2}>
+        <Text variant="bodyStrong" numberOfLines={tight ? 5 : 3}>
           {meal.name}
         </Text>
         <Text variant="caption" tone="secondary">
@@ -145,7 +145,7 @@ export const MealCard = memo(function MealCard({
           </View>
         ) : null}
       </View>
-      {highlight && !meal.image_url ? <Sticker name={SLOT_ART[meal.slot].sticker} size={narrow ? 84 : 116} tilt={-6} /> : <MealPhoto meal={meal} size={narrow ? 72 : 104} />}
+      {highlight && !meal.image_url ? <Sticker name={SLOT_ART[meal.slot].sticker} size={tight ? 72 : 116} tilt={-6} /> : <MealPhoto meal={meal} size={tight ? 64 : 104} />}
     </PressableScale>
   );
 });
@@ -153,18 +153,19 @@ export const MealCard = memo(function MealCard({
 /** A meal as one row of a list: for meals that are not the next thing to do. */
 export const MealRow = memo(function MealRow({ meal, onPress, onComplete }: { meal: Meal; onPress: () => void; onComplete?: () => void }) {
   const { spacing } = useTheme();
+  const { tight } = useResponsive();
   const status = STATUS[meal.status];
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+    <View style={{ flexDirection: tight ? 'column' : 'row', alignItems: tight ? 'stretch' : 'center', gap: tight ? spacing.xs : spacing.md }}>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={`${slotLabel(meal)} at ${meal.scheduled_time}: ${meal.name}, ${Math.round(meal.totals.calories)} calories, ${status.label}`}
         onPress={onPress}
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, opacity: meal.status === 'skipped' ? 0.7 : 1 }}>
-        <MealPhoto meal={meal} size={60} />
+        style={{ flex: tight ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, opacity: meal.status === 'skipped' ? 0.7 : 1 }}>
+        <MealPhoto meal={meal} size={tight ? 48 : 60} />
         <View style={{ flex: 1 }}>
           <Text variant="bodyStrong">{slotLabel(meal)}</Text>
-          <Text variant="caption" tone="secondary" numberOfLines={2}>
+          <Text variant="caption" tone="secondary" numberOfLines={tight ? 5 : 3}>
             {meal.name}
           </Text>
           <Text variant="caption" tone="secondary">
@@ -172,11 +173,14 @@ export const MealRow = memo(function MealRow({ meal, onPress, onComplete }: { me
           </Text>
         </View>
       </PressableScale>
-      {meal.status !== 'planned' ? (
-        <Pill label={status.label} tone={status.tone} />
-      ) : onComplete ? (
-        <Button title="Log" size="sm" variant="secondary" fullWidth={false} accessibilityLabel={`Mark ${slotLabel(meal)} as eaten`} onPress={onComplete} />
-      ) : null}
+      {/* Below the meal, the action lines up with the text rather than the photo. */}
+      <View style={tight ? { marginLeft: 48 + spacing.md } : undefined}>
+        {meal.status !== 'planned' ? (
+          <Pill label={status.label} tone={status.tone} />
+        ) : onComplete ? (
+          <Button title="Log" size="sm" variant="secondary" fullWidth={false} accessibilityLabel={`Mark ${slotLabel(meal)} as eaten`} onPress={onComplete} />
+        ) : null}
+      </View>
     </View>
   );
 });
@@ -187,7 +191,7 @@ export function ValidationPanel({ validation, onValidate, validating }: { valida
   const warnings = validation?.issues.filter((i) => i.severity === 'warning') ?? [];
   return (
     <Card style={{ gap: spacing.sm }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs }}>
         <Text variant="bodyStrong">Nutrition check</Text>
         {validation ? <Pill label={validation.valid ? 'Passed' : `${errors.length} to fix`} tone={validation.valid ? 'success' : 'error'} /> : null}
       </View>
@@ -248,7 +252,7 @@ export function DayStrip({
               borderWidth: 2.5,
               borderColor: active ? colors.text : done ? colors.success : colors.border,
             }}>
-            <Text variant="caption" style={{ color: active ? colors.background : colors.textSecondary, textTransform: 'uppercase' }}>
+            <Text variant="caption" maxFontSizeMultiplier={1.2} style={{ color: active ? colors.background : colors.textSecondary, textTransform: 'uppercase' }}>
               {d.weekday}
             </Text>
             <View
@@ -260,7 +264,7 @@ export function DayStrip({
                 justifyContent: 'center',
                 backgroundColor: active ? colors.accent : 'transparent',
               }}>
-              <Text variant="bodyStrong" style={{ color: active ? readableOn(colors.accent) : colors.text }}>
+              <Text variant="bodyStrong" maxFontSizeMultiplier={1.3} style={{ color: active ? readableOn(colors.accent) : colors.text }}>
                 {d.day}
               </Text>
             </View>
@@ -309,6 +313,7 @@ export function StatTiles({ tiles }: { tiles: { icon: StickerName; label: string
 /** Per-serving macro split: share of energy from each macro, with grams and a small vertical gauge. */
 export function MacroSplit({ m }: { m: Macros }) {
   const { colors, spacing, radii } = useTheme();
+  const { tight } = useResponsive();
   const kcal = m.protein_g * 4 + m.carbs_g * 4 + m.fat_g * 9;
   const rows = [
     { label: 'Carbs', g: m.carbs_g, kcal: m.carbs_g * 4, color: colors.carbs },
@@ -316,15 +321,15 @@ export function MacroSplit({ m }: { m: Macros }) {
     { label: 'Fat', g: m.fat_g, kcal: m.fat_g * 9, color: colors.fat },
   ];
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm }}>
+    <View style={{ flexDirection: tight ? 'column' : 'row', justifyContent: 'space-between', gap: spacing.sm }}>
       {rows.map((r) => {
         const pct = kcal > 0 ? Math.round((r.kcal / kcal) * 100) : 0;
         return (
-          <View key={r.label} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center', flex: 1 }} accessibilityLabel={`${r.label} ${pct} percent of energy, ${Math.round(r.g)} grams`}>
+          <View key={r.label} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center', flex: tight ? undefined : 1 }} accessibilityLabel={`${r.label} ${pct} percent of energy, ${Math.round(r.g)} grams`}>
             <View style={{ width: 12, height: 40, borderRadius: radii.pill, backgroundColor: colors.track, justifyContent: 'flex-end', overflow: 'hidden' }}>
               <View style={{ height: `${Math.max(6, pct)}%`, backgroundColor: r.color }} />
             </View>
-            <View>
+            <View style={{ flexShrink: 1 }}>
               <Text variant="label">{r.label}</Text>
               <Text variant="caption" tone="secondary">
                 <Text variant="caption" style={{ fontFamily: fontFamilies.semibold }}>{`${pct}%`}</Text>

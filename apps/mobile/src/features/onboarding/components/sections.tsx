@@ -32,6 +32,7 @@ import {
   SNACK_PREFERENCES,
   WORK_ROUTINES,
 } from '@/constants/profile-options';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/theme';
 import type {
   Allergy,
@@ -172,7 +173,7 @@ function HeightField({ value, unit, onValue, error }: { value: number | null; un
   };
   return (
     <View style={{ gap: spacing.xs }}>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
           <TextField label="Height (feet)" suffix="ft" keyboardType="number-pad" maxLength={1} value={feet} onChangeText={(t) => set(t, inches)} />
         </View>
@@ -202,6 +203,7 @@ function WeightField({ label, value, unit, onValue, error, hint }: { label: stri
 /** Big readout with step buttons, so a target can be set without typing. Stored in kg. */
 function TargetWeightCard({ value, current, unit, onValue, error }: { value: number | null; current: number | null; unit: WeightUnit; onValue: (kg: number | null) => void; error?: string }) {
   const { colors, spacing, radii, elevation } = useTheme();
+  const { tight } = useResponsive();
   const toUnit = (kg: number) => (unit === 'lb' ? kgToLb(kg) : kg);
   const fromUnit = (n: number) => (unit === 'lb' ? lbToKg(n) : n);
   const step = unit === 'lb' ? 1 : 0.5;
@@ -220,9 +222,9 @@ function TargetWeightCard({ value, current, unit, onValue, error }: { value: num
         <Button title="Set a target weight" variant="secondary" onPress={() => bump(0)} />
       ) : (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: tight ? spacing.sm : spacing.lg }}>
             <Button title="−" variant="ghost" size="sm" fullWidth={false} accessibilityLabel={`Decrease target by ${step} ${unit}`} onPress={() => bump(-step)} />
-            <Text variant="display" style={{ color: colors.primary, fontSize: 44, lineHeight: 52 }} accessibilityLabel={`Target weight ${shown} ${unit}`}>
+            <Text variant="display" maxFontSizeMultiplier={1.1} style={{ color: colors.primary, fontSize: tight ? 36 : 44, lineHeight: 52 }} accessibilityLabel={`Target weight ${shown} ${unit}`}>
               {`${unit === 'lb' ? shown.toFixed(0) : shown.toFixed(1)} `}
               <Text variant="bodyStrong" style={{ color: colors.primary }}>
                 {unit}
@@ -477,7 +479,7 @@ function SlotRow({ slot, onChange, onRemove }: { slot: MealSlotConfig; onChange:
   return (
     <Card style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="bodyStrong">{slot.label || 'Meal'}</Text>
+        <Text variant="bodyStrong" style={{ flex: 1 }}>{slot.label || 'Meal'}</Text>
         <Switch value={slot.enabled} onValueChange={(enabled) => onChange({ ...slot, enabled })} accessibilityLabel={`Include ${slot.label || 'this meal'}`} />
       </View>
       {slot.enabled ? (
@@ -499,6 +501,7 @@ function SlotRow({ slot, onChange, onRemove }: { slot: MealSlotConfig; onChange:
 
 export function MealRoutineSection({ value, onChange, errors }: SectionEditorProps<ProfileMealRoutine>) {
   const { spacing } = useTheme();
+  const { tight } = useResponsive();
   const prefs = value.meal_preferences;
   const setSlots = (meal_slots: MealSlotConfig[]) => onChange(normaliseRoutine({ ...value, meal_slots }));
   return (
@@ -540,11 +543,11 @@ export function MealRoutineSection({ value, onChange, errors }: SectionEditorPro
           <ChoiceChips options={SNACK_PREFERENCES} value={prefs.snacks} onChange={(v) => onChange({ meal_preferences: { ...prefs, snacks: v ?? undefined } })} clearable />
         </View>
       </FieldGroup>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: tight ? 'column' : 'row', gap: spacing.sm }}>
+        <View style={tight ? undefined : { flex: 1 }}>
           <TimeField label="Usually wake at" placeholder="06:30" value={value.wake_time} onTime={(wake_time) => onChange({ wake_time })} error={errors.wake_time} />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={tight ? undefined : { flex: 1 }}>
           <TimeField label="Usually sleep at" placeholder="22:30" value={value.sleep_time} onTime={(sleep_time) => onChange({ sleep_time })} error={errors.sleep_time} />
         </View>
       </View>
@@ -565,7 +568,7 @@ export function BudgetSection({ value, onChange, errors }: SectionEditorProps<Pr
   return (
     <Stack>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }}>
-        <Text variant="bodyStrong">Set a food budget</Text>
+        <Text variant="bodyStrong" style={{ flex: 1 }}>Set a food budget</Text>
         <Switch
           value={enabled}
           onValueChange={(on) => onChange(on ? { budget_period: 'weekly' } : { budget_period: null, budget_amount: null, budget_min_amount: null })}

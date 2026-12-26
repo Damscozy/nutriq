@@ -4,6 +4,7 @@ import { Share, Switch, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button } from '@/components/ui/Button';
+import { ButtonRow } from '@/components/ui/ButtonRow';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { Screen } from '@/components/ui/Screen';
@@ -131,7 +132,7 @@ function MemberRow({ m, h }: { m: HouseholdMember; h: Household }) {
               ? `${m.display_name} will manage the household and you will become an adult.`
               : `${m.display_name} will leave the household. Their own account is not affected.`}
           </Text>
-          <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          <ButtonRow>
             <Button
               title={confirm === 'owner' ? 'Hand over' : 'Remove'}
               variant="secondary"
@@ -142,7 +143,7 @@ function MemberRow({ m, h }: { m: HouseholdMember; h: Household }) {
               }
             />
             <Button title="Cancel" variant="ghost" onPress={() => setConfirm(null)} />
-          </View>
+          </ButtonRow>
         </View>
       ) : null}
       <FormError message={error} />
@@ -195,7 +196,7 @@ function Invites({ h }: { h: Household }) {
     <Card style={{ gap: spacing.sm }}>
       <Text variant="h2">Invite someone</Text>
       <Text tone="secondary">They need their own NutriQ account. Codes work once and expire after 7 days.</Text>
-      <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+      <ButtonRow>
         {roles.map((r) => (
           <Button
             key={r}
@@ -205,7 +206,7 @@ function Invites({ h }: { h: Household }) {
             onPress={() => void run(async () => setFresh(await create.mutateAsync(r)))}
           />
         ))}
-      </View>
+      </ButtonRow>
       {fresh?.code ? (
         <View style={{ gap: spacing.xs }} accessibilityLabel="New invite code">
           <Text variant="h2" selectable>

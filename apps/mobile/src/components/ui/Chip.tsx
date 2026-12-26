@@ -26,6 +26,7 @@ export const Chip = memo(function Chip({
       disabled={!handler}
       style={({ pressed }) => ({
         minHeight: MIN_TOUCH - 4,
+        maxWidth: '100%',
         justifyContent: 'center',
         paddingHorizontal: spacing.md,
         borderRadius: radii.pill,

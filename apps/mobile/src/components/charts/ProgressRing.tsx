@@ -48,9 +48,9 @@ export const ProgressRing = memo(function ProgressRing({
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      {center ? <Text variant="h2">{center}</Text> : null}
+      {center ? <Text variant="h2" maxFontSizeMultiplier={1.2}>{center}</Text> : null}
       {caption ? (
-        <Text variant="caption" tone="secondary">
+        <Text variant="caption" tone="secondary" maxFontSizeMultiplier={1.2}>
           {caption}
         </Text>
       ) : null}

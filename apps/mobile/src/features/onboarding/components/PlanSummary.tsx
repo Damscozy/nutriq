@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { isStickerName, Sticker } from "@/components/ui/Sticker";
 import { Text } from "@/components/ui/Text";
 import { GOALS } from "@/constants/profile-options";
+import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/theme";
 import type { OnboardingCompleteResponse } from "@/types/api";
 
@@ -19,6 +20,7 @@ export function PlanSummary({
   onContinue: () => void;
 }) {
   const { colors, spacing, radii } = useTheme();
+  const { tight } = useResponsive();
   const t = result.targets;
   const goal = GOALS.find((g) => g.value === result.profile.goal);
   const changing =
@@ -42,7 +44,7 @@ export function PlanSummary({
           },
         ]}
       >
-        <Sticker name={isStickerName(goal?.icon) ? goal.icon : "target"} size={72} tilt={-6} />
+        <Sticker name={isStickerName(goal?.icon) ? goal.icon : "target"} size={tight ? 56 : 72} tilt={-6} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="h2">{`Your goal: ${goal?.label ?? "Eat well"}`}</Text>
           <Text tone="secondary">
@@ -74,7 +76,7 @@ export function PlanSummary({
         ) : (
           <View
             style={{
-              flexDirection: "row",
+              flexDirection: tight ? "column" : "row",
               alignItems: "center",
               gap: spacing.lg,
             }}
@@ -88,7 +90,7 @@ export function PlanSummary({
               caption="kcal"
               label={`${Math.round(t.calories)} kilocalories a day`}
             />
-            <View style={{ flex: 1, gap: spacing.md }}>
+            <View style={tight ? { alignSelf: "stretch", gap: spacing.md } : { flex: 1, gap: spacing.md }}>
               {macros.map((m) => {
                 const share =
                   t.calories > 0

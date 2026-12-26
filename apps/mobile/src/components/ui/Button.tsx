@@ -56,6 +56,8 @@ export const Button = memo(function Button({
           borderRadius: radii.pill,
           minHeight: size === 'md' ? sizes.buttonHeight : MIN_TOUCH,
           paddingHorizontal: size === 'md' ? spacing.xl : spacing.lg,
+          paddingVertical: spacing.xs,
+          maxWidth: '100%',
           opacity: isDisabled ? 0.45 : 1,
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
         },
@@ -68,7 +70,7 @@ export const Button = memo(function Button({
       ) : (
         <View style={styles.row}>
           {icon}
-          <Text variant="bodyStrong" style={{ color: fg }} numberOfLines={1}>
+          <Text variant="bodyStrong" align="center" style={{ color: fg, flexShrink: 1 }}>
             {title}
           </Text>
           {trailingIcon}
@@ -80,5 +82,5 @@ export const Button = memo(function Button({
 
 const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
 });

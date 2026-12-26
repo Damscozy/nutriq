@@ -54,7 +54,7 @@ export const BarChart = memo(function BarChart({
       </View>
       <View style={{ flexDirection: 'row', gap: bars.length > 14 ? 2 : spacing.xs, marginTop: spacing.xs }}>
         {bars.map((b, i) => (
-          <Text key={b.key} variant="caption" tone="secondary" align="center" style={{ flex: 1 }} numberOfLines={1}>
+          <Text key={b.key} variant="caption" tone="secondary" align="center" style={{ flex: 1 }} numberOfLines={1} maxFontSizeMultiplier={1}>
             {i % every === 0 ? b.label : ''}
           </Text>
         ))}
