@@ -70,8 +70,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             name: 'MealWidget',
             displayName: 'Next meal',
             description: 'Your next meal and the calories you have left today.',
-            ios: { supportedFamilies: ['systemSmall', 'systemMedium'], initialLayout: './src/features/widget/MealWidget.ios.tsx' },
-            android: { minWidth: 180, minHeight: 110, targetCellWidth: 3, targetCellHeight: 2, initialLayout: './src/features/widget/MealWidget.android.tsx' },
+            // No `initialLayout`: it breaks the build (expo/expo#54914), so the widget is blank until the app is first opened.
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium'] },
+            android: { minWidth: 180, minHeight: 110, targetCellWidth: 3, targetCellHeight: 2 },
           },
         ],
       },
