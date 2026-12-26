@@ -21,3 +21,18 @@
   `expo-speech` speaks the stored reminder text using the configured rate/pitch/language, skipping quiet hours.
   No AI call is needed. (Background speech is not reliably possible on iOS; documented limitation.)
 - **Remote push** (Expo Push API, worker) only for server-side events: plan flagged for revalidation, weekly summary.
+
+## Delivery on time
+- The user picks how long before a meal they are reminded (`lead_minutes`: at mealtime, 5, 10, 15, 30, 45 or 60 minutes).
+- Reminders are re-synced when notification permission is granted and whenever the app returns to the foreground. Syncs
+  run one at a time, and a pending snooze is kept until its meal is eaten or skipped.
+- Android 14+ denies exact alarms by default, which can make reminders late. The reminder settings show a card that opens
+  the system setting. `USE_EXACT_ALARM` is not used, because Google Play limits it to alarm and calendar apps.
+- Reminders cover a rolling 3 days, so they stop if the app is not opened for longer than that.
+
+## Home screen widget
+- "Next meal" (iOS small and medium, Android) shows calories left today and the next meal. It uses `expo-widgets`; the
+  code is in `apps/mobile/src/features/widget`.
+- The app works out every change for the next days in advance (`buildWidgetEntries`). iOS gets them as a timeline. Android
+  has no timeline, so it redraws every 30 minutes (`plugins/withWidgetRefresh.js`) and picks the current entry.
+- Sign-out empties the widget.
