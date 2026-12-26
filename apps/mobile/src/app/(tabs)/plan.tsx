@@ -31,7 +31,7 @@ export default function Plan() {
 
   return (
     <Screen edges={['top']}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs }}>
         <Text variant="h1" accessibilityRole="header">
           My meals
         </Text>

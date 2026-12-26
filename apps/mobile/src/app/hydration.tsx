@@ -4,7 +4,7 @@ import { Alert, Pressable, View } from 'react-native';
 
 import { BarChart } from '@/components/charts/BarChart';
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text, TextField } from '@/components/ui';
+import { Button, ButtonRow, Card, CardSkeleton, Chip, ErrorState, Screen, Text, TextField } from '@/components/ui';
 import { WaterCard } from '@/features/hydration/WaterCard';
 import { useDeleteWater, useHydrationDay, useHydrationHistory, useHydrationRecommendation, useLogWater, useSetWaterTarget } from '@/features/hydration/hooks';
 import { shortDay } from '@/features/plans/model';
@@ -69,7 +69,7 @@ export default function Hydration() {
         <Card style={{ gap: spacing.xs }}>
           <Text variant="h2">Today</Text>
           {day.data.entries.map((e) => (
-            <View key={e.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.xs }}>
+            <View key={e.id} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: spacing.sm, paddingVertical: spacing.xs }}>
               <Text>
                 {e.amount_ml} ml at {time(e.logged_at)}
               </Text>
@@ -129,21 +129,15 @@ export default function Hydration() {
           hint="Between 500 and 6000 ml"
         />
         <FormError message={setTarget.error ? errorMessage(setTarget.error) : null} />
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          {rec.data ? (
-            <View style={{ flex: 1 }}>
-              <Button title="Use suggestion" variant="ghost" loading={setTarget.isPending} onPress={() => setTarget.mutate(rec.data.recommended_ml)} />
-            </View>
-          ) : null}
-          <View style={{ flex: 1 }}>
-            <Button
-              title="Save goal"
-              disabled={!targetValid}
-              loading={setTarget.isPending}
-              onPress={() => setTarget.mutate(targetMl, { onSuccess: () => setTargetText('') })}
-            />
-          </View>
-        </View>
+        <ButtonRow>
+          {rec.data ? <Button title="Use suggestion" variant="ghost" loading={setTarget.isPending} onPress={() => setTarget.mutate(rec.data.recommended_ml)} /> : null}
+          <Button
+            title="Save goal"
+            disabled={!targetValid}
+            loading={setTarget.isPending}
+            onPress={() => setTarget.mutate(targetMl, { onSuccess: () => setTargetText('') })}
+          />
+        </ButtonRow>
       </Card>
     </Screen>
   );

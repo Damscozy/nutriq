@@ -98,7 +98,7 @@ export default function MealDetail() {
       footer={
         m.status === 'planned' ? (
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <Button title="✓ Mark as eaten" accessibilityLabel="Mark as eaten" style={{ flex: 1, borderRadius: radii.pill }} onPress={() => act(m.id, 'complete')} />
+            <Button title="✓ Mark as eaten" accessibilityLabel="Mark as eaten" style={{ flex: 1, borderRadius: radii.pill, paddingHorizontal: spacing.md }} onPress={() => act(m.id, 'complete')} />
             <Button title="Skip" variant="ghost" fullWidth={false} style={{ borderRadius: radii.pill }} onPress={() => act(m.id, 'skip')} />
           </View>
         ) : (

@@ -38,9 +38,9 @@ export function SubscriptionPlanCard({ item, selected, onPress }: { item: Paywal
         gap: spacing.xs,
         opacity: product ? 1 : 0.6,
       }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
         <Text variant="bodyStrong">{intervalName}</Text>
-        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {item.plan.recommended ? <Pill label="Best value" tone="success" /> : null}
           {item.savingsPercent ? <Pill label={`Save ${item.savingsPercent}%`} tone="info" /> : null}
         </View>

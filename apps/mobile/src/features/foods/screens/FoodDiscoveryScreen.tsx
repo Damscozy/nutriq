@@ -23,8 +23,8 @@ function Section({ title, action, onAction, children, caption }: { title: string
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.xs }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="h2" accessibilityRole="header">
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+        <Text variant="h2" accessibilityRole="header" style={{ flex: 1 }}>
           {title}
         </Text>
         {action && onAction ? (
@@ -86,7 +86,7 @@ export function FoodDiscoveryScreen() {
             testID="discovery-search"
             onPress={() => router.push('/foods/search')}
             style={{ backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radii.pill, paddingHorizontal: spacing.lg, minHeight: MIN_TOUCH + 4, justifyContent: 'center' }}>
-            <Text tone="secondary" numberOfLines={1}>⌕  Search e.g. jollof, moin moin, efo riro</Text>
+            <Text tone="secondary" numberOfLines={2}>⌕  Search foods, e.g. jollof</Text>
           </Pressable>
         </View>
 

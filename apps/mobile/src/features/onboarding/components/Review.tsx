@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/theme';
 import { summarise, type SummaryRow } from '../services/summary';
 import type { OnboardingAnswers } from '../types';
@@ -29,6 +30,7 @@ export function SummaryCard({
   status?: { tone: 'warning' | 'error'; text: string };
 }) {
   const { spacing, colors } = useTheme();
+  const { tight } = useResponsive();
   return (
     <Card style={{ gap: spacing.xs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -47,11 +49,11 @@ export function SummaryCard({
         </Text>
       ) : null}
       {rows.map((r) => (
-        <View key={r.label} style={{ flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.xs, borderTopWidth: 1, borderColor: colors.border }}>
-          <Text tone="secondary" style={{ width: 110 }}>
+        <View key={r.label} style={{ flexDirection: tight ? 'column' : 'row', gap: tight ? 0 : spacing.md, paddingVertical: spacing.xs, borderTopWidth: 1, borderColor: colors.border }}>
+          <Text tone="secondary" style={tight ? undefined : { width: 110 }}>
             {r.label}
           </Text>
-          <Text style={{ flex: 1 }}>{r.value}</Text>
+          <Text style={tight ? undefined : { flex: 1 }}>{r.value}</Text>
         </View>
       ))}
     </Card>

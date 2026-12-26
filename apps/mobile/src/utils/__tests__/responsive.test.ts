@@ -1,4 +1,4 @@
-import { columnsFor, contentWidth, sizeClass } from '../responsive';
+import { columnsFor, contentWidth, sizeClass, isTight } from '../responsive';
 
 describe('responsive helpers', () => {
   it('classifies window widths', () => {
@@ -12,5 +12,27 @@ describe('responsive helpers', () => {
     expect(contentWidth(390, 20)).toBe(350);
     expect(contentWidth(1200, 20)).toBe(600);
     expect(contentWidth(10, 20)).toBe(0);
+  });
+});
+
+describe('isTight', () => {
+  it('is true on the smallest phones at the default text size', () => {
+    expect(isTight(320, 1)).toBe(true);
+    expect(isTight(360, 1)).toBe(false);
+    expect(isTight(390, 1)).toBe(false);
+  });
+
+  it('is true on ordinary phones once the system text is enlarged', () => {
+    expect(isTight(390, 1.35)).toBe(true);
+    expect(isTight(430, 1.8)).toBe(true);
+  });
+
+  it('is false on tablets even at the largest text, because text stops growing at 1.8x', () => {
+    expect(isTight(768, 1.8)).toBe(false);
+    expect(isTight(768, 3.1)).toBe(false);
+  });
+
+  it('ignores text set smaller than the default', () => {
+    expect(isTight(320, 0.8)).toBe(true);
   });
 });

@@ -15,6 +15,14 @@ export function sizeClass(width: number): SizeClass {
   return 'compact';
 }
 
+/**
+ * True when there is little room for side-by-side content: a small phone, or a larger phone with enlarged system text.
+ * Text stops growing at 1.8x (see `Text`), so the scale is capped there too.
+ */
+export function isTight(width: number, fontScale: number): boolean {
+  return width / Math.min(Math.max(fontScale, 1), 1.8) < 340;
+}
+
 /** Number of grid columns for cards at a given width. */
 export function columnsFor(width: number): 1 | 2 | 3 {
   const c = sizeClass(width);

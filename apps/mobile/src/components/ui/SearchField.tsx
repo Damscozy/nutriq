@@ -26,5 +26,5 @@ export function SearchField(props: TextInputProps & { label?: string }) {
 
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, gap: 8, minHeight: MIN_TOUCH + 4 },
-  input: { flex: 1, paddingVertical: 10 },
+  input: { flex: 1, minWidth: 0, paddingVertical: 10 },
 });

@@ -89,7 +89,7 @@ export function FeedbackScreen() {
             ))}
           </View>
           {kind === 'rating' ? (
-            <View style={{ flexDirection: 'row', gap: spacing.xs }} accessibilityRole="radiogroup" accessibilityLabel="Rating">
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }} accessibilityRole="radiogroup" accessibilityLabel="Rating">
               {[1, 2, 3, 4, 5].map((n) => (
                 <Chip key={n} label={`${n} ★`} selected={rating === n} onPress={() => setRating(n)} />
               ))}

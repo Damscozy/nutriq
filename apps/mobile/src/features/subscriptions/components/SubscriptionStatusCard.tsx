@@ -19,7 +19,7 @@ export function SubscriptionStatusCard({ status }: { status: SubscriptionStatus 
   const detail = renewalText(status);
   return (
     <Card style={{ gap: spacing.sm }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
         <Text variant="h2">NutriQ {status.tier_name}</Text>
         <Pill label={statusLabel(status)} tone={tone(status)} />
       </View>

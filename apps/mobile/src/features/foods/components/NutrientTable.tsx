@@ -15,7 +15,7 @@ export function NutrientTable({ nutrients, missing, names }: { nutrients: Scaled
           key={n.code}
           accessible
           accessibilityLabel={`${n.name}: ${n.amount} ${n.unit}${n.estimated ? ', estimated' : ''}`}
-          style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: spacing.sm, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: colors.border }}>
           <Text variant={n.code === 'energy_kcal' ? 'bodyStrong' : 'body'}>{n.name}</Text>
           <Text variant={n.code === 'energy_kcal' ? 'bodyStrong' : 'body'} testID={`nutrient-${n.code}`}>
             {n.estimated ? '≈ ' : ''}

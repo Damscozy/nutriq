@@ -116,7 +116,7 @@ export default function PlanDetail() {
 
       {p.days.map((d) => (
         <View key={d.date} style={{ gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: spacing.sm }}>
             <Text variant="h2">{longDate(d.date)}</Text>
             <Text variant="caption" tone="secondary">
               {Math.round(d.totals.calories)} kcal

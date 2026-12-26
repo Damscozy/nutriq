@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Mascot } from '@/components/ui/Mascot';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/theme';
 import { Divider } from '../components/Divider';
 import { GoogleButton } from '../components/GoogleButton';
@@ -25,6 +26,7 @@ export function SignInScreen() {
     resolver: zodResolver(signInSchema),
     defaultValues: { email: '', password: '' },
   });
+  const { tight } = useResponsive();
   const onSubmit = handleSubmit((v) => {
     if (signIn.isPending) return;
     setFormError(null);
@@ -41,7 +43,7 @@ export function SignInScreen() {
           <Text tone="secondary">Sign in to continue with your plan.</Text>
         </View>
         {/* Rodo shuts its eyes while the password is typed. */}
-        <Mascot size={112} mood={onPassword ? 'peek' : 'happy'} />
+        <Mascot size={tight ? 80 : 112} mood={onPassword ? 'peek' : 'happy'} />
       </View>
       <FormError message={formError} />
       <FormField control={control} name="email" label="Email" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" />
