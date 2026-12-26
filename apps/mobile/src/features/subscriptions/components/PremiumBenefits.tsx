@@ -1,23 +1,22 @@
 import { View } from 'react-native';
 
+import { Card } from '@/components/ui/Card';
+import { Sticker } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import type { PlanFeature } from '@/types/api';
 import { useTheme } from '@/theme';
+import { featureSticker } from '../utils/look';
 
 /** Lists only the features the server says the plan grants (and that are enabled on this server). */
 export function PremiumBenefits({ features, title }: { features: PlanFeature[]; title?: string }) {
-  const { colors, spacing, radii } = useTheme();
+  const { spacing } = useTheme();
   if (features.length === 0) return null;
   return (
-    <View style={{ gap: spacing.sm }} accessibilityRole="list">
+    <Card style={{ gap: spacing.md }}>
       {title ? <Text variant="h2">{title}</Text> : null}
       {features.map((f) => (
-        <View key={f.code} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }} accessible accessibilityLabel={`${f.name}. ${benefitDetail(f)}`}>
-          <View style={{ width: 24, height: 24, borderRadius: radii.pill, backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
-            <Text variant="label" style={{ color: colors.primary }}>
-              ✓
-            </Text>
-          </View>
+        <View key={f.code} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }} accessible accessibilityLabel={`${f.name}. ${benefitDetail(f)}`}>
+          <Sticker name={featureSticker(f.code)} size={44} />
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">{f.name}</Text>
             <Text variant="caption" tone="secondary">
@@ -26,7 +25,7 @@ export function PremiumBenefits({ features, title }: { features: PlanFeature[]; 
           </View>
         </View>
       ))}
-    </View>
+    </Card>
   );
 }
 

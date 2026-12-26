@@ -2,7 +2,9 @@ import { Redirect, router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { Mascot } from '@/components/ui/Mascot';
 import { Screen } from '@/components/ui/Screen';
+import { Sticker } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 import { PremiumBenefits } from '../components/PremiumBenefits';
@@ -11,7 +13,7 @@ import { renewalText } from '../utils/subscriptionHelpers';
 
 /** Shown only after the server has confirmed the subscription. */
 export function SubscriptionSuccessScreen() {
-  const { spacing, colors, radii } = useTheme();
+  const { spacing, fields, radii } = useTheme();
   const { status } = useSubscription();
   // Never congratulate on an unverified purchase: without server-confirmed access, show the status screen.
   if (!status?.has_premium_access) return <Redirect href="/subscriptions/manage" />;
@@ -21,16 +23,15 @@ export function SubscriptionSuccessScreen() {
   };
   return (
     <Screen footer={<Button title="Start exploring" onPress={finish} />}>
-      <View style={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.xxl }}>
-        <View style={{ width: 72, height: 72, borderRadius: radii.pill, backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center' }}>
-          <Text variant="display" style={{ color: colors.primary }}>
-            ✓
-          </Text>
+      <View style={{ alignItems: 'center', gap: spacing.md, padding: spacing.xl, borderRadius: radii.xxl, backgroundColor: fields.leaf }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+          <Mascot size={120} mood="laugh" />
+          <Sticker name="check" size={60} tilt={10} />
         </View>
         <Text variant="h1" align="center" accessibilityRole="header">
           Welcome to NutriQ {status.tier_name}
         </Text>
-        <Text tone="secondary" align="center">
+        <Text align="center">
           {status.is_trial ? 'Your free trial has started.' : 'Your subscription is active.'} {renewalText(status) ?? ''}
         </Text>
       </View>

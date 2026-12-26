@@ -8,6 +8,7 @@ export type PaywallTrigger =
   | 'advanced_plan'
   | 'progress_insights'
   | 'progress_reports'
+  | 'after_days'
   | 'manual';
 
 /** A store product as the app needs it. Prices and currency always come from the store. */

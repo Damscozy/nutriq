@@ -4,8 +4,10 @@ import { Linking, Platform, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Mascot } from '@/components/ui/Mascot';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
+import { Sticker } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import { track } from '@/services/analytics/analytics';
 import type { SubscriptionTier } from '@/types/api';
@@ -20,10 +22,11 @@ import { useCheckPendingPurchase, usePurchase } from '../hooks/usePurchase';
 import { useSubscription } from '../hooks/useSubscription';
 import type { PaywallPlan, PaywallTrigger, PurchaseFailure, StoreUnavailableReason } from '../types';
 import { legalUrls } from '../utils/legal';
+import { TRIGGER_LOOK } from '../utils/look';
 import { pricePerInterval } from '../utils/priceFormatter';
 import { storeName, TIER_RANK } from '../utils/subscriptionHelpers';
 
-const TRIGGERS: PaywallTrigger[] = ['profile', 'locked_feature', 'ai_limit', 'advanced_plan', 'progress_insights', 'progress_reports', 'manual'];
+const TRIGGERS: PaywallTrigger[] = ['profile', 'locked_feature', 'ai_limit', 'advanced_plan', 'progress_insights', 'progress_reports', 'after_days', 'manual'];
 
 const HERO: Record<PaywallTrigger, { title: string; body: string }> = {
   profile: { title: 'Get more from NutriQ', body: 'Unlock deeper planning and insights built around your goals.' },
@@ -32,6 +35,7 @@ const HERO: Record<PaywallTrigger, { title: string; body: string }> = {
   advanced_plan: { title: 'Plan further ahead', body: 'Monthly plans and AI-built plans come with Plus and Premium.' },
   progress_insights: { title: 'Understand your progress', body: 'Get personal insights from your meals, water and weight.' },
   progress_reports: { title: 'See the whole month', body: 'Monthly progress reports are part of Premium.' },
+  after_days: { title: 'Ready for more from NutriQ?', body: 'Plan further ahead and learn more from your meals. You can also stay on Free.' },
   manual: { title: 'NutriQ Plus and Premium', body: 'Pick the plan that fits how you eat.' },
 };
 
@@ -78,12 +82,12 @@ export function disclosureText(p: PaywallPlan, platform: string): string {
   return (
     `${trial}NutriQ ${p.plan.tier_name} costs ${product.priceString} per ${per}, charged to your ${account} when you confirm. ` +
     `It renews automatically every ${per} unless you cancel at least 24 hours before the current period ends. ` +
-    `Cancel anytime in your ${store} subscription settings. Deleting the app does not cancel your subscription.`
+    `Cancel anytime in ${store} subscription settings. Deleting the app does not cancel your subscription.`
   );
 }
 
 export function PaywallScreen() {
-  const { spacing } = useTheme();
+  const { fields, radii, spacing } = useTheme();
   const params = useLocalSearchParams<{ trigger?: string; upgrade?: string }>();
   const trigger = triggerParam(params.trigger);
   const sub = useSubscription();
@@ -130,6 +134,7 @@ export function PaywallScreen() {
 
   const unavailable = offerings.storeUnavailable ?? (offerings.offerings && !offerings.offerings.billing.purchases_enabled ? 'server' : null);
   const benefits = selected?.plan.features ?? inTier[0]?.plan.features ?? [];
+  const look = TRIGGER_LOOK[trigger];
   const waiting = phase === 'awaiting_verification' || phase === 'store_pending';
 
   return (
@@ -145,11 +150,15 @@ export function PaywallScreen() {
         </View>
       }>
       <PaywallHeader title={minTier === 'premium' ? 'Upgrade to Premium' : 'NutriQ plans'} onClose={close} />
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="display" accessibilityRole="header">
+      <View style={{ backgroundColor: fields[look.field], borderRadius: radii.xxl, padding: spacing.xl, gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <Mascot size={120} mood="happy" reactTo={selected?.plan.code} />
+          <Sticker name={look.sticker} size={60} tilt={10} />
+        </View>
+        <Text variant="h1" align="center" accessibilityRole="header">
           {HERO[trigger].title}
         </Text>
-        <Text tone="secondary">{HERO[trigger].body}</Text>
+        <Text align="center">{HERO[trigger].body}</Text>
       </View>
 
       {offerings.isLoading || sub.isPending ? (
