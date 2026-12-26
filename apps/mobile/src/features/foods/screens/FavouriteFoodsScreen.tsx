@@ -3,7 +3,6 @@ import { useMemo, type ReactElement } from 'react';
 import { ActivityIndicator, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HeaderGlow } from '@/components/ui/Decor';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
 import { useTheme } from '@/theme';
 import { contentFrame } from '@/utils/responsive';
@@ -21,7 +20,7 @@ export function FavouriteFoodsScreen() {
   else if (items.length === 0)
     empty = (
       <EmptyState
-        emoji="♡"
+        sticker="heart"
         title="No favourites yet"
         message="Tap the heart on any food to keep it here."
         actionLabel="Browse foods"
@@ -30,7 +29,6 @@ export function FavouriteFoodsScreen() {
     );
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <HeaderGlow variant="soft" height={320} />
       <Stack.Screen options={{ headerShown: true, title: 'Favourite foods', headerBackTitle: 'Foods' }} />
       <FlatList
         data={items}

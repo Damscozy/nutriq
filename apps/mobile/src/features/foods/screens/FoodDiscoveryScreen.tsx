@@ -3,10 +3,10 @@ import { useMemo, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HeaderGlow } from '@/components/ui/Decor';
 import { Chip } from '@/components/ui/Chip';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
+import { Sticker } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import { useProfile } from '@/features/profile/hooks';
 import { MIN_TOUCH, useTheme } from '@/theme';
@@ -66,21 +66,27 @@ export function FoodDiscoveryScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <HeaderGlow variant="soft" height={320} />
       <Stack.Screen options={{ headerShown: false }} />
       <OfflineBanner />
-      <ScrollView contentContainerStyle={[contentFrame, { padding: spacing.xl, gap: spacing.xl }]} keyboardShouldPersistTaps="handled">
+      <ScrollView keyboardShouldPersistTaps="handled">
+        <View style={[contentFrame, { padding: spacing.xl, gap: spacing.xl }]}>
         <View style={{ gap: spacing.md }}>
-          <Text variant="h1" accessibilityRole="header">
-            Foods
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text variant="h1" accessibilityRole="header">
+              Foods
+            </Text>
+            <View style={{ flexDirection: 'row' }}>
+              <Sticker name="plantain" size={64} tilt={-10} />
+              <Sticker name="fish" size={64} tilt={8} />
+            </View>
+          </View>
           <Pressable
             accessibilityRole="search"
             accessibilityLabel="Search foods"
             testID="discovery-search"
             onPress={() => router.push('/foods/search')}
-            style={{ backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, paddingHorizontal: spacing.lg, minHeight: MIN_TOUCH + 4, justifyContent: 'center' }}>
-            <Text tone="secondary">⌕  Search e.g. jollof, moin moin, efo riro</Text>
+            style={{ backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radii.pill, paddingHorizontal: spacing.lg, minHeight: MIN_TOUCH + 4, justifyContent: 'center' }}>
+            <Text tone="secondary" numberOfLines={1}>⌕  Search e.g. jollof, moin moin, efo riro</Text>
           </Pressable>
         </View>
 
@@ -147,6 +153,7 @@ export function FoodDiscoveryScreen() {
             </View>
           )}
         </Section>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

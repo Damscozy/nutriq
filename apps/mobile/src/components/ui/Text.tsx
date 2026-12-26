@@ -26,7 +26,7 @@ export const Text = memo(function Text({ variant = 'body', tone = 'default', ali
               : colors.text;
   return (
     <RNText
-      maxFontSizeMultiplier={variant === 'display' || variant === 'stat' ? 1.4 : 1.8}
+      maxFontSizeMultiplier={variant === 'display' || variant === 'stat' || variant === 'hero' ? 1.4 : 1.8}
       {...rest}
       style={[typography[variant], { color, textAlign: align }, style]}
     />

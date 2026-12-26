@@ -5,21 +5,20 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } fr
 import { errorMessage } from '@/services/api/errors';
 import { useTheme } from '@/theme';
 import { Button } from './Button';
+import { Sticker, type StickerName } from './Sticker';
 import { Text } from './Text';
 
-export function EmptyState({ title, message, actionLabel, onAction, emoji = '🥗' }: {
+export function EmptyState({ title, message, actionLabel, onAction, sticker = 'plate' }: {
   title: string;
   message: string;
   actionLabel?: string;
   onAction?: () => void;
-  emoji?: string;
+  sticker?: StickerName;
 }) {
   const { spacing } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl }}>
-      <Text variant="display" accessibilityElementsHidden importantForAccessibility="no">
-        {emoji}
-      </Text>
+      <Sticker name={sticker} size={112} tilt={-6} />
       <Text variant="h2" align="center">
         {title}
       </Text>

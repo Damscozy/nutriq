@@ -28,6 +28,7 @@ export function ForgotPasswordScreen() {
   });
   return (
     <Screen
+      field="yolk"
       keyboard
       footer={
         sentTo ? (

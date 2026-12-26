@@ -1,36 +1,45 @@
 import { Tabs } from 'expo-router';
+import { View } from 'react-native';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
 import { useReminderSync } from '@/features/reminders/hooks';
-import { fontFamilies, useTheme } from '@/theme';
+import { fontFamilies, useTheme, type FieldName } from '@/theme';
 
-const TABS: { name: string; title: string; icon: TabIconName }[] = [
-  { name: 'index', title: 'Home', icon: 'home' },
-  { name: 'plan', title: 'My Plan', icon: 'plan' },
-  { name: 'assistant', title: 'Assistant', icon: 'assistant' },
-  { name: 'progress', title: 'Progress', icon: 'progress' },
-  { name: 'profile', title: 'Profile', icon: 'profile' },
+const TABS: { name: string; title: string; icon: TabIconName; field: FieldName }[] = [
+  { name: 'index', title: 'Home', icon: 'home', field: 'yolk' },
+  { name: 'plan', title: 'My Plan', icon: 'plan', field: 'leaf' },
+  { name: 'assistant', title: 'Assistant', icon: 'assistant', field: 'lilac' },
+  { name: 'progress', title: 'Progress', icon: 'progress', field: 'sky' },
+  { name: 'profile', title: 'Profile', icon: 'profile', field: 'peach' },
 ];
 
 export default function TabsLayout() {
-  const { colors, shadows } = useTheme();
+  const { colors, fields, radii } = useTheme();
   // Signed-in and onboarded: keep local meal/water reminders in step with the plan and settings.
   useReminderSync();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, ...shadows.md },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, elevation: 0 },
         tabBarLabelStyle: { fontFamily: fontFamilies.medium, fontSize: 11 },
         tabBarAllowFontScaling: false,
+        // Beside the icon (the wide-screen default), the label would run into the coloured pill.
+        tabBarLabelPosition: 'below-icon',
       }}>
       {TABS.map((t) => (
         <Tabs.Screen
           key={t.name}
           name={t.name}
-          options={{ title: t.title, tabBarAccessibilityLabel: t.title, tabBarIcon: ({ color }) => <TabIcon name={t.icon} color={String(color)} /> }}
+          options={{ title: t.title, tabBarAccessibilityLabel: t.title, tabBarIcon: ({ color, focused }) => (
+              // The active tab wears its screen's colour.
+              <View style={{ width: 52, height: 30, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? fields[t.field] : 'transparent' }}>
+                <TabIcon name={t.icon} color={String(color)} size={22} />
+              </View>
+            ),
+          }}
         />
       ))}
     </Tabs>

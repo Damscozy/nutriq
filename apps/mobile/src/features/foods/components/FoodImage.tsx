@@ -1,10 +1,10 @@
 import { Image, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/theme';
+import { fieldFor, useTheme } from '@/theme';
 
 export function FoodImage({ uri, name, size = 56 }: { uri: string | null; name: string; size?: number }) {
-  const { colors, radii } = useTheme();
+  const { colors, fields, radii } = useTheme();
   if (uri) {
     return <Image source={{ uri }} accessibilityLabel={name} style={{ width: size, height: size, borderRadius: radii.lg, backgroundColor: colors.surfaceMuted }} />;
   }
@@ -13,7 +13,7 @@ export function FoodImage({ uri, name, size = 56 }: { uri: string | null; name: 
     <View
       accessibilityElementsHidden
       importantForAccessibility="no"
-      style={{ width: size, height: size, borderRadius: radii.lg, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: size, height: size, borderRadius: radii.lg, backgroundColor: fields[fieldFor(name)], alignItems: 'center', justifyContent: 'center' }}>
       <Text variant={size > 80 ? 'display' : 'h2'}>{name.trim().charAt(0).toUpperCase()}</Text>
     </View>
   );

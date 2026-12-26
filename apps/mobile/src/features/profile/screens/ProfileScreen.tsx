@@ -19,6 +19,7 @@ import { useAnalyticsConsent, useSetAnalyticsConsent } from '@/services/analytic
 import { errorMessage } from '@/services/api/errors';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { SubscriptionSummary } from '@/features/subscriptions/components/SubscriptionSummary';
+import { Sticker } from '@/components/ui/Sticker';
 import { useTheme } from '@/theme';
 import type { Profile, ThemePreference } from '@/types/api';
 import { usePreferencesQuery, useProfile, useUpdateProfile } from '../hooks';
@@ -89,11 +90,14 @@ export function ProfileScreen() {
 
   return (
     <Screen edges={['top']}>
-      <View>
-        <Text variant="h1" accessibilityRole="header">
-          {user?.full_name || user?.first_name}
-        </Text>
-        <Text tone="secondary">{user?.email}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="h1" accessibilityRole="header">
+            {user?.full_name || user?.first_name}
+          </Text>
+          <Text tone="secondary">{user?.email}</Text>
+        </View>
+        <Sticker name="person" size={80} tilt={4} />
       </View>
       {profile.isPending ? (
         <CardSkeleton />

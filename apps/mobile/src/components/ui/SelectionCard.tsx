@@ -1,7 +1,9 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { MIN_TOUCH, useTheme } from '@/theme';
+import { PressableScale } from './PressableScale';
+import { isStickerName, Sticker } from './Sticker';
 import { Text } from './Text';
 
 export interface SelectionCardProps {
@@ -10,41 +12,37 @@ export interface SelectionCardProps {
   selected: boolean;
   onPress: () => void;
   multi?: boolean;
-  /** Optional emoji shown on the left (decorative). */
+  /** Optional sticker name (or emoji) shown on the left. Decorative. */
   icon?: string;
 }
 
 /** Large tappable option used across onboarding (radio or checkbox semantics). */
 export const SelectionCard = memo(function SelectionCard({ title, description, selected, onPress, multi, icon }: SelectionCardProps) {
-  const { colors, radii, spacing, elevation } = useTheme();
+  const { colors, radii, spacing } = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole={multi ? 'checkbox' : 'radio'}
       accessibilityState={multi ? { checked: selected } : { selected }}
       accessibilityLabel={description ? `${title}. ${description}` : title}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.card,
-        elevation.card,
         {
           borderRadius: radii.xl,
           padding: spacing.lg,
-          borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected ? colors.primary : colors.surface,
-          opacity: pressed ? 0.9 : 1,
+          borderColor: selected ? colors.primary : colors.surface,
+          backgroundColor: selected ? colors.secondary : colors.surface,
         },
       ]}>
       {icon ? (
-        <Text style={styles.icon} accessibilityElementsHidden importantForAccessibility="no">
-          {icon}
-        </Text>
+        <View style={styles.icon}>{isStickerName(icon) ? <Sticker name={icon} size={46} /> : <Text style={styles.emoji}>{icon}</Text>}</View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong" style={selected ? { color: colors.onPrimary } : undefined}>
+        <Text variant="bodyStrong" style={selected ? { color: colors.onSecondary } : undefined}>
           {title}
         </Text>
         {description ? (
-          <Text variant="caption" tone="secondary" style={selected ? { color: colors.onPrimary, opacity: 0.8 } : undefined}>
+          <Text variant="caption" tone="secondary" style={selected ? { color: colors.onSecondary } : undefined}>
             {description}
           </Text>
         ) : null}
@@ -54,18 +52,19 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
           styles.indicator,
           {
             borderRadius: multi ? 7 : 13,
-            borderColor: selected ? colors.onPrimary : colors.border,
-            backgroundColor: selected ? colors.onPrimary : 'transparent',
+            borderColor: selected ? colors.primary : colors.border,
+            backgroundColor: selected ? colors.primary : 'transparent',
           },
         ]}>
-        {selected ? <Text style={{ color: colors.primary, fontSize: 14, lineHeight: 18 }}>✓</Text> : null}
+        {selected ? <Text style={{ color: colors.onPrimary, fontSize: 14, lineHeight: 18 }}>✓</Text> : null}
       </View>
-    </Pressable>
+    </PressableScale>
   );
 });
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, minHeight: MIN_TOUCH + 16, gap: 14 },
-  icon: { fontSize: 24, lineHeight: 30, width: 32, textAlign: 'center' },
+  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 2.5, minHeight: MIN_TOUCH + 24, gap: 14 },
+  icon: { width: 48, alignItems: 'center' },
+  emoji: { fontSize: 24, lineHeight: 30 },
   indicator: { width: 26, height: 26, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });

@@ -29,7 +29,7 @@ export const Chip = memo(function Chip({
         justifyContent: 'center',
         paddingHorizontal: spacing.md,
         borderRadius: radii.pill,
-        borderWidth: 1.5,
+        borderWidth: 2,
         borderColor: selected || onRemove ? colors.primary : colors.border,
         backgroundColor: selected || onRemove ? colors.secondary : colors.surface,
         opacity: pressed ? 0.85 : 1,

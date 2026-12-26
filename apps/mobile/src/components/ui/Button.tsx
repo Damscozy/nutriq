@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { memo, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { MIN_TOUCH, sizes, useTheme } from '@/theme';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -39,7 +40,7 @@ export const Button = memo(function Button({
   const fg =
     variant === 'primary' || variant === 'danger' ? colors.onPrimary : variant === 'secondary' ? colors.onSecondary : colors.primary;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: !!isDisabled, busy: loading }}
@@ -48,17 +49,17 @@ export const Button = memo(function Button({
         void Haptics.selectionAsync().catch(() => undefined);
         onPress?.(e);
       }}
-      style={({ pressed }) => [
+      style={[
         styles.base,
         {
           backgroundColor: bg,
           borderRadius: radii.pill,
           minHeight: size === 'md' ? sizes.buttonHeight : MIN_TOUCH,
           paddingHorizontal: size === 'md' ? spacing.xl : spacing.lg,
-          opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
+          opacity: isDisabled ? 0.45 : 1,
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
         },
-        variant === 'ghost' && { borderWidth: 1, borderColor: colors.border },
+        variant === 'ghost' && { borderWidth: 2, borderColor: colors.primary },
         style,
       ]}
       {...rest}>
@@ -73,7 +74,7 @@ export const Button = memo(function Button({
           {trailingIcon}
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 });
 

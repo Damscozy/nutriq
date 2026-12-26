@@ -6,7 +6,7 @@ import { Text } from './Text';
 export function SearchField(props: TextInputProps & { label?: string }) {
   const { colors, radii, spacing, typography } = useTheme();
   return (
-    <View style={[styles.box, { backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, paddingHorizontal: spacing.lg }]}>
+    <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.pill, paddingHorizontal: spacing.lg }]}>
       <Text tone="secondary" accessibilityElementsHidden importantForAccessibility="no">
         ⌕
       </Text>
@@ -25,6 +25,6 @@ export function SearchField(props: TextInputProps & { label?: string }) {
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH + 4 },
+  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, gap: 8, minHeight: MIN_TOUCH + 4 },
   input: { flex: 1, paddingVertical: 10 },
 });

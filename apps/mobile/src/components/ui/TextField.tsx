@@ -23,6 +23,7 @@ export function TextField({ label, error, hint, secureToggle, secureTextEntry, s
       <Text variant="label">{label}</Text>
       <View style={[styles.box, { borderColor, borderRadius: radii.lg, backgroundColor: colors.surface, paddingHorizontal: spacing.md }]}>
         <TextInput
+          {...rest}
           ref={ref}
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}
@@ -37,8 +38,7 @@ export function TextField({ label, error, hint, secureToggle, secureTextEntry, s
             rest.onBlur?.(e);
           }}
           maxFontSizeMultiplier={1.6}
-          style={[styles.input, typography.body, { color: colors.text }, style]}
-          {...rest}
+          style={[styles.input, typography.body, { color: colors.text, outlineWidth: 0, outlineColor: 'transparent' }, style]}
         />
         {suffix ? (
           <Text variant="label" tone="secondary">
@@ -72,7 +72,7 @@ export function TextField({ label, error, hint, secureToggle, secureTextEntry, s
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, minHeight: sizes.inputHeight, gap: 8 },
-  input: { flex: 1, paddingVertical: 12 },
+  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, minHeight: sizes.inputHeight, gap: 8 },
+  input: { flex: 1, minWidth: 0, paddingVertical: 12 },
   toggle: { minHeight: sizes.minTouch, justifyContent: 'center' },
 });

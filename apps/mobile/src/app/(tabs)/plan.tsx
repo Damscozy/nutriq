@@ -10,7 +10,7 @@ import { useTheme } from '@/theme';
 import { todayISO } from '@/utils/format';
 
 export default function Plan() {
-  const { spacing } = useTheme();
+  const { fields, spacing } = useTheme();
   const active = useActivePlan();
   const others = usePlans();
   const act = useMealAction();
@@ -55,7 +55,7 @@ export default function Plan() {
       ) : !plan ? (
         <Card>
           <EmptyState
-            emoji="📅"
+            sticker="calendar"
             title="No active plan"
             message="Generate a daily, weekly or monthly plan from foods that fit your diet, allergies and budget. You review every meal before it goes live."
             actionLabel="Create a meal plan"
@@ -64,7 +64,7 @@ export default function Plan() {
         </Card>
       ) : (
         <>
-          <Card onPress={() => router.push(`/plan/${plan.id}`)} accessibilityLabel={`Plan details: ${plan.title}`} style={{ gap: spacing.xs }}>
+          <Card onPress={() => router.push(`/plan/${plan.id}`)} accessibilityLabel={`Plan details: ${plan.title}`} style={{ gap: spacing.xs, backgroundColor: fields.leaf }}>
             <SourceBadge source={plan.source} />
             <Text variant="bodyStrong">{plan.title}</Text>
             <Text variant="caption" tone="secondary">

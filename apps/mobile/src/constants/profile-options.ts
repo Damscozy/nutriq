@@ -90,12 +90,12 @@ export const LANGUAGES: Option<string>[] = [
 export const CURRENCIES = ['NGN', 'GHS', 'KES', 'ZAR', 'GBP', 'USD', 'EUR'] as const;
 
 export const GOALS: Option<Goal>[] = [
-  { value: 'lose_weight', label: 'Lose weight', description: 'Filling, balanced meals to support gradual change', icon: '🔥' },
-  { value: 'gain_weight', label: 'Gain weight', description: 'Energy-dense, affordable meals', icon: '🍽️' },
-  { value: 'maintain_weight', label: 'Maintain weight', description: 'Balanced meals at your energy needs', icon: '⚖️' },
-  { value: 'build_muscle', label: 'Build muscle', description: 'Protein-rich meals to support training', icon: '💪' },
-  { value: 'healthier_habits', label: 'General healthy eating', description: 'Regular meals and better routines', icon: '🥗' },
-  { value: 'improve_nutrition', label: 'Balanced nutrition', description: 'More variety, fibre and nutrients', icon: '🌈' },
+  { value: 'lose_weight', label: 'Lose weight', description: 'Filling, balanced meals to support gradual change', icon: 'flame' },
+  { value: 'gain_weight', label: 'Gain weight', description: 'Energy-dense, affordable meals', icon: 'plate' },
+  { value: 'maintain_weight', label: 'Maintain weight', description: 'Balanced meals at your energy needs', icon: 'scale' },
+  { value: 'build_muscle', label: 'Build muscle', description: 'Protein-rich meals to support training', icon: 'muscle' },
+  { value: 'healthier_habits', label: 'General healthy eating', description: 'Regular meals and better routines', icon: 'avocado' },
+  { value: 'improve_nutrition', label: 'Balanced nutrition', description: 'More variety, fibre and nutrients', icon: 'carrot' },
 ];
 
 export const SECONDARY_GOALS: Option<SecondaryGoal>[] = [
@@ -109,11 +109,11 @@ export const SECONDARY_GOALS: Option<SecondaryGoal>[] = [
 ];
 
 export const ACTIVITY_LEVELS: Option<ActivityLevel>[] = [
-  { value: 'sedentary', label: 'Sedentary', description: 'Mostly sitting during the day, with little or no planned exercise.', icon: '🪑' },
-  { value: 'light', label: 'Lightly active', description: 'Some walking or light exercise, 1 to 3 days a week.', icon: '🚶' },
-  { value: 'moderate', label: 'Moderately active', description: 'Exercise or an active job, 3 to 5 days a week.', icon: '🚴' },
-  { value: 'active', label: 'Very active', description: 'Hard exercise or physical work, 6 to 7 days a week.', icon: '🏃' },
-  { value: 'very_active', label: 'Extremely active', description: 'Heavy physical work, or training twice a day.', icon: '🏋️' },
+  { value: 'sedentary', label: 'Sedentary', description: 'Mostly sitting during the day, with little or no planned exercise.', icon: 'active1' },
+  { value: 'light', label: 'Lightly active', description: 'Some walking or light exercise, 1 to 3 days a week.', icon: 'active2' },
+  { value: 'moderate', label: 'Moderately active', description: 'Exercise or an active job, 3 to 5 days a week.', icon: 'active3' },
+  { value: 'active', label: 'Very active', description: 'Hard exercise or physical work, 6 to 7 days a week.', icon: 'active4' },
+  { value: 'very_active', label: 'Extremely active', description: 'Heavy physical work, or training twice a day.', icon: 'active5' },
 ];
 
 export const WORK_ROUTINES: Option<WorkRoutine>[] = [
@@ -139,25 +139,25 @@ export const FOOD_CATEGORIES: Option<FoodCategoryPreference>[] = [
 ];
 
 export const DIETARY_RESTRICTIONS: Option<RestrictionCode>[] = [
-  { value: 'vegetarian', label: 'Vegetarian', description: 'No meat or fish', icon: '🥕' },
-  { value: 'vegan', label: 'Vegan', description: 'No animal products', icon: '🌱' },
-  { value: 'pescatarian', label: 'Pescatarian', description: 'Fish and seafood, no meat', icon: '🐟' },
-  { value: 'halal', label: 'Halal', icon: '🌙' },
-  { value: 'gluten_free', label: 'Gluten-free', icon: '🌾' },
-  { value: 'dairy_free', label: 'Dairy-free', icon: '🥛' },
-  { value: 'low_sodium', label: 'Low sodium', icon: '🧂' },
-  { value: 'other', label: 'Other', description: 'Tell us about it', icon: '✏️' },
+  { value: 'vegetarian', label: 'Vegetarian', description: 'No meat or fish', icon: 'carrot' },
+  { value: 'vegan', label: 'Vegan', description: 'No animal products', icon: 'leaf' },
+  { value: 'pescatarian', label: 'Pescatarian', description: 'Fish and seafood, no meat', icon: 'fish' },
+  { value: 'halal', label: 'Halal', icon: 'moon' },
+  { value: 'gluten_free', label: 'Gluten-free', icon: 'wheat' },
+  { value: 'dairy_free', label: 'Dairy-free', icon: 'milk' },
+  { value: 'low_sodium', label: 'Low sodium', icon: 'salt' },
+  { value: 'other', label: 'Other', description: 'Tell us about it', icon: 'pencil' },
 ];
 
 export const ALLERGENS: Option<Exclude<AllergenCode, 'custom'>>[] = [
-  { value: 'peanut', label: 'Groundnut / peanut', icon: '🥜' },
-  { value: 'tree_nut', label: 'Tree nuts', icon: '🌰' },
-  { value: 'milk', label: 'Milk', icon: '🥛' },
-  { value: 'egg', label: 'Egg', icon: '🥚' },
-  { value: 'fish', label: 'Fish', icon: '🐟' },
-  { value: 'shellfish', label: 'Shellfish and crayfish', icon: '🦐' },
-  { value: 'soy', label: 'Soy', icon: '🫘' },
-  { value: 'wheat', label: 'Wheat / gluten', icon: '🌾' },
+  { value: 'peanut', label: 'Groundnut / peanut', icon: 'peanut' },
+  { value: 'tree_nut', label: 'Tree nuts', icon: 'nut' },
+  { value: 'milk', label: 'Milk', icon: 'milk' },
+  { value: 'egg', label: 'Egg', icon: 'egg' },
+  { value: 'fish', label: 'Fish', icon: 'fish' },
+  { value: 'shellfish', label: 'Shellfish and crayfish', icon: 'shrimp' },
+  { value: 'soy', label: 'Soy', icon: 'beans' },
+  { value: 'wheat', label: 'Wheat / gluten', icon: 'wheat' },
 ];
 
 export const ALLERGY_SEVERITIES: Option<AllergySeverity>[] = [

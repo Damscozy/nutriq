@@ -5,6 +5,7 @@ import { BarChart } from '@/components/charts/BarChart';
 import { LineChart } from '@/components/charts/LineChart';
 import { FormError } from '@/components/forms/FormError';
 import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text, TextField } from '@/components/ui';
+import { Sticker } from '@/components/ui/Sticker';
 import { parseISODate, shortDay } from '@/features/plans/model';
 import { useAssistantStatus, useProfile, useTargets } from '@/features/profile/hooks';
 import { UpgradePrompt } from '@/features/subscriptions/components/UpgradePrompt';
@@ -171,7 +172,7 @@ function Insights({ period }: { period: Period }) {
 }
 
 export default function Progress() {
-  const { spacing, colors } = useTheme();
+  const { spacing, colors, fields } = useTheme();
   const [period, setPeriod] = useState<Period>('week');
   const today = todayISO();
   const summary = useProgressSummary(period, today);
@@ -182,9 +183,12 @@ export default function Progress() {
 
   return (
     <Screen edges={['top']} keyboard>
-      <Text variant="h1" accessibilityRole="header">
-        Progress
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="h1" accessibilityRole="header">
+          Progress
+        </Text>
+        <Sticker name="chart" size={72} tilt={6} />
+      </View>
       <View style={{ flexDirection: 'row', gap: spacing.xs }}>
         <Chip label="Last 7 days" selected={period === 'week'} onPress={() => setPeriod('week')} />
         <Chip label="Last 30 days" selected={period === 'month'} onPress={() => setPeriod('month')} />
@@ -202,7 +206,7 @@ export default function Progress() {
         <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />
       ) : s ? (
         <>
-          <Card style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg }}>
+          <Card style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg, backgroundColor: fields.sky }}>
             <Stat
               label="Meals eaten"
               value={s.adherence.planned > 0 ? `${Math.round(s.adherence.rate * 100)}%` : '—'}

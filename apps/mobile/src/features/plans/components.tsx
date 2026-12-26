@@ -5,9 +5,11 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { Pill } from '@/components/ui/Pill';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { Sticker, type StickerName } from '@/components/ui/Sticker';
 import type { FoodVerificationStatus, Macros, Meal, MealPlanSummary, MealSlot, PlanValidation } from '@/types/api';
 import { useResponsive } from '@/hooks/useResponsive';
-import { readableOn, useTheme } from '@/theme';
+import { fontFamilies, readableOn, useTheme, type FieldName } from '@/theme';
 import { formatKcal, formatMoney } from '@/utils/format';
 import { slotLabel } from './model';
 
@@ -42,33 +44,37 @@ const REVIEW: Record<Meal['review_status'], { label: string; tone: 'neutral' | '
   rejected: { label: 'Rejected', tone: 'error' },
 };
 
-const SLOT_EMOJI: Record<MealSlot, string> = {
-  breakfast: '🍳',
-  morning_snack: '🍎',
-  lunch: '🍛',
-  afternoon_snack: '🥜',
-  dinner: '🍲',
-  custom: '🍽️',
+const SLOT_ART: Record<MealSlot, { sticker: StickerName; field: FieldName }> = {
+  breakfast: { sticker: 'egg', field: 'sky' },
+  morning_snack: { sticker: 'apple', field: 'leaf' },
+  lunch: { sticker: 'rice', field: 'yolk' },
+  afternoon_snack: { sticker: 'peanut', field: 'lilac' },
+  dinner: { sticker: 'pot', field: 'peach' },
+  custom: { sticker: 'plate', field: 'leaf' },
 };
 
-/** Round meal photo, or a plate emoji when the meal has no image (never a stock photo that may not match). */
+/** Meal photo, or the meal slot's sticker when there is no image (never a stock photo that may not match). */
 export function MealPhoto({ meal, size = 104 }: { meal: Pick<Meal, 'image_url' | 'slot' | 'name'>; size?: number }) {
-  const { colors } = useTheme();
+  const { colors, fields, radii } = useTheme();
+  const borderRadius = size > 120 ? radii.xxl : radii.xl - 4;
+  const art = SLOT_ART[meal.slot];
   if (meal.image_url) {
     return (
       <Image
         source={{ uri: meal.image_url }}
         accessibilityLabel={meal.name}
-        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surfaceMuted }}
+        style={{ width: size, height: size, borderRadius, backgroundColor: colors.surfaceMuted }}
       />
     );
   }
+  // Large, the sticker stands on the page by itself. In a card it gets a tint, so the slots are easy to tell apart.
+  if (size > 120) return <Sticker name={art.sticker} size={size} tilt={-6} />;
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no"
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: size * 0.42, lineHeight: size * 0.52 }}>{SLOT_EMOJI[meal.slot]}</Text>
+      style={{ width: size, height: size, borderRadius, backgroundColor: fields[art.field], alignItems: 'center', justifyContent: 'center' }}>
+      <Sticker name={art.sticker} size={size * 0.72} tilt={-6} />
     </View>
   );
 }
@@ -77,39 +83,40 @@ export function MealPhoto({ meal, size = 104 }: { meal: Pick<Meal, 'image_url' |
 export const MealCard = memo(function MealCard({
   meal,
   mode = 'track',
+  highlight = false,
   onPress,
   onComplete,
   onSkip,
 }: {
   meal: Meal;
   mode?: 'track' | 'review';
+  /** Fills the card with the meal slot's colour: for the one meal that is next. */
+  highlight?: boolean;
   onPress?: () => void;
   onComplete?: () => void;
   onSkip?: () => void;
 }) {
-  const { colors, spacing, radii, elevation } = useTheme();
+  const { colors, fields, spacing, radii, elevation } = useTheme();
   const status = mode === 'review' ? REVIEW[meal.review_status] : STATUS[meal.status];
   // Small phones (e.g. 320 pt wide) give the text more room.
   const narrow = useResponsive().width < 360;
   const actionable = mode === 'track' && (onComplete || onSkip) && meal.status === 'planned';
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${slotLabel(meal)} at ${meal.scheduled_time}: ${meal.name}, ${Math.round(meal.totals.calories)} calories, ${status.label}`}
-      style={({ pressed }) => [
-        elevation.card,
+      style={[
         {
-          backgroundColor: colors.surface,
-          borderRadius: radii.xl + 4,
+          backgroundColor: highlight ? fields[SLOT_ART[meal.slot].field] : colors.surface,
+          borderRadius: radii.xl,
           padding: spacing.lg,
+          ...elevation.card,
           flexDirection: 'row',
           gap: spacing.md,
           alignItems: 'center',
-          borderWidth: 1,
-          borderColor: colors.border,
-          opacity: mode === 'track' && meal.status === 'skipped' ? 0.7 : pressed ? 0.92 : 1,
+          opacity: mode === 'track' && meal.status === 'skipped' ? 0.7 : 1,
         },
       ]}>
       <View style={{ flex: 1, gap: spacing.xs }}>
@@ -125,7 +132,7 @@ export const MealCard = memo(function MealCard({
           {meal.estimated_cost !== null ? ` · ≈ ${formatMoney(meal.estimated_cost, meal.currency)}` : ''}
         </Text>
         {meal.is_favourite ? (
-          <Text variant="caption" style={{ color: colors.fat }}>
+          <Text variant="caption" style={{ color: colors.warning }}>
             ★ Favourite
           </Text>
         ) : null}
@@ -138,8 +145,39 @@ export const MealCard = memo(function MealCard({
           </View>
         ) : null}
       </View>
-      <MealPhoto meal={meal} size={narrow ? 72 : 104} />
-    </Pressable>
+      {highlight && !meal.image_url ? <Sticker name={SLOT_ART[meal.slot].sticker} size={narrow ? 84 : 116} tilt={-6} /> : <MealPhoto meal={meal} size={narrow ? 72 : 104} />}
+    </PressableScale>
+  );
+});
+
+/** A meal as one row of a list: for meals that are not the next thing to do. */
+export const MealRow = memo(function MealRow({ meal, onPress, onComplete }: { meal: Meal; onPress: () => void; onComplete?: () => void }) {
+  const { spacing } = useTheme();
+  const status = STATUS[meal.status];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={`${slotLabel(meal)} at ${meal.scheduled_time}: ${meal.name}, ${Math.round(meal.totals.calories)} calories, ${status.label}`}
+        onPress={onPress}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, opacity: meal.status === 'skipped' ? 0.7 : 1 }}>
+        <MealPhoto meal={meal} size={60} />
+        <View style={{ flex: 1 }}>
+          <Text variant="bodyStrong">{slotLabel(meal)}</Text>
+          <Text variant="caption" tone="secondary" numberOfLines={2}>
+            {meal.name}
+          </Text>
+          <Text variant="caption" tone="secondary">
+            {meal.scheduled_time} · {formatKcal(meal.totals.calories)}
+          </Text>
+        </View>
+      </PressableScale>
+      {meal.status !== 'planned' ? (
+        <Pill label={status.label} tone={status.tone} />
+      ) : onComplete ? (
+        <Button title="Log" size="sm" variant="secondary" fullWidth={false} accessibilityLabel={`Mark ${slotLabel(meal)} as eaten`} onPress={onComplete} />
+      ) : null}
+    </View>
   );
 });
 
@@ -206,11 +244,11 @@ export function DayStrip({
               justifyContent: 'space-between',
               paddingVertical: spacing.sm,
               borderRadius: radii.pill,
-              backgroundColor: active ? colors.primary : colors.surface,
-              borderWidth: 1.5,
-              borderColor: active ? colors.primary : done ? colors.success : colors.border,
+              backgroundColor: active ? colors.text : colors.surface,
+              borderWidth: 2.5,
+              borderColor: active ? colors.text : done ? colors.success : colors.border,
             }}>
-            <Text variant="caption" style={{ color: active ? colors.onPrimary : colors.textSecondary, textTransform: 'uppercase' }}>
+            <Text variant="caption" style={{ color: active ? colors.background : colors.textSecondary, textTransform: 'uppercase' }}>
               {d.weekday}
             </Text>
             <View
@@ -220,9 +258,9 @@ export function DayStrip({
                 borderRadius: 18,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: active ? colors.surface : 'transparent',
+                backgroundColor: active ? colors.accent : 'transparent',
               }}>
-              <Text variant="bodyStrong" style={{ color: active ? colors.primary : colors.text }}>
+              <Text variant="bodyStrong" style={{ color: active ? readableOn(colors.accent) : colors.text }}>
                 {d.day}
               </Text>
             </View>
@@ -234,32 +272,30 @@ export function DayStrip({
 }
 
 /** Three coloured tiles (time, foods, calories), as in the meal design. */
-export function StatTiles({ tiles }: { tiles: { icon: string; label: string; color: string; onPress?: () => void; hint?: string }[] }) {
+export function StatTiles({ tiles }: { tiles: { icon: StickerName; label: string; color: string; onPress?: () => void; hint?: string }[] }) {
   const { radii, spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: spacing.sm }}>
       {tiles.map((t) => {
-        const style = { flex: 1, minHeight: 96, borderRadius: radii.xl, backgroundColor: t.color, alignItems: 'center' as const, justifyContent: 'center' as const, gap: spacing.xs, padding: spacing.sm };
+        const style = { flex: 1, minHeight: 108, borderRadius: radii.xl, backgroundColor: t.color, alignItems: 'center' as const, justifyContent: 'center' as const, gap: spacing.xs, padding: spacing.sm };
         const body = (
           <>
-            <Text style={{ fontSize: 24, lineHeight: 30 }} accessibilityElementsHidden importantForAccessibility="no">
-              {t.icon}
-            </Text>
+            <Sticker name={t.icon} size={48} />
             <Text variant="label" align="center" style={{ color: readableOn(t.color) }}>
               {t.label}
             </Text>
           </>
         );
         return t.onPress ? (
-          <Pressable
+          <PressableScale
             key={t.label}
             accessibilityRole="button"
             accessibilityLabel={t.label}
             accessibilityHint={t.hint}
             onPress={t.onPress}
-            style={({ pressed }) => [style, { opacity: pressed ? 0.85 : 1 }]}>
+            style={style}>
             {body}
-          </Pressable>
+          </PressableScale>
         ) : (
           <View key={t.label} accessibilityLabel={t.label} style={style}>
             {body}
@@ -285,13 +321,13 @@ export function MacroSplit({ m }: { m: Macros }) {
         const pct = kcal > 0 ? Math.round((r.kcal / kcal) * 100) : 0;
         return (
           <View key={r.label} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center', flex: 1 }} accessibilityLabel={`${r.label} ${pct} percent of energy, ${Math.round(r.g)} grams`}>
-            <View style={{ width: 8, height: 40, borderRadius: radii.pill, backgroundColor: colors.track, justifyContent: 'flex-end', overflow: 'hidden' }}>
+            <View style={{ width: 12, height: 40, borderRadius: radii.pill, backgroundColor: colors.track, justifyContent: 'flex-end', overflow: 'hidden' }}>
               <View style={{ height: `${Math.max(6, pct)}%`, backgroundColor: r.color }} />
             </View>
             <View>
               <Text variant="label">{r.label}</Text>
               <Text variant="caption" tone="secondary">
-                <Text variant="caption" style={{ color: r.color, fontWeight: '600' }}>{`${pct}%`}</Text>
+                <Text variant="caption" style={{ fontFamily: fontFamilies.semibold }}>{`${pct}%`}</Text>
                 {` (${Math.round(r.g)} g)`}
               </Text>
             </View>

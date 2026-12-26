@@ -42,7 +42,7 @@ export function ResetPasswordScreen() {
 
   if (done) {
     return (
-      <Screen footer={<Button title="Sign in" onPress={() => router.replace('/sign-in')} />}>
+      <Screen field="yolk" footer={<Button title="Sign in" onPress={() => router.replace('/sign-in')} />}>
         <Card tone="secondary">
           <Text variant="h2" accessibilityRole="header">
             Password updated
@@ -54,7 +54,7 @@ export function ResetPasswordScreen() {
   }
 
   return (
-    <Screen keyboard footer={<Button title="Set new password" loading={reset.isPending} onPress={() => void onSubmit()} />}>
+    <Screen field="yolk" keyboard footer={<Button title="Set new password" loading={reset.isPending} onPress={() => void onSubmit()} />}>
       <Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />
       <View style={{ gap: spacing.xs }}>
         <Text variant="h1" accessibilityRole="header">

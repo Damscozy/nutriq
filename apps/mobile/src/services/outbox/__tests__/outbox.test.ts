@@ -4,7 +4,7 @@ import { ApiError } from '@/services/api/errors';
 import { hydrationApi, mealsApi, progressApi } from '@/services/api/endpoints';
 import type { Meal } from '@/types/api';
 
-import { flushOutbox, mapMeals, pendingWaterMl, pendingWeights, queueMealAction, queueWater, queueWeight, useOutboxStore } from '../outbox';
+import { flushOutbox, mapMeals, pendingWaterMl, pendingWeights, queueMealAction, queueWater, queueWeight, startOutbox, useOutboxStore } from '../outbox';
 
 jest.mock('@/services/api/endpoints', () => ({
   mealsApi: { complete: jest.fn(), skip: jest.fn(), reset: jest.fn() },
@@ -57,6 +57,22 @@ describe('outbox', () => {
     await flushOutbox(qc);
     expect(api.complete).toHaveBeenCalledWith('m1', { client_id: expect.any(String), occurred_at: '2026-12-14T12:00:00.000Z' });
     expect(useOutboxStore.getState().items).toHaveLength(0);
+  });
+
+  it('settles after a tap while the cache listener is running, also when the action is undone', () => {
+    onlineManager.setOnline(false);
+    const qc = client();
+    const stop = startOutbox(qc);
+    const lunch = () => qc.getQueryData<{ meals: Meal[] }>(['dashboard', '2026-12-14'])?.meals[0];
+    queueMealAction(qc, 'm1', 'complete');
+    expect(lunch()?.status).toBe('completed');
+    queueMealAction(qc, 'm1', 'reset');
+    expect(lunch()?.status).toBe('planned');
+    // Fresh data from the server still shows the queued change.
+    qc.setQueryData(['dashboard', '2026-12-14'], { meals: [{ ...base, status: 'completed' }], next_meal: null });
+    expect(lunch()?.status).toBe('planned');
+    stop();
+    onlineManager.setOnline(true);
   });
 
   it('keeps items on transient failures and drops permanent rejections', async () => {

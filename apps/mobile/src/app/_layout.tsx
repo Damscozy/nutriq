@@ -1,4 +1,5 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
+import { BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,7 +14,7 @@ import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
 import { useAnalyticsSession } from '@/services/analytics/hooks';
 import { routeFor, useSessionStore } from '@/stores/session-store';
-import { AppThemeProvider, fontFamilies, headerWash, useTheme } from '@/theme';
+import { AppThemeProvider, fontFamilies, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -46,11 +47,11 @@ function RootNavigator() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: theme.colors.background },
-          // Headers blend into the soft teal wash that Screen draws below them.
-          headerStyle: { backgroundColor: headerWash[theme.scheme].mid },
+          // Headers sit on the page, without a bar of their own.
+          headerStyle: { backgroundColor: theme.colors.background },
           headerShadowVisible: false,
           headerTintColor: theme.colors.text,
-          headerTitleStyle: { fontFamily: fontFamilies.semibold },
+          headerTitleStyle: { fontFamily: fontFamilies.heading },
         }}>
         {/* Unauthenticated */}
         <Stack.Protected guard={route === 'auth'}>
@@ -95,7 +96,7 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold });
   const restore = useSessionStore((s) => s.restore);
 
   useEffect(() => {

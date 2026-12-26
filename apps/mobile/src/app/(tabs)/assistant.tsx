@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text } from '@/components/ui';
+import { Mascot } from '@/components/ui/Mascot';
 import { useConversations, useCreateConversation, useSuggestions } from '@/features/assistant/hooks';
 import { useAssistantStatus } from '@/features/profile/hooks';
 import { errorMessage } from '@/services/api/errors';
@@ -10,7 +11,7 @@ import { useIsOnline } from '@/stores/network-store';
 import { useTheme } from '@/theme';
 
 export default function Assistant() {
-  const { spacing } = useTheme();
+  const { fields, spacing } = useTheme();
   const status = useAssistantStatus();
   const configured = status.data?.configured === true;
   const conversations = useConversations(configured);
@@ -25,15 +26,18 @@ export default function Assistant() {
 
   return (
     <Screen edges={['top']}>
-      <Text variant="h1" accessibilityRole="header">
-        Nutrition assistant
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Text variant="h1" accessibilityRole="header" style={{ flex: 1 }}>
+          Nutrition assistant
+        </Text>
+        <Mascot size={96} mood={status.data && !configured ? 'asleep' : 'happy'} />
+      </View>
       {status.isPending ? (
         <CardSkeleton />
       ) : status.isError ? (
         <ErrorState error={status.error} onRetry={() => void status.refetch()} />
       ) : !configured ? (
-        <Card style={{ gap: spacing.xs }}>
+        <Card style={{ gap: spacing.xs, backgroundColor: fields.lilac }}>
           <Text variant="bodyStrong">The assistant isn’t switched on yet</Text>
           <Text tone="secondary">
             This NutriQ server doesn’t have an AI provider configured, so chat is unavailable. Meal plans still work with the rule-based planner in
