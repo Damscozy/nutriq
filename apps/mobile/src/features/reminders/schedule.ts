@@ -65,7 +65,7 @@ export function buildReminderSchedule(meals: Meal[], s: ReminderSettings, now: D
           kind: 'meal',
           at,
           mealId: m.id,
-          title: s.lead_minutes > 0 ? `${label} in ${s.lead_minutes} minutes` : `Time for ${label.toLowerCase()}`,
+          title: s.lead_minutes > 0 ? `${label} in ${s.lead_minutes === 60 ? '1 hour' : `${s.lead_minutes} minutes`}` : `Time for ${label.toLowerCase()}`,
           body: `${m.name} at ${m.scheduled_time.slice(0, 5)}.`,
         });
       }
