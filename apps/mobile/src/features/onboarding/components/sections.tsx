@@ -425,8 +425,8 @@ export function AllergiesSection({ value, onChange, errors }: SectionEditorProps
     <View style={{ gap: spacing.lg }}>
       <FieldGroup title="Do you have any food allergies?" hint="Allergies are safety rules: foods containing them are never suggested." error={errors.allergy_status}>
         <View style={{ gap: spacing.sm }} accessibilityRole="radiogroup">
-          <SelectionCard icon="⚠️" title="Yes, I have food allergies" selected={has} onPress={() => onChange({ allergy_status: 'has_allergies' })} />
-          <SelectionCard icon="✅" title="No known food allergies" selected={value.allergy_status === 'none_known'} onPress={() => onChange({ allergy_status: 'none_known', allergies: [] })} />
+          <SelectionCard icon="alert" title="Yes, I have food allergies" selected={has} onPress={() => onChange({ allergy_status: 'has_allergies' })} />
+          <SelectionCard icon="check" title="No known food allergies" selected={value.allergy_status === 'none_known'} onPress={() => onChange({ allergy_status: 'none_known', allergies: [] })} />
         </View>
       </FieldGroup>
       {has ? (

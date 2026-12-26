@@ -9,7 +9,7 @@ import { useMeal, useMealAction, usePatchMeal, useSubstitute, useSubstitutes } f
 import { longDate, slotLabel } from '@/features/plans/model';
 import { errorMessage } from '@/services/api/errors';
 import { useIsOnline } from '@/stores/network-store';
-import { onboardingDecor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import type { Macros } from '@/types/api';
 import { formatKcal, formatMoney } from '@/utils/format';
 
@@ -75,7 +75,7 @@ function SubstitutePicker({ mealId, itemId, onDone }: { mealId: string; itemId: 
 
 export default function MealDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors, spacing, radii } = useTheme();
+  const { colors, fields, spacing, radii } = useTheme();
   const meal = useMeal(id);
   const act = useMealAction();
   const patch = usePatchMeal();
@@ -107,7 +107,7 @@ export default function MealDetail() {
       }>
       <Stack.Screen options={{ headerShown: true, title: slotLabel(m) }} />
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
-        <MealPhoto meal={m} size={180} />
+        <MealPhoto meal={m} size={200} />
         <Text variant="caption" tone="secondary">
           {longDate(m.date)} · {m.scheduled_time}
         </Text>
@@ -127,9 +127,9 @@ export default function MealDetail() {
 
       <StatTiles
         tiles={[
-          { icon: '⏱️', label: m.prep_minutes ? `${m.prep_minutes} min` : 'No prep time', color: colors.primary },
-          { icon: '🥣', label: `${m.items.length} ${m.items.length === 1 ? 'food' : 'foods'}`, color: colors.water },
-          { icon: '🔥', label: formatKcal(m.totals.calories), color: onboardingDecor.progress },
+          { icon: 'clock', label: m.prep_minutes ? `${m.prep_minutes} min` : 'No prep time', color: fields.lilac },
+          { icon: 'plate', label: `${m.items.length} ${m.items.length === 1 ? 'food' : 'foods'}`, color: fields.sky },
+          { icon: 'flame', label: formatKcal(m.totals.calories), color: fields.peach },
         ]}
       />
 

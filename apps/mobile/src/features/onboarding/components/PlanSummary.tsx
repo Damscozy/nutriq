@@ -2,6 +2,7 @@ import { View } from "react-native";
 
 import { ProgressRing } from "@/components/charts/ProgressRing";
 import { Button } from "@/components/ui/Button";
+import { isStickerName, Sticker } from "@/components/ui/Sticker";
 import { Text } from "@/components/ui/Text";
 import { GOALS } from "@/constants/profile-options";
 import { useTheme } from "@/theme";
@@ -17,14 +18,14 @@ export function PlanSummary({
   result: OnboardingCompleteResponse;
   onContinue: () => void;
 }) {
-  const { colors, spacing, radii, elevation } = useTheme();
+  const { colors, spacing, radii } = useTheme();
   const t = result.targets;
   const goal = GOALS.find((g) => g.value === result.profile.goal);
   const changing =
     result.profile.goal === "lose_weight" ||
     result.profile.goal === "gain_weight";
   const macros = [
-    { key: "protein_g" as const, label: "Protein", color: colors.water },
+    { key: "protein_g" as const, label: "Protein", color: colors.protein },
     { key: "carbs_g" as const, label: "Carbs", color: colors.carbs },
     { key: "fat_g" as const, label: "Fat", color: colors.fat },
   ];
@@ -32,25 +33,16 @@ export function PlanSummary({
     <View style={{ gap: spacing.lg }}>
       <View
         style={[
-          elevation.card,
           {
             backgroundColor: colors.secondary,
             borderRadius: radii.xl,
             padding: spacing.lg,
             flexDirection: "row",
             gap: spacing.md,
-            borderWidth: 1.5,
-            borderColor: colors.primary,
           },
         ]}
       >
-        <Text
-          style={{ fontSize: 34, lineHeight: 40 }}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        >
-          {goal?.icon ?? "🎯"}
-        </Text>
+        <Sticker name={isStickerName(goal?.icon) ? goal.icon : "target"} size={72} tilt={-6} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="h2">{`Your goal: ${goal?.label ?? "Eat well"}`}</Text>
           <Text tone="secondary">
@@ -63,14 +55,11 @@ export function PlanSummary({
 
       <View
         style={[
-          elevation.card,
           {
             backgroundColor: colors.surface,
             borderRadius: radii.xl,
             padding: spacing.lg,
             gap: spacing.lg,
-            borderWidth: 1,
-            borderColor: colors.border,
           },
         ]}
       >
@@ -125,7 +114,7 @@ export function PlanSummary({
                     </View>
                     <View
                       style={{
-                        height: 6,
+                        height: 10,
                         borderRadius: radii.pill,
                         backgroundColor: colors.track,
                         overflow: "hidden",

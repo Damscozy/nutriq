@@ -12,7 +12,7 @@ export type TabIconName = keyof typeof PATHS;
 
 export function TabIcon({ name, color, size = 24 }: { name: TabIconName; color: string; size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
       <Path d={PATHS[name]} />
     </Svg>
   );

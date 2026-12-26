@@ -1,4 +1,4 @@
-import { darkColors, darkTheme, lightColors, lightTheme, readableOn, type ColorTokens } from '../tokens';
+import { darkColors, darkTheme, fieldFor, lightColors, lightTheme, readableOn, type ColorTokens } from '../tokens';
 
 /** WCAG relative luminance contrast ratio between two #RRGGBB colours. */
 function contrast(a: string, b: string): number {
@@ -15,13 +15,22 @@ function contrast(a: string, b: string): number {
 
 describe('design tokens', () => {
   it('uses the brand palette exactly', () => {
-    expect(lightColors).toMatchObject({
-      primary: '#143A33', onPrimary: '#D7F37A', accent: '#D7F37A', background: '#EEF5E8', surface: '#FFFFFF',
-      text: '#0F231F', textSecondary: '#55685F', border: '#D6E3CF',
-    });
-    expect(darkColors).toMatchObject({
-      primary: '#D7F37A', onPrimary: '#10231F', background: '#0D2622', surface: '#173430', text: '#F1F6EE', textSecondary: '#A6BAB3', border: '#2A4A44',
-    });
+    expect(lightColors).toMatchObject({ primary: '#076336', background: '#FAF9FC', surface: '#FFFFFF', text: '#2A1533', accent: '#FFC933' });
+    expect(darkColors).toMatchObject({ primary: '#7BDC8F', background: '#1C1023', surface: '#2B1B34', text: '#F8F3FB', accent: '#FFC933' });
+  });
+
+  it.each([lightTheme, darkTheme])('keeps text and actions readable on every colour field ($scheme)', ({ colors, fields }) => {
+    for (const field of Object.values(fields)) {
+      expect(contrast(colors.text, field)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.textSecondary, field)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.primary, field)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.error, field)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('gives a key the same field every time', () => {
+    expect(fieldFor('jollof')).toBe(fieldFor('jollof'));
+    expect(Object.keys(lightTheme.fields)).toContain(fieldFor(''));
   });
 
   it('keeps light and dark themes structurally identical', () => {
@@ -36,12 +45,15 @@ describe('design tokens', () => {
     expect(contrast(c.text, c.background)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.text, c.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
-    // Secondary text is used for captions and hints: AA for large text at least.
-    expect(contrast(c.textSecondary, c.surface)).toBeGreaterThanOrEqual(3);
+    expect(contrast(c.textSecondary, c.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.textSecondary, c.background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.onSecondary, c.secondary)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.error, c.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.warning, c.surface)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('picks readable text for coloured tiles', () => {
-    expect(readableOn('#D7F37A')).toBe('#10231F');
-    expect(readableOn('#143A33')).toBe('#FFFFFF');
+    expect(readableOn('#FFC933')).toBe('#2A1533');
+    expect(readableOn('#076336')).toBe('#FFFFFF');
   });
 });

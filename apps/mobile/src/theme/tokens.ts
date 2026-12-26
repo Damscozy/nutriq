@@ -29,56 +29,97 @@ export interface ColorTokens {
 }
 
 export const lightColors: ColorTokens = {
-  // Light companion to the dark green brand look: mint background, deep green buttons with lime text.
-  primary: '#143A33',
-  onPrimary: '#D7F37A',
-  secondary: '#E6F7B8',
-  onSecondary: '#143A33',
-  accent: '#D7F37A',
-  background: '#EEF5E8',
+  // Aubergine ink on a cool paper grey, palm-leaf green for actions. Colour comes from `fields` and the stickers.
+  primary: '#076336',
+  onPrimary: '#FFFFFF',
+  secondary: '#DDF3D3',
+  onSecondary: '#08522F',
+  accent: '#FFC933',
+  background: '#FAF9FC',
   surface: '#FFFFFF',
-  surfaceMuted: '#E3EEDC',
-  text: '#0F231F',
-  textSecondary: '#55685F',
-  border: '#D6E3CF',
-  warning: '#C77700',
-  warningSurface: '#FCEFD6',
-  error: '#C9443C',
-  errorSurface: '#FBE5E3',
-  success: '#2F8F4E',
-  overlay: 'rgba(8, 24, 20, 0.45)',
-  protein: '#1E9BD0',
-  carbs: '#7FA31C',
-  fat: '#E08A00',
-  water: '#1E9BD0',
-  track: '#E0EAD9',
+  surfaceMuted: '#EAE7F0',
+  text: '#2A1533',
+  textSecondary: '#5D4B68',
+  border: '#D9D3E0',
+  warning: '#9A5200',
+  warningSurface: '#FFEFC2',
+  error: '#A3200F',
+  errorSurface: '#FFE1DA',
+  success: '#16894F',
+  overlay: 'rgba(42, 21, 51, 0.5)',
+  protein: '#E8512F',
+  carbs: '#F0B000',
+  fat: '#8F6BEB',
+  water: '#2C9BE0',
+  track: '#E4E0EA',
 };
 
 export const darkColors: ColorTokens = {
-  // The brand look: deep green background, translucent-feeling green cards, lime for actions and selections.
-  primary: '#D7F37A',
-  onPrimary: '#10231F',
-  secondary: '#24443D',
-  onSecondary: '#D7F37A',
-  accent: '#D7F37A',
-  background: '#0D2622',
-  surface: '#173430',
-  surfaceMuted: '#1F3F39',
-  text: '#F1F6EE',
-  textSecondary: '#A6BAB3',
-  border: '#2A4A44',
-  warning: '#F5A524',
-  warningSurface: '#3A3320',
-  error: '#FF8A7E',
-  errorSurface: '#3A2422',
-  success: '#9BE07A',
+  // The same market after dark: aubergine surfaces, a brighter leaf green for actions.
+  primary: '#7BDC8F',
+  onPrimary: '#1C1023',
+  secondary: '#244A34',
+  onSecondary: '#C8F5CF',
+  accent: '#FFC933',
+  background: '#1C1023',
+  surface: '#2B1B34',
+  surfaceMuted: '#3A2845',
+  text: '#F8F3FB',
+  textSecondary: '#C3B3CD',
+  border: '#4B3757',
+  warning: '#FFC25C',
+  warningSurface: '#4A3512',
+  error: '#FFA08F',
+  errorSurface: '#4D231F',
+  success: '#7BDC8F',
   overlay: 'rgba(0, 0, 0, 0.6)',
-  protein: '#4CC3F0',
-  carbs: '#D7F37A',
-  fat: '#F5A524',
-  water: '#4CC3F0',
-  track: '#2A4A44',
+  protein: '#FF7D5E',
+  carbs: '#FFC933',
+  fat: '#B79CFF',
+  water: '#6CC4FF',
+  track: '#47344F',
 };
+
+/**
+ * Flat colour for whole first-run pages, and for a few strong cards and tiles inside the app, where the page itself
+ * stays near white. Each area owns one: Home yolk, My Plan leaf, Assistant lilac, Progress sky, Profile peach. Text,
+ * actions and errors meet WCAG AA on every field.
+ */
+export const fields = {
+  light: { yolk: '#FFC933', leaf: '#BDE8B0', lilac: '#D9C8FF', sky: '#BFE3FF', peach: '#FFC7B3' },
+  dark: { yolk: '#663C0E', leaf: '#1F4A33', lilac: '#443067', sky: '#1C4260', peach: '#61302A' },
+} as const;
+
+export type FieldName = keyof (typeof fields)['light'];
+
+const FIELD_ORDER: FieldName[] = ['leaf', 'yolk', 'sky', 'peach', 'lilac'];
+
+/** A steady colour for something without its own (a food, a category): the same key always gets the same field. */
+export function fieldFor(key: string): FieldName {
+  let n = 0;
+  for (const ch of key) n = (n * 31 + ch.charCodeAt(0)) % 9973;
+  return FIELD_ORDER[n % FIELD_ORDER.length]!;
+}
+
+/** Paint for the illustrations. The same in light and dark, as a printed sticker would be. */
+export const stickerColors = {
+  white: '#FFFFFF',
+  cream: '#FFF1D0',
+  ink: '#2A1533',
+  tomato: '#EE4B2B',
+  coral: '#FF8A6B',
+  blush: '#FF9C85',
+  orange: '#F98A1D',
+  yolk: '#FFB800',
+  tomatoDeep: '#CC3420',
+  leaf: '#1F9D55',
+  lime: '#B6E04B',
+  sky: '#5DB9F5',
+  lilac: '#A98BF5',
+  tan: '#E0A766',
+  brown: '#8A4B2A',
+  mist: '#D5CDE0',
+} as const;
 
 export const spacing = {
   none: 0,
@@ -97,7 +138,8 @@ export const radii = {
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 24,
+  xl: 28,
+  xxl: 40,
   pill: 999,
 } as const;
 
@@ -106,17 +148,21 @@ export const fontFamilies = {
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',
   bold: 'Inter_700Bold',
+  display: 'BricolageGrotesque_800ExtraBold',
+  heading: 'BricolageGrotesque_700Bold',
 } as const;
 
 export const typography = {
-  display: { fontFamily: fontFamilies.bold, fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },
-  h1: { fontFamily: fontFamilies.semibold, fontSize: 24, lineHeight: 32, letterSpacing: -0.3 },
-  h2: { fontFamily: fontFamilies.semibold, fontSize: 18, lineHeight: 26 },
+  display: { fontFamily: fontFamilies.display, fontSize: 42, lineHeight: 44, letterSpacing: -1.2 },
+  h1: { fontFamily: fontFamilies.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.7 },
+  h2: { fontFamily: fontFamilies.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   body: { fontFamily: fontFamilies.regular, fontSize: 16, lineHeight: 24 },
   bodyStrong: { fontFamily: fontFamilies.semibold, fontSize: 16, lineHeight: 24 },
   caption: { fontFamily: fontFamilies.regular, fontSize: 13, lineHeight: 18 },
   label: { fontFamily: fontFamilies.medium, fontSize: 14, lineHeight: 20 },
-  stat: { fontFamily: fontFamilies.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
+  /** The one big number on a screen. */
+  hero: { fontFamily: fontFamilies.display, fontSize: 68, lineHeight: 70, letterSpacing: -2.5 },
+  stat: { fontFamily: fontFamilies.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.6 },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
@@ -124,21 +170,21 @@ export type TypographyVariant = keyof typeof typography;
 export const shadows = {
   none: {},
   sm: {
-    shadowColor: '#0B1A14',
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
+    shadowColor: '#2A1533',
+    shadowOpacity: 0.07,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
     elevation: 1,
   },
   md: {
-    shadowColor: '#0B1A14',
+    shadowColor: '#2A1533',
     shadowOpacity: 0.08,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
   lg: {
-    shadowColor: '#0B1A14',
+    shadowColor: '#2A1533',
     shadowOpacity: 0.12,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },
@@ -160,7 +206,7 @@ export const elevation = {
 /** Component dimensions in points. */
 export const sizes = {
   minTouch: 44,
-  buttonHeight: 52,
+  buttonHeight: 56,
   buttonHeightCompact: 40,
   inputHeight: 52,
   chipHeight: 36,
@@ -191,12 +237,13 @@ export function readableOn(hex: string): string {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.3 ? '#10231F' : '#FFFFFF';
+  return lum > 0.3 ? stickerColors.ink : '#FFFFFF';
 }
 
 export interface Theme {
   scheme: 'light' | 'dark';
   colors: ColorTokens;
+  fields: Record<FieldName, string>;
   spacing: typeof spacing;
   radii: typeof radii;
   typography: typeof typography;
@@ -205,30 +252,7 @@ export interface Theme {
   sizes: typeof sizes;
 }
 
-/**
- * Onboarding uses its own light palette (teal header glow, white option cards, orange progress), whatever the app
- * theme is, so the first-run flow looks the same for everyone.
- */
-/** Onboarding always uses the dark green brand look, whatever the app theme is. */
-export const onboardingColors: ColorTokens = { ...darkColors };
+const shared = { spacing, radii, typography, shadows, elevation, sizes };
 
-/** Decorative colours for the onboarding header and progress bar. */
-export const onboardingDecor = {
-  headerTop: '#0D2622',
-  headerMid: '#3E6B45',
-  orbLight: '#F2FFC4',
-  orbMid: '#B7DA5C',
-  orbDark: '#3E6B45',
-  progress: '#F5A524',
-  onProgress: '#10231F',
-} as const;
-
-/** Soft header wash for in-app screens: a light teal tint that keeps dark text readable. */
-export const headerWash = {
-  light: { top: '#C9E7A6', mid: '#E2F0D6' },
-  dark: { top: '#4B7A47', mid: '#15332D' },
-} as const;
-
-export const lightTheme: Theme = { scheme: 'light', colors: lightColors, spacing, radii, typography, shadows, elevation, sizes };
-export const darkTheme: Theme = { scheme: 'dark', colors: darkColors, spacing, radii, typography, shadows, elevation, sizes };
-export const onboardingTheme: Theme = { scheme: 'dark', colors: onboardingColors, spacing, radii, typography, shadows, elevation, sizes };
+export const lightTheme: Theme = { scheme: 'light', colors: lightColors, fields: fields.light, ...shared };
+export const darkTheme: Theme = { scheme: 'dark', colors: darkColors, fields: fields.dark, ...shared };

@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { FormError } from '@/components/forms/FormError';
 import { FormField } from '@/components/forms/FormField';
 import { Button } from '@/components/ui/Button';
+import { Mascot } from '@/components/ui/Mascot';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
@@ -19,6 +20,7 @@ export function SignInScreen() {
   const { spacing } = useTheme();
   const signIn = useSignIn();
   const [formError, setFormError] = useState<string | null>(null);
+  const [onPassword, setOnPassword] = useState(false);
   const { control, handleSubmit, setError } = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: '', password: '' },
@@ -29,13 +31,17 @@ export function SignInScreen() {
     signIn.mutate(v, { onError: (e) => setFormError(applyServerErrors(e, setError, ['email', 'password'])) });
   });
   return (
-    <Screen keyboard footer={<Button title="Sign in" loading={signIn.isPending} onPress={() => void onSubmit()} />}>
+    <Screen field="yolk" keyboard footer={<Button title="Sign in" loading={signIn.isPending} onPress={() => void onSubmit()} />}>
       <Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="h1" accessibilityRole="header">
-          Welcome back
-        </Text>
-        <Text tone="secondary">Sign in to continue with your plan.</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <View style={{ flex: 1, gap: spacing.xs }}>
+          <Text variant="h1" accessibilityRole="header">
+            Welcome back
+          </Text>
+          <Text tone="secondary">Sign in to continue with your plan.</Text>
+        </View>
+        {/* Rodo shuts its eyes while the password is typed. */}
+        <Mascot size={112} mood={onPassword ? 'peek' : 'happy'} />
       </View>
       <FormError message={formError} />
       <FormField control={control} name="email" label="Email" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" />
@@ -46,6 +52,8 @@ export function SignInScreen() {
         secureTextEntry
         secureToggle
         autoComplete="current-password"
+        onFocus={() => setOnPassword(true)}
+        onBlur={() => setOnPassword(false)}
         textContentType="password"
         returnKeyType="go"
         onSubmitEditing={() => void onSubmit()}

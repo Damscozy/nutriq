@@ -39,6 +39,7 @@ export function VerifyEmailScreen() {
   });
   return (
     <Screen
+      field="yolk"
       keyboard
       footer={
         <>

@@ -38,7 +38,7 @@ export function SignUpScreen() {
     register.mutate(v, { onError: (e) => setFormError(applyServerErrors(e, setError, FIELDS)) });
   });
   return (
-    <Screen keyboard footer={<Button title="Create account" loading={register.isPending} onPress={() => void onSubmit()} />}>
+    <Screen field="yolk" keyboard footer={<Button title="Create account" loading={register.isPending} onPress={() => void onSubmit()} />}>
       <Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <View style={{ gap: spacing.xs }}>
         <Text variant="h1" accessibilityRole="header">

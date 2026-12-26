@@ -1,8 +1,11 @@
 import { Stack } from 'expo-router';
 
-import { useTheme } from '@/theme';
+import { FirstRunTheme, lightTheme } from '@/theme';
 
 export default function OnboardingLayout() {
-  const { colors } = useTheme();
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />;
+  return (
+    <FirstRunTheme>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: lightTheme.colors.background } }} />
+    </FirstRunTheme>
+  );
 }

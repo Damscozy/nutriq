@@ -1,21 +1,20 @@
-/** Visual frame for onboarding: teal header glow, a soft orb, round back button and an orange progress bar. */
+/** Visual frame for onboarding: round back button and the step dots. */
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 
-export { HeaderGlow, Orb } from '@/components/ui/Decor';
-
 export function BackButton({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.back, { opacity: pressed ? 0.7 : 1 }]}>
-      <Text style={{ color: '#FFFFFF', fontSize: 22, lineHeight: 26 }}>‹</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.back, { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 }]}>
+      <Text style={{ color: colors.text, fontSize: 22, lineHeight: 26 }}>‹</Text>
     </Pressable>
   );
 }
 
-/** Segmented dots: the current step is a long lime pill, as in the design. */
+/** Segmented dots: the current step is a long pill. */
 export const OnboardingProgress = memo(function OnboardingProgress({ step, total }: { step: number; total: number }) {
   const { colors, radii } = useTheme();
   const current = Math.min(Math.max(step, 1), total);
@@ -36,7 +35,7 @@ export const OnboardingProgress = memo(function OnboardingProgress({ step, total
               width: active ? 28 : 8,
               height: 8,
               borderRadius: radii.pill,
-              backgroundColor: active ? colors.primary : done ? colors.primary : colors.border,
+              backgroundColor: active ? colors.primary : done ? colors.primary : colors.surface,
               opacity: done ? 0.55 : 1,
             }}
           />
@@ -53,8 +52,5 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
   },
 });

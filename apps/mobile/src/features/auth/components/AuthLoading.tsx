@@ -1,5 +1,6 @@
 import { ActivityIndicator, View } from 'react-native';
 
+import { Mascot } from '@/components/ui/Mascot';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 
@@ -11,11 +12,7 @@ export function AuthLoading() {
       accessibilityLabel="Loading your account"
       accessibilityRole="progressbar"
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, backgroundColor: colors.background }}>
-      <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <Text variant="h1" tone="inverse">
-          N
-        </Text>
-      </View>
+      <Mascot size={120} />
       <ActivityIndicator color={colors.primary} />
       <Text tone="secondary">Getting things ready…</Text>
     </View>

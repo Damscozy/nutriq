@@ -18,7 +18,10 @@ export function FormField<T extends FieldValues>({ control, name, ...rest }: Pro
           {...rest}
           value={field.value == null ? '' : String(field.value)}
           onChangeText={field.onChange}
-          onBlur={field.onBlur}
+          onBlur={(e) => {
+            field.onBlur();
+            rest.onBlur?.(e);
+          }}
           error={fieldState.error?.message}
         />
       )}

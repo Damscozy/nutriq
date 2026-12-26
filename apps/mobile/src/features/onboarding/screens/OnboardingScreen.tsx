@@ -16,25 +16,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FormError } from "@/components/forms/FormError";
 import { Button } from "@/components/ui/Button";
+import { Mascot } from "@/components/ui/Mascot";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
+import { Sticker, type StickerName } from "@/components/ui/Sticker";
 import { Text } from "@/components/ui/Text";
 import { AuthLoading } from "@/features/auth/components/AuthLoading";
 import { useSessionStore } from "@/features/auth/stores/session-store";
 import { ApiError } from "@/services/api/errors";
 import { useIsOnline } from "@/stores/network-store";
-import {
-  onboardingDecor,
-  onboardingTheme,
-  ThemeContext,
-  useTheme,
-} from "@/theme";
+import { useTheme, type FieldName } from "@/theme";
 import type { OnboardingCompleteResponse } from "@/types/api";
-import {
-  BackButton,
-  HeaderGlow,
-  OnboardingProgress,
-  Orb,
-} from "../components/chrome";
+import { BackButton, OnboardingProgress } from "../components/chrome";
 import { PlanSummary } from "../components/PlanSummary";
 import { Review } from "../components/Review";
 import {
@@ -209,17 +201,21 @@ function StepBody({
   }
 }
 
-/** Onboarding always uses its own light theme (see onboardingTheme), whatever the app theme is. */
-export function OnboardingScreen() {
-  return (
-    <ThemeContext.Provider value={onboardingTheme}>
-      <OnboardingFlow />
-    </ThemeContext.Provider>
-  );
-}
+/** Rodo stays on stage for the whole flow. Each step changes the page colour and what stands beside it. */
+const STEP_ART: { field: FieldName; sticker: StickerName }[] = [
+  { field: "yolk", sticker: "person" },
+  { field: "sky", sticker: "scale" },
+  { field: "peach", sticker: "target" },
+  { field: "leaf", sticker: "muscle" },
+  { field: "lilac", sticker: "rice" },
+  { field: "yolk", sticker: "carrot" },
+  { field: "sky", sticker: "clock" },
+  { field: "leaf", sticker: "wallet" },
+  { field: "peach", sticker: "check" },
+];
 
-function OnboardingFlow() {
-  const { colors, spacing, sizes, radii } = useTheme();
+export function OnboardingScreen() {
+  const { colors, fields, spacing, sizes, radii } = useTheme();
   const { ready } = useOnboardingBootstrap();
   const { pendingCount } = useSyncUnsynced();
   const step = useOnboardingStore((s) => s.step);
@@ -268,11 +264,11 @@ function OnboardingFlow() {
 
   if (result) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <HeaderGlow />
+      <View style={{ flex: 1, backgroundColor: fields.yolk }}>
         <SafeAreaView style={{ flex: 1 }}>
-          <ScrollView
-            contentContainerStyle={{
+          <ScrollView>
+            <View
+            style={{
               padding: spacing.xl,
               gap: spacing.lg,
               width: "100%",
@@ -280,16 +276,17 @@ function OnboardingFlow() {
               alignSelf: "center",
             }}
           >
-            <Orb />
+            <Mascot size={128} />
             <Text
               variant="h1"
               align="center"
               accessibilityRole="header"
-              style={{ fontSize: 26, lineHeight: 34 }}
+              
             >
               Stay focused, eat well and enjoy the journey.
             </Text>
             <PlanSummary result={result} onContinue={() => enterApp(result)} />
+            </View>
           </ScrollView>
         </SafeAreaView>
       </View>
@@ -300,6 +297,7 @@ function OnboardingFlow() {
 
   const info = STEPS[step - 1]!;
   const heading = HEADINGS[step]!;
+  const art = STEP_ART[step - 1] ?? STEP_ART[0]!;
   const isReview = step === REVIEW_STEP;
   const nextStep = returnToReview ? REVIEW_STEP : step + 1;
 
@@ -363,9 +361,9 @@ function OnboardingFlow() {
   const waitingToSync = pendingCount > 0;
   const pill = { borderRadius: radii.pill };
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: fields[art.field] }}>
       <SafeAreaView style={{ flex: 1 }} edges={["bottom", "left", "right"]}>
-        <View style={{ backgroundColor: onboardingDecor.headerTop }}>
+        <View>
           <SafeAreaView edges={["top"]} />
         </View>
         <KeyboardAvoidingView
@@ -375,7 +373,6 @@ function OnboardingFlow() {
           <OfflineBanner />
           <View
             style={{
-              backgroundColor: onboardingDecor.headerTop,
               paddingHorizontal: spacing.xl,
               paddingVertical: spacing.sm,
               flexDirection: "row",
@@ -391,7 +388,7 @@ function OnboardingFlow() {
             )}
             <Text
               variant="caption"
-              style={{ color: "#FFFFFF" }}
+              style={{ color: colors.text }}
               accessibilityLabel={`Step ${step} of ${TOTAL_STEPS}: ${info.title}`}
             >
               {`Step ${step} of ${TOTAL_STEPS}`}
@@ -400,7 +397,7 @@ function OnboardingFlow() {
               variant="label"
               accessibilityRole="button"
               onPress={() => void signOut()}
-              style={{ color: "#FFFFFF", paddingVertical: spacing.sm }}
+              style={{ color: colors.text, paddingVertical: spacing.sm }}
             >
               Sign out
             </Text>
@@ -410,7 +407,6 @@ function OnboardingFlow() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ flexGrow: 1 }}
           >
-            <HeaderGlow height={300} />
             <View
               style={{
                 padding: spacing.xl,
@@ -421,17 +417,22 @@ function OnboardingFlow() {
                 alignSelf: "center",
               }}
             >
-              <Orb />
+              <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "flex-end" }}>
+                <Mascot size={116} reactTo={JSON.stringify(answers)} />
+                <View style={{ marginLeft: -14 }}>
+                  <Sticker name={art.sticker} size={76} tilt={8} />
+                </View>
+              </View>
               <View style={{ gap: spacing.xs, marginBottom: spacing.sm }}>
                 <Text
                   variant="h1"
                   align="center"
                   accessibilityRole="header"
-                  style={{ fontSize: 26, lineHeight: 34 }}
+                  
                 >
                   {heading.title}
                 </Text>
-                <Text tone="secondary" align="center">
+                <Text align="center">
                   {heading.intro}
                 </Text>
               </View>

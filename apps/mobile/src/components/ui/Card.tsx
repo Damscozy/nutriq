@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
+import { PressableScale } from './PressableScale';
 
 export function Card({
   children,
@@ -16,22 +17,22 @@ export function Card({
   accessibilityLabel?: string;
   tone?: 'surface' | 'secondary' | 'primary';
 }) {
-  const { colors, radii, spacing, shadows } = useTheme();
+  const { colors, radii, spacing, elevation } = useTheme();
   const bg = tone === 'primary' ? colors.primary : tone === 'secondary' ? colors.secondary : colors.surface;
   const base: StyleProp<ViewStyle> = [
-    { backgroundColor: bg, borderRadius: radii.xl, padding: spacing.lg, borderWidth: tone === 'surface' ? 1 : 0, borderColor: colors.border },
-    tone === 'surface' ? shadows.sm : null,
+    { backgroundColor: bg, borderRadius: radii.xl, padding: spacing.xl },
+    tone === 'surface' ? elevation.card : null,
     style,
   ];
   if (onPress) {
     return (
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         onPress={onPress}
-        style={({ pressed }) => [base, { opacity: pressed ? 0.9 : 1 }]}>
+        style={base}>
         {children}
-      </Pressable>
+      </PressableScale>
     );
   }
   return <View style={base}>{children}</View>;

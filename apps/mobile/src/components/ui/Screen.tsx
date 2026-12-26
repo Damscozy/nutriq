@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { useTheme } from '@/theme';
+import { useTheme, type FieldName } from '@/theme';
 import { contentFrame } from '@/utils/responsive';
-import { HeaderGlow } from './Decor';
 import { OfflineBanner } from './OfflineBanner';
 
 export function Screen({
@@ -14,7 +13,7 @@ export function Screen({
   edges = ['top', 'bottom'],
   contentStyle,
   keyboard = false,
-  glow = true,
+  field,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -22,10 +21,10 @@ export function Screen({
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
   keyboard?: boolean;
-  /** Soft teal wash behind the top of the screen (the app's header style). */
-  glow?: boolean;
+  /** Fills the page with a flat colour. For first-run screens; pages inside the app stay near white. */
+  field?: FieldName;
 }) {
-  const { colors, spacing, sizes } = useTheme();
+  const { colors, fields, spacing, sizes } = useTheme();
   // On short windows (phone landscape, split screen) a pinned footer would eat most of the height, so it scrolls with
   // the content instead.
   const { height } = useWindowDimensions();
@@ -51,8 +50,7 @@ export function Screen({
     </>
   );
   return (
-    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.background }}>
-      {glow ? <HeaderGlow variant="soft" height={320} /> : null}
+    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: field ? fields[field] : colors.background }}>
       {keyboard ? (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {inner}
