@@ -17,11 +17,14 @@
 	],
 	"durable_objects": { "bindings": [{ "name": "API", "class_name": "ApiContainer" }] },
 	"exports": { "ApiContainer": { "type": "durable-object", "storage": "sqlite" } },
+	// The API does not start without these, so a deploy stops if one is missing.
+	"secrets": { "required": ["DATABASE_URL", "JWT_SECRET", "ENSEND_API_KEY"] },
 	// Settings that are not secret. Secrets are set with `wrangler secret put` (docs/deployment.md).
 	"vars": {
-		// Staging prints sign-up codes to the log. For real users set production + smtp and add the SMTP secrets.
-		"APP_ENV": "staging",
-		"MAIL_DRIVER": "log",
+		"APP_ENV": "production",
+		"MAIL_DRIVER": "ensend",
+		// The Ensend workspace's default sender. Replace it once a domain is connected in Ensend.
+		"MAIL_FROM": "NutriQ <sm0pid-MnKfFIH3PYFkMbVUoJuLy8bYf@ensend.me>",
 		"REDIS_URL": "none",
 		"TRUST_PROXY_HEADERS": "true"
 	}

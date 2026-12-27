@@ -76,9 +76,12 @@ func main() {
 	}
 
 	var m mailer.Mailer = mailer.Log{}
-	if cfg.MailDriver == "smtp" {
+	switch cfg.MailDriver {
+	case "ensend":
+		m = mailer.Ensend{APIKey: cfg.EnsendAPIKey, From: cfg.MailFrom}
+	case "smtp":
 		m = mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.MailFrom}
-	} else {
+	default:
 		slog.Warn("DEV MAILER active: verification and reset codes are printed to this log, not emailed")
 	}
 	if !cfg.AIConfigured() {

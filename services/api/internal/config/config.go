@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/mail"
 	"os"
 	"strconv"
 	"strings"
@@ -27,7 +28,8 @@ type Config struct {
 	AutoMigrate        bool
 	LogLevel           string
 
-	MailDriver   string // log | smtp
+	MailDriver   string // log | smtp | ensend
+	EnsendAPIKey string
 	SMTPHost     string
 	SMTPPort     int
 	SMTPUsername string
@@ -109,6 +111,7 @@ func Load() (Config, error) {
 		AutoMigrate:     getBool("AUTO_MIGRATE", true),
 		LogLevel:        get("LOG_LEVEL", "info"),
 		MailDriver:      get("MAIL_DRIVER", "log"),
+		EnsendAPIKey:    os.Getenv("ENSEND_API_KEY"),
 		SMTPHost:        os.Getenv("SMTP_HOST"),
 		SMTPPort:        getInt("SMTP_PORT", 587),
 		SMTPUsername:    os.Getenv("SMTP_USERNAME"),
@@ -154,8 +157,16 @@ func (c Config) Validate() error {
 	if len(c.JWTSecret) < 32 {
 		errs = append(errs, "JWT_SECRET must be at least 32 bytes")
 	}
-	if c.MailDriver != "log" && c.MailDriver != "smtp" {
-		errs = append(errs, "MAIL_DRIVER must be log or smtp")
+	if c.MailDriver != "log" && c.MailDriver != "smtp" && c.MailDriver != "ensend" {
+		errs = append(errs, "MAIL_DRIVER must be log, smtp or ensend")
+	}
+	if c.MailDriver == "ensend" {
+		if c.EnsendAPIKey == "" {
+			errs = append(errs, "ENSEND_API_KEY is required when MAIL_DRIVER=ensend")
+		}
+		if _, err := mail.ParseAddress(c.MailFrom); err != nil {
+			errs = append(errs, "MAIL_FROM must look like NutriQ <name@example.com>")
+		}
 	}
 	if c.MailDriver == "smtp" && c.SMTPHost == "" {
 		errs = append(errs, "SMTP_HOST is required when MAIL_DRIVER=smtp")
