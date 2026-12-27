@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Mascot } from '@/components/ui/Mascot';
-import { Appear, Pop } from '@/components/ui/motion';
+import { Appear, Pop, Title } from '@/components/ui/motion';
 import { Screen } from '@/components/ui/Screen';
 import { Sticker, type StickerName } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
@@ -46,10 +46,22 @@ function Crowd() {
 }
 
 export function WelcomeScreen() {
-  const { colors, spacing, radii } = useTheme();
+  const { spacing } = useTheme();
   return (
     <Screen
       field="yolk"
+      rays
+      stage={
+        <View style={{ gap: spacing.sm, paddingTop: spacing.sm }}>
+          <Text variant="h2" align="center">
+            NutriQ
+          </Text>
+          <Title variant="display" align="center">
+            Eat well, your way.
+          </Title>
+          <Crowd />
+        </View>
+      }
       footer={
         <>
           <BiometricSignIn />
@@ -57,29 +69,18 @@ export function WelcomeScreen() {
           <Button title="I already have an account" variant="ghost" onPress={() => router.push('/sign-in')} />
         </>
       }>
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="h2" align="center">
-          NutriQ
-        </Text>
-        <Crowd />
-        <Appear order={2} style={{ gap: spacing.sm }}>
-        <Text variant="display" align="center" accessibilityRole="header">
-          Eat well, your way.
-        </Text>
+      <Appear order={3}>
         <Text align="center">NutriQ is your personal nutrition assistant. It builds practical meal programmes around the foods you already enjoy.</Text>
+      </Appear>
+      {POINTS.map((p, i) => (
+        <Appear order={i + 4} key={p.title} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Sticker name={p.sticker} size={56} tilt={-6} />
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <Text variant="h2">{p.title}</Text>
+            <Text>{p.body}</Text>
+          </View>
         </Appear>
-      </View>
-      <View style={{ gap: spacing.md, marginTop: spacing.lg }}>
-        {POINTS.map((p, i) => (
-          <Appear order={i + 4} key={p.title} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radii.xl, backgroundColor: colors.surface }}>
-            <Sticker name={p.sticker} size={64} tilt={-6} />
-            <View style={{ flex: 1, gap: spacing.xxs }}>
-              <Text variant="h2">{p.title}</Text>
-              <Text>{p.body}</Text>
-            </View>
-          </Appear>
-        ))}
-      </View>
+      ))}
       <Text variant="caption" tone="secondary" align="center">
         NutriQ offers general nutrition guidance, not medical advice.
       </Text>

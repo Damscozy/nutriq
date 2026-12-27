@@ -39,6 +39,7 @@ export function VerifyEmailScreen() {
     <Screen
       field="yolk"
       keyboard
+      stage={<AuthHeader title="Check your email" subtitle={`We sent a 6-digit code to ${user?.email ?? 'your email'}. If you can’t find it, look in spam.`} />}
       footer={
         <>
           <Button title="Verify email" loading={verify.isPending} onPress={() => void onSubmit()} />
@@ -59,7 +60,6 @@ export function VerifyEmailScreen() {
           />
         </>
       }>
-      <AuthHeader title="Check your email" subtitle={`We sent a 6-digit code to ${user?.email ?? 'your email'}. If you can’t find it, look in spam.`} />
       <FormError message={formError} />
       {notice ? <Text tone="primary">{notice}</Text> : null}
       <FormField control={control} name="code" label="Verification code" keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" style={{ fontSize: 28, lineHeight: 36, letterSpacing: 10, textAlign: 'center' }} onSubmitEditing={() => void onSubmit()} />

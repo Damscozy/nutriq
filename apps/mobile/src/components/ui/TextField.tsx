@@ -9,11 +9,13 @@ export interface TextFieldProps extends TextInputProps {
   error?: string;
   hint?: string;
   secureToggle?: boolean;
+  /** Told when the password is shown or hidden again. */
+  onReveal?: (shown: boolean) => void;
   suffix?: string;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
-export function TextField({ label, error, hint, secureToggle, secureTextEntry, suffix, style, ref, ...rest }: TextFieldProps) {
+export function TextField({ label, error, hint, secureToggle, onReveal, secureTextEntry, suffix, style, ref, ...rest }: TextFieldProps) {
   const { colors, radii, spacing, typography } = useTheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secureTextEntry);
@@ -49,7 +51,10 @@ export function TextField({ label, error, hint, secureToggle, secureTextEntry, s
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
-            onPress={() => setHidden((h) => !h)}
+            onPress={() => {
+              setHidden(!hidden);
+              onReveal?.(hidden);
+            }}
             hitSlop={8}
             style={styles.toggle}>
             <Text variant="label" tone="primary">

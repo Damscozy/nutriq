@@ -13,7 +13,7 @@ Every drawing here is original to NutriQ. No artwork or code was copied. Wobbo i
 
 1. **The number leads.** Home opens with calories left at 68 pt. Rodo stands beside it and never replaces it.
 2. **Three layers.** A near-white page, white cards with a soft shadow, and stickers that stand free. A few strong cards use a colour field.
-3. **First run is full colour.** Welcome, sign-in and onboarding fill the page with a field and always use the light theme (`FirstRunTheme`).
+3. **First run is a scene and a sheet.** On welcome, sign-in and onboarding, Rodo stands on a field of colour and the controls sit on a white sheet below (`Screen` with `stage`). These pages always use the light theme (`FirstRunTheme`).
 4. **One character.** Rodo, a scotch bonnet, stays on stage through onboarding. The page colour and its prop change per step.
 5. **Colour has an owner.** Home yolk, My Plan leaf, Assistant lilac, Progress sky, Profile peach. Meal slots keep one field and sticker everywhere.
 6. **Neutral about food.** No praise for eating less, no red for eating more.
@@ -46,6 +46,8 @@ Rodo, smiling, as a white-edged sticker on Home's yolk (`#FFC933`). The files in
 
 ## Motion
 
+The working rules are in [.claude/rules/mobile-design.md](../.claude/rules/mobile-design.md). The method, timings and component list are in [.claude/skills/playful-app-motion](../.claude/skills/playful-app-motion/SKILL.md).
+
 - `PressableScale`: buttons and cards dip to 96.5% and spring back.
-- `Mascot`: blinks at uneven gaps, hops when `reactTo` changes, laughs when tapped, shuts its eyes on the password field. Nothing loops in between.
+- `Mascot`: blinks at uneven gaps, hops and laughs when `reactTo` changes or when tapped, covers its eyes on the password field and lowers one hand when the password is shown. Nothing loops in between.
 - With Reduce Motion on, nothing moves; pressing dims instead.

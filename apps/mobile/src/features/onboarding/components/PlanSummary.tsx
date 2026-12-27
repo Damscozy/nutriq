@@ -138,7 +138,7 @@ export function PlanSummary({
           </View>
         )}
         <Text variant="caption" tone="secondary">
-          {`Plus about ${(t.water_ml / 1000).toFixed(1)} L of water. These are estimates to guide you, not medical advice.`}
+          {`${t.water_ml > 0 ? `Plus about ${(t.water_ml / 1000).toFixed(1)} L of water. ` : ''}These are estimates to guide you, not medical advice.`}
         </Text>
       </View>
       <Button

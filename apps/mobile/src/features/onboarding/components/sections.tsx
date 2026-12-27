@@ -8,6 +8,7 @@ import { Switch, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
+import { Dial } from '@/components/ui/Dial';
 import { OptionTile, TileGrid } from '@/components/ui/OptionTile';
 import { SelectionCard } from '@/components/ui/SelectionCard';
 import { StepSlider } from '@/components/ui/StepSlider';
@@ -51,11 +52,11 @@ import type {
   WeightUnit,
 } from '@/types/api';
 import { formatMoney } from '@/utils/format';
-import { cmToFeetInches, feetInchesToCm, kgToLb, lbToKg } from '@/utils/units';
+import { feetInchesToCm, kgToLb, lbToKg, round1 } from '@/utils/units';
 import { defaultSlots, normaliseRoutine } from '../services/steps';
 import type { SectionEditorProps } from '../types';
 import { splitDob } from '../validation/sections';
-import { ChoiceChips, ErrorText, FieldGroup, MultiChips, NumberField, parseNumber, TimeField, Wrap } from './fields';
+import { ChoiceChips, FieldGroup, MultiChips, NumberField, TimeField, Wrap } from './fields';
 
 function Stack({ children, gap = 'xl' }: { children: React.ReactNode; gap?: 'lg' | 'xl' }) {
   const { spacing } = useTheme();
@@ -157,105 +158,42 @@ export function PersonalSection({ value, onChange, errors }: SectionEditorProps<
 
 // ---------- 2. Measurements ----------
 
-function HeightField({ value, unit, onValue, error }: { value: number | null; unit: HeightUnit; onValue: (cm: number | null) => void; error?: string }) {
-  const { spacing } = useTheme();
-  const fi = value != null ? cmToFeetInches(value) : null;
-  const [feet, setFeet] = useState(fi ? String(fi.feet) : '');
-  const [inches, setInches] = useState(fi ? String(fi.inches) : '');
-  if (unit === 'cm') {
-    return <NumberField label="Height" suffix="cm" value={value} onValue={onValue} error={error} format={(n) => String(Math.round(n))} />;
-  }
-  const set = (f: string, i: string) => {
-    setFeet(f);
-    setInches(i);
-    const fn = parseNumber(f);
-    onValue(fn == null ? null : feetInchesToCm(fn, parseNumber(i) ?? 0));
-  };
-  return (
-    <View style={{ gap: spacing.xs }}>
-      <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' }}>
-        <View style={{ flex: 1 }}>
-          <TextField label="Height (feet)" suffix="ft" keyboardType="number-pad" maxLength={1} value={feet} onChangeText={(t) => set(t, inches)} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <TextField label="Inches" suffix="in" keyboardType="number-pad" maxLength={2} value={inches} onChangeText={(t) => set(feet, t)} />
-        </View>
-      </View>
-      <ErrorText message={error} />
-    </View>
-  );
-}
-
-function WeightField({ label, value, unit, onValue, error, hint }: { label: string; value: number | null; unit: WeightUnit; onValue: (kg: number | null) => void; error?: string; hint?: string }) {
-  return (
-    <NumberField
-      key={unit}
-      label={label}
-      suffix={unit}
-      hint={hint}
-      value={value == null ? null : unit === 'lb' ? kgToLb(value) : value}
-      onValue={(n) => onValue(n == null ? null : unit === 'lb' ? lbToKg(n) : n)}
-      error={error}
-    />
-  );
-}
-
-/** Big readout with step buttons, so a target can be set without typing. Stored in kg. */
-function TargetWeightCard({ value, current, unit, onValue, error }: { value: number | null; current: number | null; unit: WeightUnit; onValue: (kg: number | null) => void; error?: string }) {
-  const { colors, spacing, radii, elevation } = useTheme();
-  const { tight } = useResponsive();
-  const toUnit = (kg: number) => (unit === 'lb' ? kgToLb(kg) : kg);
-  const fromUnit = (n: number) => (unit === 'lb' ? lbToKg(n) : n);
-  const step = unit === 'lb' ? 1 : 0.5;
-  const shown = value == null ? null : Math.round(toUnit(value) / step) * step;
-  const bump = (d: number) => {
-    const base = shown ?? Math.round(toUnit(current ?? 70) / step) * step;
-    onValue(Math.max(0, Math.round(fromUnit(base + d) * 10) / 10));
-  };
-  const diff = value != null && current != null ? Math.round(toUnit(current - value) * 10) / 10 : null;
-  return (
-    <View style={[elevation.card, { backgroundColor: colors.surface, borderRadius: radii.xl, padding: spacing.lg, gap: spacing.sm, borderWidth: 1, borderColor: colors.border }]}>
-      <Text variant="label" tone="secondary" align="center">
-        Target weight (optional)
-      </Text>
-      {shown == null ? (
-        <Button title="Set a target weight" variant="secondary" onPress={() => bump(0)} />
-      ) : (
-        <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: tight ? spacing.sm : spacing.lg }}>
-            <Button title="−" variant="ghost" size="sm" fullWidth={false} accessibilityLabel={`Decrease target by ${step} ${unit}`} onPress={() => bump(-step)} />
-            <Text variant="display" maxFontSizeMultiplier={1.1} style={{ color: colors.primary, fontSize: tight ? 36 : 44, lineHeight: 52 }} accessibilityLabel={`Target weight ${shown} ${unit}`}>
-              {`${unit === 'lb' ? shown.toFixed(0) : shown.toFixed(1)} `}
-              <Text variant="bodyStrong" style={{ color: colors.primary }}>
-                {unit}
-              </Text>
-            </Text>
-            <Button title="+" variant="ghost" size="sm" fullWidth={false} accessibilityLabel={`Increase target by ${step} ${unit}`} onPress={() => bump(step)} />
-          </View>
-          {diff != null && diff !== 0 ? (
-            <Text variant="caption" tone="secondary" align="center">
-              {`That's ${Math.abs(diff)} ${unit} to ${diff > 0 ? 'lose' : 'gain'}. A steady pace is about ${unit === 'lb' ? '0.5–1 lb' : '0.25–0.5 kg'} a week.`}
-            </Text>
-          ) : null}
-          <Button title="Clear target" variant="ghost" size="sm" onPress={() => onValue(null)} />
-        </>
-      )}
-      <ErrorText message={error} />
-    </View>
-  );
-}
+const feetAndInches = (n: number) => `${Math.floor(n / 12)}′ ${n % 12}″`;
 
 export function MeasurementsSection({ value, onChange, errors, units }: SectionEditorProps<ProfileMeasurements> & { units: { weight: WeightUnit; height: HeightUnit } }) {
+  const lb = units.weight === 'lb';
+  const toUnit = (kg: number) => (lb ? kgToLb(kg) : kg);
+  const toKg = (n: number | null) => (n != null && lb ? lbToKg(n) : n);
+  // The ruler covers what the server accepts: 20 to 400 kg and 50 to 272 cm.
+  const weight = lb ? { unit: 'lb', min: 45, max: 881, step: 1 } : { unit: 'kg', min: 20, max: 400, step: 0.5 };
+  const { height_cm, weight_kg, target_weight_kg } = value;
+  const diff = target_weight_kg != null && weight_kg != null ? round1(toUnit(weight_kg) - toUnit(target_weight_kg)) : 0;
   return (
     <Stack gap="lg">
-      <Text tone="secondary">All optional. These make energy estimates more accurate. You can add or change them later.</Text>
-      <HeightField key={units.height} value={value.height_cm} unit={units.height} onValue={(height_cm) => onChange({ height_cm })} error={errors.height_cm} />
-      <WeightField label="Current weight" value={value.weight_kg} unit={units.weight} onValue={(weight_kg) => onChange({ weight_kg })} error={errors.weight_kg} />
-      <TargetWeightCard
-        value={value.target_weight_kg}
-        current={value.weight_kg}
-        unit={units.weight}
-        onValue={(target_weight_kg) => onChange({ target_weight_kg })}
+      {units.height === 'cm' ? (
+        <Dial label="Height" unit="cm" value={height_cm} start={165} min={50} max={272} step={1} onChange={(n) => onChange({ height_cm: n })} error={errors.height_cm} />
+      ) : (
+        <Dial
+          label="Height"
+          unit=""
+          value={height_cm == null ? null : Math.round(height_cm / 2.54)}
+          start={65}
+          min={20}
+          max={107}
+          step={1}
+          format={feetAndInches}
+          onChange={(n) => onChange({ height_cm: n == null ? null : feetInchesToCm(0, n) })}
+          error={errors.height_cm}
+        />
+      )}
+      <Dial {...weight} label="Current weight" value={weight_kg == null ? null : toUnit(weight_kg)} start={toUnit(70)} onChange={(n) => onChange({ weight_kg: toKg(n) })} error={errors.weight_kg} />
+      <Dial
+        {...weight}
+        label="Target weight"
+        value={target_weight_kg == null ? null : toUnit(target_weight_kg)}
+        start={toUnit(weight_kg ?? 70)}
+        onChange={(n) => onChange({ target_weight_kg: toKg(n) })}
+        hint={diff ? `That’s ${Math.abs(diff)} ${units.weight} to ${diff > 0 ? 'lose' : 'gain'}. A steady pace is about ${lb ? '0.5–1 lb' : '0.25–0.5 kg'} a week.` : undefined}
         error={errors.target_weight_kg}
       />
     </Stack>

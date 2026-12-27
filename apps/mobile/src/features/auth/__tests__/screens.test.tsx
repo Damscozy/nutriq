@@ -142,7 +142,7 @@ describe('reset password', () => {
     await act(async () => fireEvent.changeText(screen.getByLabelText('New password'), 'password12'));
     await act(async () => fireEvent.changeText(screen.getByLabelText('Confirm new password'), 'password12'));
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Set new password' })));
-    expect(await screen.findByText('Password updated')).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Password updated' })).toBeOnTheScreen();
     expect(authApi.resetPassword).toHaveBeenCalledWith({ token: mockParams.token, new_password: 'password12', confirm_password: 'password12' });
     delete mockParams.token;
   });

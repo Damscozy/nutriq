@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
-import { AuthHeader } from '../components/AuthHeader';
+import { AuthHeader, usePeek } from '../components/AuthHeader';
 import { BiometricSignIn } from '../components/BiometricSignIn';
 import { GoogleButton } from '../components/GoogleButton';
 import { applyServerErrors, useSignIn } from '../hooks';
@@ -19,7 +19,7 @@ export function SignInScreen() {
   const { spacing } = useTheme();
   const signIn = useSignIn();
   const [formError, setFormError] = useState<string | null>(null);
-  const [onPassword, setOnPassword] = useState(false);
+  const peek = usePeek();
   const { control, handleSubmit, setError } = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: '', password: '' },
@@ -30,10 +30,12 @@ export function SignInScreen() {
     signIn.mutate(v, { onError: (e) => setFormError(applyServerErrors(e, setError, ['email', 'password'])) });
   });
   return (
-    <Screen field="yolk" keyboard footer={<Button title="Sign in" loading={signIn.isPending} onPress={() => void onSubmit()} />}>
-      <Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-      {/* Rodo shuts its eyes while the password is typed. */}
-      <AuthHeader title="Welcome back" subtitle="Sign in to continue with your plan." mood={onPassword ? 'peek' : 'happy'} />
+    <Screen
+      field="yolk"
+      keyboard
+      top={<Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}
+      stage={<AuthHeader title="Welcome back" subtitle="Sign in to continue with your plan." mood={peek.mood} />}
+      footer={<Button title="Sign in" loading={signIn.isPending} onPress={() => void onSubmit()} />}>
       <BiometricSignIn />
       <FormError message={formError} />
       <FormField control={control} name="email" label="Email" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" />
@@ -44,8 +46,7 @@ export function SignInScreen() {
         secureTextEntry
         secureToggle
         autoComplete="current-password"
-        onFocus={() => setOnPassword(true)}
-        onBlur={() => setOnPassword(false)}
+        {...peek.field}
         textContentType="password"
         returnKeyType="go"
         onSubmitEditing={() => void onSubmit()}

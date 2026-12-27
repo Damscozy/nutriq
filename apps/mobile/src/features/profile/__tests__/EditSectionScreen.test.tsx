@@ -99,17 +99,12 @@ describe('profile section editing', () => {
     expect(api.updateSection).toHaveBeenCalledWith('restrictions', { dietary_restrictions: [{ restriction: 'vegetarian', details: null }] });
   });
 
-  it('validates before saving and shows server errors', async () => {
-    const p = profile({ height_cm: 170 });
-    await renderSection('measurements', p);
-    await act(async () => fireEvent.changeText(await screen.findByLabelText('Height'), '400'));
-    await press('Save changes');
-    expect(screen.getByText(/Enter a height between 50 and 272 cm/)).toBeOnTheScreen();
-    expect(api.updateSection).not.toHaveBeenCalled();
-
+  it('shows server errors next to the answer', async () => {
+    await renderSection('measurements', profile({ height_cm: 170 }));
     api.updateSection.mockRejectedValueOnce(new ApiError({ code: 'VALIDATION_FAILED', status: 422, message: 'Check the form', details: { weight_kg: 'must be between 20 and 400 kg' } }));
-    await act(async () => fireEvent.changeText(screen.getByLabelText('Height'), '180'));
+    await act(async () => fireEvent.press(await screen.findByRole('button', { name: 'Increase height' })));
     await press('Save changes');
+    expect(api.updateSection).toHaveBeenCalledWith('measurements', expect.objectContaining({ height_cm: 171 }));
     expect(await screen.findByText('Must be between 20 and 400 kg')).toBeOnTheScreen();
   });
 
@@ -117,9 +112,9 @@ describe('profile section editing', () => {
     const p = profile({ weight_unit: 'lb', weight_kg: 70 });
     api.updateSection.mockResolvedValue({ profile: p, plans_flagged: [], changed_sections: ['measurements'] });
     await renderSection('measurements', p);
-    expect((await screen.findByLabelText('Current weight')).props.value).toBe('154.3');
-    await act(async () => fireEvent.changeText(screen.getByLabelText('Current weight'), '165'));
+    expect(await screen.findByLabelText('Current weight 154 lb')).toBeOnTheScreen();
+    await press('Increase current weight');
     await press('Save changes');
-    expect(api.updateSection).toHaveBeenCalledWith('measurements', expect.objectContaining({ weight_kg: 74.8 }));
+    expect(api.updateSection).toHaveBeenCalledWith('measurements', expect.objectContaining({ weight_kg: 70.3 }));
   });
 });
