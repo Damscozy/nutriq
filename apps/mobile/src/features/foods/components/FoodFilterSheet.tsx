@@ -1,6 +1,6 @@
-import { Modal, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, View } from 'react-native';
 
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Text } from '@/components/ui/Text';
@@ -72,7 +72,7 @@ export function FoodFilterSheet({
   onClose: () => void;
   myAllergens: string[];
 }) {
-  const { colors, spacing, radii } = useTheme();
+  const { spacing } = useTheme();
   const toggle = <K extends keyof FoodFilters>(key: K, v: FoodFilters[K]) => onChange({ ...value, [key]: value[key] === v ? undefined : v });
   const section = (title: string, children: React.ReactNode) => (
     <View style={{ gap: spacing.xs }}>
@@ -81,55 +81,50 @@ export function FoodFilterSheet({
     </View>
   );
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close filters" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.background, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, maxHeight: '85%' }}>
-        <ScrollView contentContainerStyle={{ padding: spacing.xl, gap: spacing.lg }} accessibilityViewIsModal>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text variant="h2" accessibilityRole="header">
-              Filters and sorting
-            </Text>
-            <Pressable accessibilityRole="button" onPress={() => onChange({ ...EMPTY_FILTERS, sort: value.sort, hideMyAllergens: value.hideMyAllergens })}>
-              <Text tone="primary" variant="label">
-                Clear
-              </Text>
-            </Pressable>
-          </View>
-          {section(
-            'Type',
-            TYPES.map((t) => <Chip key={t} label={FOOD_TYPE_LABELS[t]} selected={value.foodType === t} onPress={() => toggle('foodType', t)} />),
-          )}
-          {section(
-            'Suitable for',
-            ATTRIBUTES.map((a) => <Chip key={a.code} label={a.label} selected={value.attribute === a.code} onPress={() => toggle('attribute', a.code)} />),
-          )}
-          {section(
-            'Preparation',
-            METHODS.map((m) => <Chip key={m} label={cap(m)} selected={value.preparationMethod === m} onPress={() => toggle('preparationMethod', m)} />),
-          )}
-          {section('Nutrition (per 100 g)', [
-            <Chip key="hp" label="15 g+ protein" selected={value.nutrition === 'high_protein'} onPress={() => toggle('nutrition', 'high_protein')} />,
-            <Chip key="le" label="150 kcal or less" selected={value.nutrition === 'lower_energy'} onPress={() => toggle('nutrition', 'lower_energy')} />,
-          ])}
-          {section(
-            'Sort by',
-            SORTS.map((s) => <Chip key={s.value} label={s.label} selected={value.sort === s.value} onPress={() => toggle('sort', s.value)} />),
-          )}
-          {myAllergens.length > 0 ? (
-            <View style={{ gap: spacing.xs }}>
-              <Chip
-                label={`Hide foods with my allergens (${myAllergens.map(allergenLabel).join(', ')})`}
-                selected={value.hideMyAllergens}
-                onPress={() => onChange({ ...value, hideMyAllergens: !value.hideMyAllergens })}
-              />
-              <Text variant="caption" tone="secondary">
-                Includes allergens in linked ingredients and foods that may contain them. Always check ingredients yourself.
-              </Text>
-            </View>
-          ) : null}
-          <Button title="Show results" onPress={onClose} />
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title="Filters and sorting"
+      action={
+        <Pressable accessibilityRole="button" hitSlop={12} onPress={() => onChange({ ...EMPTY_FILTERS, sort: value.sort, hideMyAllergens: value.hideMyAllergens })}>
+          <Text tone="primary" variant="label">
+            Clear
+          </Text>
+        </Pressable>
+      }>
+      {section(
+        'Type',
+        TYPES.map((t) => <Chip key={t} label={FOOD_TYPE_LABELS[t]} selected={value.foodType === t} onPress={() => toggle('foodType', t)} />),
+      )}
+      {section(
+        'Suitable for',
+        ATTRIBUTES.map((a) => <Chip key={a.code} label={a.label} selected={value.attribute === a.code} onPress={() => toggle('attribute', a.code)} />),
+      )}
+      {section(
+        'Preparation',
+        METHODS.map((m) => <Chip key={m} label={cap(m)} selected={value.preparationMethod === m} onPress={() => toggle('preparationMethod', m)} />),
+      )}
+      {section('Nutrition (per 100 g)', [
+        <Chip key="hp" label="15 g+ protein" selected={value.nutrition === 'high_protein'} onPress={() => toggle('nutrition', 'high_protein')} />,
+        <Chip key="le" label="150 kcal or less" selected={value.nutrition === 'lower_energy'} onPress={() => toggle('nutrition', 'lower_energy')} />,
+      ])}
+      {section(
+        'Sort by',
+        SORTS.map((s) => <Chip key={s.value} label={s.label} selected={value.sort === s.value} onPress={() => toggle('sort', s.value)} />),
+      )}
+      {myAllergens.length > 0 ? (
+        <View style={{ gap: spacing.xs }}>
+          <Chip
+            label={`Hide foods with my allergens (${myAllergens.map(allergenLabel).join(', ')})`}
+            selected={value.hideMyAllergens}
+            onPress={() => onChange({ ...value, hideMyAllergens: !value.hideMyAllergens })}
+          />
+          <Text variant="caption" tone="secondary">
+            Includes allergens in linked ingredients and foods that may contain them. Always check ingredients yourself.
+          </Text>
+        </View>
+      ) : null}
+      <Button title="Show results" onPress={onClose} />
+    </BottomSheet>
   );
 }

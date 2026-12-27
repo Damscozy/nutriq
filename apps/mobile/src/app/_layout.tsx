@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLock } from '@/features/auth/components/AppLock';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { AuthLoading } from '@/features/auth/components/AuthLoading';
 import { startTokenRefresh } from '@/features/auth/services/token-refresh';
 import { SubscriptionLifecycle } from '@/features/subscriptions/hooks/useSubscriptionLifecycle';
@@ -98,12 +99,12 @@ function RootNavigator() {
             <Stack.Screen name="household/index" />
             <Stack.Screen name="household/food/[id]" />
             <Stack.Screen name="profile/[section]" />
-            <Stack.Screen name="settings/delete-account" />
             <Stack.Screen name="subscriptions/paywall" options={{ presentation: 'modal' }} />
             <Stack.Screen name="subscriptions/success" options={{ presentation: 'modal', gestureEnabled: false }} />
             <Stack.Screen name="subscriptions/manage" />
           </Stack.Protected>
         </Stack>
+        <ConfirmSheet />
       </AppLock>
     </ThemeProvider>
   );

@@ -1,7 +1,9 @@
+export { BottomSheet } from './BottomSheet';
 export { Button, type ButtonProps } from './Button';
 export { ButtonRow } from './ButtonRow';
 export { Card } from './Card';
 export { Chip } from './Chip';
+export { confirm } from './ConfirmSheet';
 export { ListRow, ListSection } from './List';
 export { OfflineBanner } from './OfflineBanner';
 export { ProgressBar, StepProgress } from './ProgressBar';

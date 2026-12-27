@@ -23,6 +23,7 @@ Applies to every screen in `apps/mobile`. To build or restyle a screen, use the 
 - Rodo stays in place between steps. The page around it changes.
 - Never use Reanimated's `entering` for anything the person needs: when it is dropped, the view stays invisible. Entrances are style animations (`useEntrance` in `motion.tsx`), so the page is correct even if one never runs.
 - Nothing may push the page around after a tap: reserve the space, or wait before showing a short-lived note.
+- Never use `Alert` or a bare `Modal`. Ask with `confirm({ title, message, action, danger, onConfirm })`, and put forms and pickers in `BottomSheet` (`@/components/ui`).
 - Controls work at once. Never wait for an animation before accepting a tap.
 - With Reduce Motion on, everything appears in place. A plain style transition must use `useGlide`, which checks the setting.
 

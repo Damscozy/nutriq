@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { BarChart } from '@/components/charts/BarChart';
 import { LineChart } from '@/components/charts/LineChart';
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text, TextField } from '@/components/ui';
+import { Button, Card, CardSkeleton, Chip, confirm, ErrorState, Screen, Text, TextField } from '@/components/ui';
 import { Sticker } from '@/components/ui/Sticker';
 import { parseISODate, shortDay } from '@/features/plans/model';
 import { useAssistantStatus, useProfile, useTargets } from '@/features/profile/hooks';
@@ -107,12 +107,7 @@ function WeightLog({ unit }: { unit: WeightUnit }) {
                 hitSlop={12}
                 accessibilityRole="button"
                 accessibilityLabel={`Remove weight entry ${formatWeight(e.kg, unit)}`}
-                onPress={() =>
-                  Alert.alert('Remove this weight entry?', undefined, [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Remove', style: 'destructive', onPress: () => del.mutate(e.id) },
-                  ])
-                }>
+                onPress={() => confirm({ title: 'Remove this weight entry?', action: 'Remove', danger: true, onConfirm: () => del.mutate(e.id) })}>
                 <Text tone="error">Remove</Text>
               </Pressable>
             )}

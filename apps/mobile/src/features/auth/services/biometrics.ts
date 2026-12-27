@@ -1,6 +1,7 @@
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
+import { confirm } from '@/components/ui/ConfirmSheet';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import type { User } from '@/types/api';
 
@@ -50,8 +51,11 @@ export async function offerBiometricSignIn(user: User): Promise<void> {
   prefs.setSecurity({ biometricOfferedTo: user.id });
   // Let the next page finish arriving: a dialog that opens mid-change leaves a blank page behind it on Android.
   await new Promise((r) => setTimeout(r, 700));
-  Alert.alert(`Use ${label} next time?`, 'Sign in to NutriQ without typing your password. You can change this in Profile.', [
-    { text: 'Not now', style: 'cancel' },
-    { text: 'Turn on', onPress: () => void enableBiometricSignIn(user) },
-  ]);
+  confirm({
+    title: `Use ${label} next time?`,
+    message: 'Sign in to NutriQ without typing your password. You can change this in Profile.',
+    action: 'Turn on',
+    cancel: 'Not now',
+    onConfirm: () => void enableBiometricSignIn(user),
+  });
 }

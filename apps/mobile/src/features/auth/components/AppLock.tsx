@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { FullWindowOverlay } from 'react-native-screens';
 
+import { SheetsHidden } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Mascot } from '@/components/ui/Mascot';
 import { Screen } from '@/components/ui/Screen';
@@ -48,7 +49,7 @@ export function AppLock({ children }: { children: ReactNode }) {
     <>
       {/* On Android a screen reader would otherwise still read what is under the cover. */}
       <View style={{ flex: 1 }} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
-        {children}
+        <SheetsHidden value={covered}>{children}</SheetsHidden>
       </View>
       {covered ? (
         <Cover>

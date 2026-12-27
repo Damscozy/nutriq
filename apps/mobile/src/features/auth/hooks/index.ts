@@ -113,11 +113,6 @@ export function useChangePassword() {
   });
 }
 
-export function useSignOut() {
-  const signOut = useSessionStore((s) => s.signOut);
-  return useMutation({ mutationFn: (opts?: { everywhere?: boolean }) => signOut(opts) });
-}
-
 /**
  * Maps server field errors (422 details) onto form fields. Returns the message to show for errors that are
  * not field-specific, or null when everything was mapped.

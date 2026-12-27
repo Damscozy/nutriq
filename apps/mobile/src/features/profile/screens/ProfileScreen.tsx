@@ -1,19 +1,18 @@
-import { useMutation } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
-import { FormError } from '@/components/forms/FormError';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
+import { confirm } from '@/components/ui/ConfirmSheet';
 import { ListRow, ListSection } from '@/components/ui/List';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
+import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
 import { exportMyData, pauseMyAccount } from '@/features/account/data';
 import { SecurityCard } from '@/features/auth/components/SecurityCard';
-import { useSignOut } from '@/features/auth/hooks';
 import { useSessionStore } from '@/features/auth/stores/session-store';
 import { answersFromProfile } from '@/features/onboarding/services/steps';
 import { summarise, type SummaryRow } from '@/features/onboarding/services/summary';
@@ -80,8 +79,8 @@ export function ProfileScreen() {
   const user = useSessionStore((s) => s.user);
   const profile = useProfile();
   const update = useUpdateProfile();
-  const signOut = useSignOut();
-  const pause = useMutation({ mutationFn: pauseMyAccount });
+  const signOut = useSessionStore((s) => s.signOut);
+  const [deleting, setDeleting] = useState(false);
   const theme = usePreferencesStore((s) => s.theme);
   const setTheme = usePreferencesStore((s) => s.setTheme);
   const [exporting, setExporting] = useState(false);
@@ -100,27 +99,30 @@ export function ProfileScreen() {
   };
 
   const askToSignOut = () =>
-    Alert.alert('Sign out of NutriQ?', 'Your plans and logs are saved. Reminders on this phone stop until you sign in again.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => signOut.mutate(undefined) },
-    ]);
+    confirm({ title: 'Sign out of NutriQ?', message: 'Your plans and logs are saved. Reminders on this phone stop until you sign in again.', action: 'Sign out', danger: true, onConfirm: () => signOut() });
+
+  const askToSignOutEverywhere = () =>
+    confirm({
+      title: 'Sign out everywhere?',
+      message: 'This signs you out on every phone and browser, including this one.',
+      action: 'Sign out everywhere',
+      danger: true,
+      onConfirm: () => signOut({ everywhere: true }),
+    });
 
   const askToPause = () =>
-    Alert.alert('Pause your account?', 'You are signed out everywhere and nothing is deleted. Sign in again to come back. A subscription keeps running until you cancel it.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Pause', style: 'destructive', onPress: () => pause.mutate() },
-    ]);
+    confirm({
+      title: 'Pause your account?',
+      message: 'You are signed out everywhere and nothing is deleted. Sign in again to come back. A subscription keeps running until you cancel it.',
+      action: 'Pause account',
+      danger: true,
+      onConfirm: pauseMyAccount,
+    });
 
   const chooseTheme = (t: ThemePreference) => {
     setTheme(t);
     update.mutate({ theme: t });
   };
-
-  const askToSignOutEverywhere = () =>
-    Alert.alert('Sign out everywhere?', 'This signs you out on every phone and browser, including this one.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out everywhere', style: 'destructive', onPress: () => signOut.mutate({ everywhere: true }) },
-    ]);
 
   return (
     <Screen edges={['top']}>
@@ -170,12 +172,12 @@ export function ProfileScreen() {
         <AnalyticsRow />
       </ListSection>
       <ListSection title="Account">
-        <ListRow title="Sign out" disabled={signOut.isPending} onPress={askToSignOut} />
-        <ListRow title="Sign out of all devices" disabled={signOut.isPending} onPress={askToSignOutEverywhere} />
-        <ListRow title="Pause account" subtitle="Nothing is deleted. Sign in to come back." disabled={pause.isPending} onPress={askToPause} />
-        <ListRow title="Delete account" tone="error" onPress={() => router.push('/settings/delete-account')} />
+        <ListRow title="Sign out" onPress={askToSignOut} />
+        <ListRow title="Sign out of all devices" onPress={askToSignOutEverywhere} />
+        <ListRow title="Pause account" subtitle="Nothing is deleted. Sign in to come back." onPress={askToPause} />
+        <ListRow title="Delete account" tone="error" onPress={() => setDeleting(true)} />
       </ListSection>
-      <FormError message={signOut.error || pause.error ? errorMessage(signOut.error ?? pause.error) : null} />
+      <DeleteAccountSheet visible={deleting} onClose={() => setDeleting(false)} />
     </Screen>
   );
 }
