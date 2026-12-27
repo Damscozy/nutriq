@@ -117,10 +117,11 @@ prebuild: ## Regenerate native ios/ and android/ projects
 pods: ## Install iOS CocoaPods dependencies
 	@cd $(MOBILE) && npx pod-install
 
+# --no-daemon: a reused Gradle process runs out of class memory on the Android build.
 apk: ## Build a release APK for testing on phones (API_URL=https://your-server/api/v1)
 	@case "$(API_URL)" in https://*) ;; *) echo "set API_URL=https://your-server/api/v1 (Android release builds block http)"; exit 1;; esac
 	@cd $(MOBILE) && npx expo prebuild -p android --no-install
-	@cd $(MOBILE)/android && EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew assembleRelease
+	@cd $(MOBILE)/android && EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon assembleRelease
 	@ls -lh "$(APK)"
 
 apk-install: ## Install the built APK on a connected Android device
