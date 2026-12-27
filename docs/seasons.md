@@ -39,4 +39,5 @@ Over-the-air updates turn on in builds made with `EAS_PROJECT_ID` set. Each EAS 
 3. List them in `icons.ts` and `widget/art.ts`.
 4. Create the flag `season.<id>`.
 
-Android leaves the app when its icon changes, so the card and the App icon screen say so first.
+Android leaves the app when its icon changes, so the card and the App icon screen say so first, and the change back at
+the end of a season waits until the person leaves the app.

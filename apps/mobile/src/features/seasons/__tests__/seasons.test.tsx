@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { AppState, Platform } from 'react-native';
 import { existsSync } from 'fs';
 import { join } from 'path';
 
@@ -47,5 +48,23 @@ describe('seasons', () => {
     mockFlags = {};
     await view.rerender(<App />);
     expect(mockSet).toHaveBeenLastCalledWith(null);
+  });
+
+  it('waits on Android until the person leaves the app, because changing the icon closes it', async () => {
+    const { renderHook } = jest.requireActual<typeof import('@testing-library/react-native')>('@testing-library/react-native');
+    const { useAppIcon, useSeasonEnd } = jest.requireActual<typeof import('../hooks')>('../hooks');
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    mockFlags = {};
+    const { result } = await renderHook(() => {
+      useSeasonEnd();
+      return useAppIcon();
+    });
+    await act(async () => result.current.setIcon('Christmas'));
+    expect(mockSet).toHaveBeenLastCalledWith('Christmas');
+    await act(async () => listen.mock.calls.at(-1)![1]('background'));
+    expect(mockSet).toHaveBeenLastCalledWith(null);
+    os.restore();
+    listen.mockRestore();
   });
 });
