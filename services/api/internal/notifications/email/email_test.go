@@ -1,11 +1,16 @@
 package email
 
 import (
+	"context"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nutriq/backend/internal/notifications/mailer"
 )
 
 func samples() map[string]Email {
@@ -51,6 +56,24 @@ func TestEveryEmailRenders(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+	}
+}
+
+// Sends every sample through Ensend, for `make email-samples`. Skipped in normal test runs.
+func TestSendSamples(t *testing.T) {
+	to := os.Getenv("EMAIL_SAMPLES_TO")
+	if to == "" {
+		t.Skip("EMAIL_SAMPLES_TO is not set")
+	}
+	ensend := mailer.Ensend{APIKey: os.Getenv("ENSEND_API_KEY"), From: os.Getenv("MAIL_FROM"), BaseURL: os.Getenv("ENSEND_BASE_URL")}
+	all := samples()
+	for _, name := range slices.Sorted(maps.Keys(all)) {
+		m := all[name].To(to)
+		m.Subject = "[Sample " + name[:2] + "] " + m.Subject
+		if err := ensend.Send(context.Background(), m); err != nil {
+			t.Fatalf("%s was not sent, and neither were the ones after it: %v", name, err)
+		}
+		t.Log("accepted by Ensend:", name)
 	}
 }
 

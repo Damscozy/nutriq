@@ -7,7 +7,7 @@ APK := $(MOBILE)/android/app/build/outputs/apk/release/app-release.apk
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
-	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke \
+	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke email-samples \
 	mobile ios android web deploy prebuild pods apk apk-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
@@ -96,6 +96,12 @@ contracts: ## Copy OpenAPI spec from packages/api-contracts into the API
 
 smoke: ## End-to-end smoke test against a running API (set API_URL and API_LOG)
 	@./infrastructure/scripts/smoke.sh
+
+email-samples: ## Send every email template to one address through Ensend (TO=you@example.com; asks for the key)
+	@test -n "$(TO)" || (echo "set TO=you@example.com" && exit 1)
+	@[ -n "$$ENSEND_API_KEY" ] || { read -rsp "Ensend live secret (hidden): " ENSEND_API_KEY; echo; }; export ENSEND_API_KEY; \
+		export MAIL_FROM="$$(sed -nE 's/.*"MAIL_FROM": *"([^"]+)".*/\1/p' $(API)/cloudflare/wrangler.jsonc)"; \
+		cd $(API) && EMAIL_SAMPLES_TO="$(TO)" go test -count=1 -v -run TestSendSamples ./internal/notifications/email
 
 ##@ Mobile (Expo / iOS / Android / Web)
 
