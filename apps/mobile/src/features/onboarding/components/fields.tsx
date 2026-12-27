@@ -106,21 +106,3 @@ export function NumberField({
     />
   );
 }
-
-/** 24-hour HH:MM text field; four digits typed without a colon become HH:MM. */
-export function TimeField({ value, onTime, ...rest }: Omit<TextFieldProps, 'value' | 'onChangeText'> & { value: string | null; onTime: (v: string | null) => void }) {
-  return (
-    <TextField
-      placeholder="HH:MM"
-      keyboardType="numbers-and-punctuation"
-      maxLength={5}
-      {...rest}
-      value={value ?? ''}
-      onChangeText={(t) => {
-        let v = t.replace(/[^\d:]/g, '');
-        if (/^\d{4}$/.test(v)) v = `${v.slice(0, 2)}:${v.slice(2)}`;
-        onTime(v === '' ? null : v);
-      }}
-    />
-  );
-}

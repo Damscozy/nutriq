@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Mascot } from '@/components/ui/Mascot';
+import { Appear, RollingNumber } from '@/components/ui/motion';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
@@ -15,12 +17,14 @@ import { SeasonCard } from '@/features/seasons/SeasonCard';
 import { WelcomeCard } from '@/features/home/WelcomeCard';
 import { WaterCard } from '@/features/hydration/WaterCard';
 import { useDashboard, useMealAction } from '@/features/plans/hooks';
-import { consumedFrom, hhmm, nextMeal } from '@/features/plans/model';
+import { consumedFrom, nextMeal } from '@/features/plans/model';
 import { useOutboxStore } from '@/services/outbox/outbox';
+import { UpdateCard } from '@/services/updates/UpdateCard';
 import { useSessionStore } from '@/stores/session-store';
 import { useTheme } from '@/theme';
+import { useResponsive } from '@/hooks/useResponsive';
 import { contentFrame } from '@/utils/responsive';
-import { formatKcal, greetingFor, todayISO } from '@/utils/format';
+import { formatKcal, greetingFor, hhmm, todayISO } from '@/utils/format';
 
 function MacroRow({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
   const { spacing } = useTheme();
@@ -40,6 +44,7 @@ function MacroRow({ label, value, target, color }: { label: string; value: numbe
 /** The number people open the app for, with Rodo beside it. Wording stays neutral above and below the target. */
 function CaloriesHero({ eaten, target }: { eaten: number; target: number }) {
   const { spacing } = useTheme();
+  const { tight } = useResponsive();
   const left = Math.round(target - eaten);
   const share = target > 0 ? eaten / target : 0;
   const near = Math.abs(left) < 50;
@@ -50,9 +55,13 @@ function CaloriesHero({ eaten, target }: { eaten: number; target: number }) {
         accessible
         accessibilityLabel={`${near ? 'Right around your target' : left > 0 ? `${left} calories left` : `${-left} calories over your guide`}. ${Math.round(eaten)} of ${Math.round(target)} eaten today`}>
         <Text variant="bodyStrong">{near ? 'Today' : left > 0 ? 'Calories left' : 'Over your guide by'}</Text>
-        <Text variant="hero" numberOfLines={1} adjustsFontSizeToFit>
-          {near ? 'On target' : Math.abs(left).toLocaleString()}
-        </Text>
+        {near ? (
+          <Text variant="hero" numberOfLines={1} adjustsFontSizeToFit>
+            On target
+          </Text>
+        ) : (
+          <RollingNumber value={Math.abs(left)} variant={tight ? 'display' : 'hero'} maxFontSizeMultiplier={1} />
+        )}
         <Pill label={`${Math.round(eaten).toLocaleString()} of ${formatKcal(target)} eaten`} />
       </View>
       <Mascot size={128} mood={share === 0 ? 'calm' : 'happy'} reactTo={Math.round(eaten)} />
@@ -67,6 +76,12 @@ export default function Home() {
   const dash = useDashboard(date);
   const act = useMealAction();
   const pending = useOutboxStore((s) => s.items.length);
+  // Most changes sync at once. Only mention the ones that do not, or the page would jump on every tap.
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setStuck(pending > 0), pending > 0 ? 2000 : 0);
+    return () => clearTimeout(timer);
+  }, [pending]);
   const rejected = useOutboxStore((s) => s.rejected);
   const dismissRejected = useOutboxStore((s) => s.dismissRejected);
   const d = dash.data;
@@ -94,10 +109,11 @@ export default function Home() {
           </Text>
         </View>
 
+        <UpdateCard />
         <WelcomeCard firstName={user?.first_name} />
         <SeasonCard />
 
-        {pending > 0 ? <Pill label={`${pending} change${pending === 1 ? '' : 's'} waiting to sync`} tone="warning" /> : null}
+        {stuck && pending > 0 ? <Pill label={`${pending} change${pending === 1 ? '' : 's'} waiting to sync`} tone="warning" /> : null}
         {rejected.length > 0 ? (
           <Card style={{ gap: spacing.sm }}>
             <Text tone="error">Some offline changes could not be saved: {rejected[0]?.message}</Text>
@@ -122,14 +138,14 @@ export default function Home() {
             ) : null}
 
             {hasTargets ? (
-              <>
+              <Appear style={{ gap: spacing.lg }}>
                 <CaloriesHero eaten={consumed.calories} target={t.calories} />
                 <Card style={{ gap: spacing.md }}>
                   <MacroRow label="Protein" value={consumed.protein_g} target={t.protein_g} color={colors.protein} />
                   <MacroRow label="Carbs" value={consumed.carbs_g} target={t.carbs_g} color={colors.carbs} />
                   <MacroRow label="Fat" value={consumed.fat_g} target={t.fat_g} color={colors.fat} />
                 </Card>
-              </>
+              </Appear>
             ) : (
               <Card style={{ gap: spacing.sm }}>
                 <Text variant="h2">Today’s nutrition</Text>
@@ -137,6 +153,7 @@ export default function Home() {
               </Card>
             )}
 
+            <Appear order={1} style={{ gap: spacing.lg }}>
             {d.active_plan ? (
               <>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs }}>
@@ -174,7 +191,9 @@ export default function Home() {
                 />
               </Card>
             )}
+            </Appear>
 
+            <Appear order={2} style={{ gap: spacing.lg }}>
             <StatTiles
               tiles={[
                 { icon: 'search', label: 'Foods', color: fields.leaf, onPress: () => router.push('/foods'), hint: 'Search the food catalogue and check nutrition' },
@@ -184,6 +203,7 @@ export default function Home() {
             />
 
             <WaterCard date={date} totalMl={d.hydration.total_ml} targetMl={d.hydration.target_ml} />
+            </Appear>
 
             {d.week.days.some((x) => x.planned > 0) ? (
               <Card style={{ gap: spacing.sm }}>

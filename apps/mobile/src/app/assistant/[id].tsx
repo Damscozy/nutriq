@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, ErrorState, OfflineBanner, Text } from '@/components/ui';
@@ -42,6 +43,7 @@ function PlanLink({ planId }: { planId: string }) {
 
 export default function Chat() {
   const { id, prompt } = useLocalSearchParams<{ id: string; prompt?: string }>();
+  const headerHeight = useHeaderHeight();
   const { colors, radii, spacing } = useTheme();
   const { messages, turn, send, retry } = useChat(id);
   const online = useIsOnline();
@@ -119,7 +121,7 @@ export default function Chat() {
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: true, title: 'Assistant' }} />
       <OfflineBanner />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
         {messages.isError && !messages.data ? (
           <ErrorState error={messages.error} onRetry={() => void messages.refetch()} />
         ) : (

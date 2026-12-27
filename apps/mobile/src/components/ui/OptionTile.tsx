@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useResponsive } from '@/hooks/useResponsive';
-import { useTheme } from '@/theme';
+import { fieldFor, useTheme } from '@/theme';
 import { PressableScale } from './PressableScale';
 import { isStickerName, Sticker } from './Sticker';
 import { Text } from './Text';
@@ -22,7 +22,7 @@ export const OptionTile = memo(function OptionTile({
   onPress: () => void;
   multi?: boolean;
 }) {
-  const { colors, radii, spacing } = useTheme();
+  const { colors, fields, radii, spacing } = useTheme();
   // Three across is too tight for words like "Pescatarian" on small phones or with large text.
   const { tight, width } = useResponsive();
   const twoAcross = tight || width < 375;
@@ -38,11 +38,12 @@ export const OptionTile = memo(function OptionTile({
         {
           borderRadius: radii.xl,
           padding: spacing.md,
-          borderColor: selected ? colors.primary : colors.surface,
+          borderColor: selected ? colors.primary : colors.border,
           backgroundColor: selected ? colors.secondary : colors.surface,
         },
       ]}>
-      <View style={styles.icon}>{isStickerName(icon) ? <Sticker name={icon} size={52} /> : <Text style={styles.emoji}>{icon ?? '•'}</Text>}</View>
+      {/* The disc keeps white stickers visible on the white tile. */}
+      <View style={[styles.icon, { backgroundColor: fields[fieldFor(label)] }]}>{isStickerName(icon) ? <Sticker name={icon} size={46} /> : <Text style={styles.emoji}>{icon ?? '•'}</Text>}</View>
       <Text variant="label" align="center" numberOfLines={3} maxFontSizeMultiplier={1.25} style={selected ? { color: colors.onSecondary } : undefined}>
         {label}
       </Text>
@@ -63,8 +64,8 @@ export function TileGrid({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  tile: { flexBasis: '31%', flexGrow: 1, minHeight: 124, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  icon: { height: 54, alignItems: 'center', justifyContent: 'center' },
+  tile: { flexBasis: '31%', flexGrow: 1, minHeight: 124, borderWidth: 2, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  icon: { width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 30, lineHeight: 36 },
   badge: { position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
 });

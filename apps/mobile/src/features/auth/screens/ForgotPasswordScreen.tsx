@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { FormField } from '@/components/forms/FormField';
@@ -11,12 +10,11 @@ import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { errorMessage } from '@/services/api/errors';
-import { useTheme } from '@/theme';
+import { AuthHeader } from '../components/AuthHeader';
 import { useForgotPassword } from '../hooks';
 import { forgotSchema, type ForgotValues } from '../validation/schemas';
 
 export function ForgotPasswordScreen() {
-  const { spacing } = useTheme();
   const forgot = useForgotPassword();
   const [formError, setFormError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -30,6 +28,8 @@ export function ForgotPasswordScreen() {
     <Screen
       field="yolk"
       keyboard
+      top={<Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />}
+      stage={<AuthHeader title="Reset your password" subtitle="Enter the email you signed up with. If an account exists, we’ll email a link that works for 30 minutes." />}
       footer={
         sentTo ? (
           <Button title="I have a reset link" onPress={() => router.push('/reset-password')} />
@@ -37,13 +37,6 @@ export function ForgotPasswordScreen() {
           <Button title="Send reset link" loading={forgot.isPending} onPress={() => void onSubmit()} />
         )
       }>
-      <Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="h1" accessibilityRole="header">
-          Reset your password
-        </Text>
-        <Text tone="secondary">Enter the email you signed up with. If an account exists, we’ll email a link that works for 30 minutes.</Text>
-      </View>
       <FormError message={formError} />
       {sentTo ? (
         <Card tone="secondary">

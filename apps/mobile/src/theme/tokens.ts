@@ -169,13 +169,8 @@ export type TypographyVariant = keyof typeof typography;
 
 export const shadows = {
   none: {},
-  sm: {
-    shadowColor: '#2A1533',
-    shadowOpacity: 0.07,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 1,
-  },
+  // Drawn only outside the card. Android's own shadow also sits behind it and shows through while the card fades.
+  sm: { boxShadow: '0px 6px 36px rgba(42, 21, 51, 0.07)' },
   md: {
     shadowColor: '#2A1533',
     shadowOpacity: 0.08,

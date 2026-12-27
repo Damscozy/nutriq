@@ -1,7 +1,9 @@
 /** Visual frame for onboarding: round back button and the step dots. */
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
+import { useGlide } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 
@@ -14,33 +16,23 @@ export function BackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Segmented dots: the current step is a long pill. */
+/** One dash per step; finished ones fill up. Takes the width it is given. */
 export const OnboardingProgress = memo(function OnboardingProgress({ step, total }: { step: number; total: number }) {
   const { colors, radii } = useTheme();
+  const glide = useGlide('width');
   const current = Math.min(Math.max(step, 1), total);
-  const pct = Math.round((current / total) * 100);
   return (
     <View
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={`Step ${current} of ${total}`}
-      accessibilityValue={{ min: 0, max: 100, now: pct }}
-      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-      {Array.from({ length: total }, (_, i) => {
-        const active = i + 1 === current;
-        const done = i + 1 < current;
-        return (
-          <View
-            key={i}
-            style={{
-              width: active ? 28 : 8,
-              height: 8,
-              borderRadius: radii.pill,
-              backgroundColor: active ? colors.primary : done ? colors.primary : colors.surface,
-              opacity: done ? 0.55 : 1,
-            }}
-          />
-        );
-      })}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round((current / total) * 100) }}
+      style={{ flex: 1, flexDirection: 'row', gap: 5 }}>
+      {Array.from({ length: total }, (_, i) => (
+        <View key={i} style={{ flex: 1, height: 6, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: 'rgba(42, 21, 51, 0.16)' }}>
+          <Animated.View style={[glide, { height: 6, borderRadius: radii.pill, backgroundColor: colors.primary, width: i < current ? '100%' : '0%' }]} />
+        </View>
+      ))}
     </View>
   );
 });

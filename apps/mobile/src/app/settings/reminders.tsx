@@ -1,21 +1,22 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, Linking, Switch, View } from 'react-native';
+import { AppState, Linking, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text, TextField } from '@/components/ui';
-import { hhmm, slotLabel, SLOT_LABELS } from '@/features/plans/model';
+import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Switch, Text, TimeField } from '@/components/ui';
+import { slotLabel, SLOT_LABELS } from '@/features/plans/model';
 import { useReminderSettings, useSaveReminderSettings, useToday, useUpcomingMeals } from '@/features/reminders/hooks';
 import { localDateTime } from '@/features/reminders/schedule';
 import { errorMessage } from '@/services/api/errors';
 import { exactAlarmsAllowed, notificationPermission, requestExactAlarms, requestNotificationPermission, speak } from '@/services/notifications/reminders';
 import { useTheme } from '@/theme';
 import type { Meal, MealSlot, ReminderSettings } from '@/types/api';
+import { clock12, hhmm } from '@/utils/format';
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function Toggle({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
-  const { spacing, colors } = useTheme();
+  const { spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs }}>
       <View style={{ flex: 1 }}>
@@ -26,7 +27,7 @@ function Toggle({ label, value, onChange, hint }: { label: string; value: boolea
           </Text>
         ) : null}
       </View>
-      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} trackColor={{ true: colors.primary }} />
+      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
     </View>
   );
 }
@@ -34,13 +35,13 @@ function Toggle({ label, value, onChange, hint }: { label: string; value: boolea
 const minutes = (n: number) => `${n} min`;
 const leadLabel = (n: number) => (n === 0 ? 'At mealtime' : n === 60 ? '1 hour' : minutes(n));
 
-/** "Your next meal is Lunch at 11:30, so we'll remind you at 11:00." */
+/** "Your next meal is Lunch at 11:30 AM, so we'll remind you at 11:00 AM." */
 function leadExample(meals: Meal[], s: ReminderSettings): string | null {
   const next = meals.find((m) => m.status === 'planned' && s.slot_enabled[m.slot] && localDateTime(m.date, m.scheduled_time) > new Date());
   if (!next) return null;
   const at = new Date(localDateTime(next.date, next.scheduled_time).getTime() - s.lead_minutes * 60_000);
-  const meal = `Your next meal is ${slotLabel(next)} at ${next.scheduled_time.slice(0, 5)}`;
-  return at > new Date() ? `${meal}, so we’ll remind you at ${hhmm(at)}.` : `${meal}, which is too soon for this reminder.`;
+  const meal = `Your next meal is ${slotLabel(next)} at ${clock12(next.scheduled_time)}`;
+  return at > new Date() ? `${meal}, so we’ll remind you at ${clock12(hhmm(at))}.` : `${meal}, which is too soon for this reminder.`;
 }
 
 function Choice<T extends number>({ label, options, value, onChange, format = minutes }: { label: string; options: T[]; value: T; onChange: (v: T) => void; format?: (n: number) => string }) {
@@ -108,7 +109,7 @@ function ReminderForm({ initial }: { initial: ReminderSettings }) {
   return (
     <Screen keyboard footer={
       <>
-        <FormError message={save.error ? errorMessage(save.error) : !timesValid ? 'Use 24-hour times like 07:30, and start water reminders before they end.' : null} />
+        <FormError message={save.error ? errorMessage(save.error) : !timesValid ? 'Start water reminders before they end.' : null} />
         <Button title={save.isSuccess && !save.isPending ? 'Saved' : 'Save'} loading={save.isPending} disabled={!timesValid} onPress={() => save.mutate(s)} />
       </>
     }>
@@ -174,10 +175,10 @@ function ReminderForm({ initial }: { initial: ReminderSettings }) {
             <Choice label="Every" options={[60, 90, 120, 180]} value={s.hydration_interval_minutes} onChange={(v) => set({ hydration_interval_minutes: v })} />
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               <View style={{ flex: 1 }}>
-                <TextField label="From" value={s.hydration_window.start} onChangeText={(v) => set({ hydration_window: { ...s.hydration_window, start: v } })} maxLength={5} />
+                <TimeField label="From" accessibilityLabel="Water reminders from" value={s.hydration_window.start} onTime={(v) => set({ hydration_window: { ...s.hydration_window, start: v } })} />
               </View>
               <View style={{ flex: 1 }}>
-                <TextField label="Until" value={s.hydration_window.end} onChangeText={(v) => set({ hydration_window: { ...s.hydration_window, end: v } })} maxLength={5} />
+                <TimeField label="Until" accessibilityLabel="Water reminders until" value={s.hydration_window.end} onTime={(v) => set({ hydration_window: { ...s.hydration_window, end: v } })} />
               </View>
             </View>
           </>
@@ -189,10 +190,10 @@ function ReminderForm({ initial }: { initial: ReminderSettings }) {
         {s.quiet_hours.enabled ? (
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <View style={{ flex: 1 }}>
-              <TextField label="From" value={s.quiet_hours.start} onChangeText={(v) => set({ quiet_hours: { ...s.quiet_hours, start: v } })} maxLength={5} />
+              <TimeField label="From" accessibilityLabel="Quiet hours from" value={s.quiet_hours.start} onTime={(v) => set({ quiet_hours: { ...s.quiet_hours, start: v } })} />
             </View>
             <View style={{ flex: 1 }}>
-              <TextField label="Until" value={s.quiet_hours.end} onChangeText={(v) => set({ quiet_hours: { ...s.quiet_hours, end: v } })} maxLength={5} />
+              <TimeField label="Until" accessibilityLabel="Quiet hours until" value={s.quiet_hours.end} onTime={(v) => set({ quiet_hours: { ...s.quiet_hours, end: v } })} />
             </View>
           </View>
         ) : null}

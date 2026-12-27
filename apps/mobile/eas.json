@@ -6,22 +6,40 @@
   "build": {
     "development": {
       "channel": "development",
+      "env": {
+        "APP_FLAVOR": "dev"
+      },
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
-      "ios": { "simulator": true },
-      "android": { "buildType": "apk" }
+      "ios": {
+        "simulator": true
+      },
+      "android": {
+        "gradleCommand": ":app:assembleDevDebug"
+      }
     },
     "preview": {
       "channel": "preview",
+      "env": {
+        "APP_FLAVOR": "prod"
+      },
       "distribution": "internal",
       "environment": "preview",
-      "android": { "buildType": "apk" }
+      "android": {
+        "gradleCommand": ":app:assembleProdRelease"
+      }
     },
     "production": {
       "channel": "production",
+      "env": {
+        "APP_FLAVOR": "prod"
+      },
       "environment": "production",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "android": {
+        "gradleCommand": ":app:bundleProdRelease"
+      }
     }
   },
   "submit": {

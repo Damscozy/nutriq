@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Share, Switch, View } from 'react-native';
+import { Share, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
+import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { allergenLabel } from '@/features/foods/services/portion';
@@ -59,7 +60,7 @@ function NoHousehold() {
         <Text tone="secondary">
           Link accounts with the people you cook for. Everyone keeps their own profile, plan and targets.
         </Text>
-        <TextField label="Household name" value={name} onChangeText={setName} maxLength={60} />
+        <TextField label="Household name" autoCapitalize="words" value={name} onChangeText={setName} maxLength={60} />
         <Button
           title="Create household"
           loading={create.isPending}
@@ -69,7 +70,7 @@ function NoHousehold() {
       </Card>
       <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Join with a code</Text>
-        <TextField label="Invite code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={12} />
+        <TextField label="Invite code" value={code} onChangeText={setCode} autoCapitalize="characters" autoComplete="off" autoCorrect={false} maxLength={12} />
         <Button
           title="Join household"
           variant="secondary"
@@ -175,7 +176,7 @@ function MySharing({ me }: { me: HouseholdMember }) {
           onValueChange={(v) => void run(() => update.mutateAsync({ share_food_safety: v }))}
         />
       </View>
-      <TextField label="Name shown to your household" value={name} onChangeText={setName} maxLength={40} />
+      <TextField label="Name shown to your household" autoCapitalize="words" autoComplete="name" textContentType="name" value={name} onChangeText={setName} maxLength={40} />
       {name.trim() !== me.display_name && name.trim().length > 0 ? (
         <Button title="Save name" variant="secondary" onPress={() => void run(() => update.mutateAsync({ display_name: name.trim() }))} />
       ) : null}

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Mascot } from '@/components/ui/Mascot';
+import { Appear, Pop, Title } from '@/components/ui/motion';
 import { Screen } from '@/components/ui/Screen';
 import { Sticker, type StickerName } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
@@ -32,21 +33,35 @@ function Crowd() {
   const scale = Math.min(1, (useResponsive().width - 40) / STAGE.width);
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: STAGE.width * scale, height: STAGE.height * scale, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }}>
-      {CROWD.map((c) => (
-        <View key={c.name} style={{ position: 'absolute', left: (STAGE.width / 2 + c.x - c.size / 2) * scale, top: (STAGE.height / 2 + c.y - c.size / 2) * scale }}>
+      {CROWD.map((c, i) => (
+        <Pop order={i + 2} key={c.name} style={{ position: 'absolute', left: (STAGE.width / 2 + c.x - c.size / 2) * scale, top: (STAGE.height / 2 + c.y - c.size / 2) * scale }}>
           <Sticker name={c.name} size={c.size * scale} tilt={c.tilt} />
-        </View>
+        </Pop>
       ))}
-      <Mascot size={168 * scale} />
+      <Pop>
+        <Mascot size={168 * scale} />
+      </Pop>
     </View>
   );
 }
 
 export function WelcomeScreen() {
-  const { colors, spacing, radii } = useTheme();
+  const { spacing } = useTheme();
   return (
     <Screen
       field="yolk"
+      rays
+      stage={
+        <View style={{ gap: spacing.sm, paddingTop: spacing.sm }}>
+          <Text variant="h2" align="center">
+            NutriQ
+          </Text>
+          <Title variant="display" align="center">
+            Eat well, your way.
+          </Title>
+          <Crowd />
+        </View>
+      }
       footer={
         <>
           <BiometricSignIn />
@@ -54,27 +69,18 @@ export function WelcomeScreen() {
           <Button title="I already have an account" variant="ghost" onPress={() => router.push('/sign-in')} />
         </>
       }>
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="h2" align="center">
-          NutriQ
-        </Text>
-        <Crowd />
-        <Text variant="display" align="center" accessibilityRole="header">
-          Eat well, your way.
-        </Text>
+      <Appear order={3}>
         <Text align="center">NutriQ is your personal nutrition assistant. It builds practical meal programmes around the foods you already enjoy.</Text>
-      </View>
-      <View style={{ gap: spacing.md, marginTop: spacing.lg }}>
-        {POINTS.map((p) => (
-          <View key={p.title} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radii.xl, backgroundColor: colors.surface }}>
-            <Sticker name={p.sticker} size={64} tilt={-6} />
-            <View style={{ flex: 1, gap: spacing.xxs }}>
-              <Text variant="h2">{p.title}</Text>
-              <Text>{p.body}</Text>
-            </View>
+      </Appear>
+      {POINTS.map((p, i) => (
+        <Appear order={i + 4} key={p.title} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Sticker name={p.sticker} size={56} tilt={-6} />
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <Text variant="h2">{p.title}</Text>
+            <Text>{p.body}</Text>
           </View>
-        ))}
-      </View>
+        </Appear>
+      ))}
       <Text variant="caption" tone="secondary" align="center">
         NutriQ offers general nutrition guidance, not medical advice.
       </Text>

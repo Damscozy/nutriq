@@ -9,7 +9,7 @@ import Svg, { G, Path } from 'react-native-svg';
 
 import { stickerColors as k } from '@/theme';
 
-interface Shape {
+export interface Shape {
   d: string;
   /** Fill colour. */
   f?: string;
@@ -32,7 +32,7 @@ const LEAF = 'M20 80C10 44 34 16 82 16c4 46-20 74-62 64z';
 /** Activity levels: a rising set of bars with the first `n` filled. */
 const bars = (n: number): Shape[] => [0, 1, 2, 3, 4].map((i) => ({ d: box(10 + i * 17, 70 - i * 13, 12, 18 + i * 13, 5), f: i < n ? k.leaf : k.mist }));
 
-const STICKERS = {
+export const STICKERS = {
   /** Mascot: a scotch bonnet (ata rodo). Its face is drawn by Mascot. */
   pepper: [{ d: PEPPER_PATH, f: k.tomato }, { d: 'M27 38c2-7 8-9 13-8', s: k.blush, w: 5 }, { d: STALK, f: k.leaf }, { d: 'M34 27c6-6 26-6 32 0-5 6-10 3-16 8-6-5-11-2-16-8z', f: k.leaf }],
   egg: [{ d: 'M50 14c20-2 26 14 32 26s4 30-12 38-26 4-38 6S10 72 14 56s4-20 12-28 12-13 24-14z', f: k.cream }, { d: circle(49, 51, 18), f: k.yolk }, { d: 'M39 48c2-5 5-7 9-7', s: k.white, w: 4 }],
@@ -73,6 +73,11 @@ const STICKERS = {
   person: [{ d: 'M14 88c0-20 14-32 36-32s36 12 36 32z', f: k.sky }, { d: circle(50, 34, 21), f: k.brown }, { d: 'M28 32c0-16 10-22 22-22s22 6 22 22c-10-2-14-8-16-10-6 8-16 10-28 10z', f: k.ink }],
   wallet: [{ d: box(10, 26, 80, 58, 12), f: k.leaf }, { d: 'M20 26l46-14c4 0 8 4 8 14z', f: k.lime }, { d: box(62, 46, 28, 20, 8), f: k.yolk }, { d: 'M73 56h1', s: k.ink, w: 6 }],
   pencil: [{ d: 'M22 62l44-44 16 16-44 44-22 6z', f: k.yolk }, { d: 'M66 18l5-5c3-3 7-3 10 0l6 6c3 3 3 7 0 10l-5 5z', f: k.tomato }, { d: 'M22 62l16 16-22 6z', f: k.cream }],
+  house: [{ d: 'M20 44h60v36c0 5-3 8-8 8H28c-5 0-8-3-8-8z', f: k.cream }, { d: box(41, 58, 18, 30, 4), f: k.sky }, { d: 'M45 12c3-3 7-3 10 0l35 31c5 4 2 11-4 11H14c-6 0-9-7-4-11z', f: k.tomato }, { d: 'M30 40l13-12', s: k.blush, w: 5 }],
+  lock: [{ d: 'M30 46V34c0-28 40-28 40 0v12', s: k.ink, w: 9 }, { d: box(18, 44, 64, 46, 14), f: k.yolk }, { d: circle(50, 63, 6), f: k.ink }, { d: 'M50 66v9', s: k.ink, w: 6 }],
+  bell: [{ d: 'M50 12v8', s: k.ink, w: 7 }, { d: circle(50, 82, 9), f: k.ink }, { d: 'M50 18c20 0 26 14 26 30 0 14 4 18 10 24 2 3 0 6-4 6H18c-4 0-6-3-4-6 6-6 10-10 10-24 0-16 6-30 26-30z', f: k.yolk }, { d: 'M36 44c0-6 3-10 8-12', s: k.white, w: 5 }],
+  globe: [{ d: circle(50, 50, 38), f: k.sky }, { d: 'M34 18c10 2 14 10 8 18s-16 6-20 16c-4 2-8 0-10-2 0-14 8-26 22-32zM58 46c10-6 22-4 29 2-1 14-8 26-20 33-8-4-4-12-8-18s-8-12-1-17z', f: k.leaf }],
+  phone: [{ d: box(26, 8, 48, 84, 12), f: k.ink }, { d: box(32, 18, 36, 60, 5), f: k.lime }, { d: 'M50 32v26M39 49l11 11 11-11', s: k.leaf, w: 7 }],
   active1: bars(1),
   active2: bars(2),
   active3: bars(3),
@@ -86,16 +91,17 @@ export function isStickerName(name: string | undefined): name is StickerName {
   return !!name && name in STICKERS;
 }
 
-/** The shapes only, for composing several stickers into one drawing. */
-export function StickerShapes({ name }: { name: StickerName }) {
-  const shapes: Shape[] = STICKERS[name];
+/** The shapes only, for composing several stickers into one drawing. `edge` is the white die-cut line. */
+export function StickerShapes({ shapes, edge = true }: { shapes: Shape[]; edge?: boolean }) {
   return (
     <>
-      <G>
-        {shapes.map((p, i) => (
-          <Path key={i} d={p.d} fill={p.f ? k.white : 'none'} stroke={k.white} strokeWidth={(p.w ?? 0) + 10} strokeLinejoin="round" strokeLinecap="round" />
-        ))}
-      </G>
+      {edge ? (
+        <G>
+          {shapes.map((p, i) => (
+            <Path key={i} d={p.d} fill={p.f ? k.white : 'none'} stroke={k.white} strokeWidth={(p.w ?? 0) + 10} strokeLinejoin="round" strokeLinecap="round" />
+          ))}
+        </G>
+      ) : null}
       <G>
         {shapes.map((p, i) => (
           <Path key={i} d={p.d} fill={p.f ?? 'none'} stroke={p.s} strokeWidth={p.w} strokeLinejoin="round" strokeLinecap="round" />
@@ -112,7 +118,7 @@ export const Sticker = memo(function Sticker({ name, size = 48, tilt = 0 }: { na
       importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, transform: [{ rotate: `${tilt}deg` }] }}>
       <Svg width={size} height={size} viewBox="0 0 100 100">
-        <StickerShapes name={name} />
+        <StickerShapes shapes={STICKERS[name]} />
       </Svg>
     </View>
   );

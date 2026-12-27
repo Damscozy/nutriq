@@ -34,7 +34,7 @@ it('meal card shows the slot, name and calories with an eaten action', async () 
   await renderWithProviders(<MealCard meal={meal} onComplete={onComplete} />);
   expect(screen.getByText('Lunch')).toBeTruthy();
   expect(screen.getByText('Jollof rice with chicken')).toBeTruthy();
-  expect(screen.getByText(/13:00 · 640 kcal/)).toBeTruthy();
+  expect(screen.getByText(/1:00 PM · 640 kcal/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Mark as eaten'));
   expect(onComplete).toHaveBeenCalled();
 });

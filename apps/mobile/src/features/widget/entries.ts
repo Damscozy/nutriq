@@ -1,10 +1,10 @@
 /** What the home screen widget shows, worked out ahead of time so it stays right while the app is closed. */
-import { addDaysISO, consumedFrom, hhmm, nextMeal, SLOT_ART, slotLabel } from '@/features/plans/model';
+import { addDaysISO, consumedFrom, nextMeal, SLOT_ART, slotLabel } from '@/features/plans/model';
 import { localDateTime } from '@/features/reminders/schedule';
 import type { Season } from '@/features/seasons/seasons';
 import { readableOn } from '@/theme/tokens';
 import type { Meal } from '@/types/api';
-import { todayISO } from '@/utils/format';
+import { clock12, hhmm, todayISO } from '@/utils/format';
 
 export type WidgetEntry = {
   /** Shown from this time (ms) until the next entry's. */
@@ -60,7 +60,7 @@ function entryAt(meals: Meal[], target: number | null, t: Date): WidgetEntry {
         Math.abs(left) < 50
         ? { calories: 'On target', caloriesLabel: 'Calories today' }
         : { calories: Math.abs(left).toLocaleString(), caloriesLabel: left > 0 ? 'Calories left' : 'Over your guide' }),
-    mealWhen: next ? `${later ? '' : 'Tomorrow · '}${slotLabel(next)} · ${next.scheduled_time.slice(0, 5)}` : 'Next meal',
+    mealWhen: next ? `${later ? '' : 'Tomorrow · '}${slotLabel(next)} · ${clock12(next.scheduled_time)}` : 'Next meal',
     mealName: next?.name ?? 'Nothing planned',
     mealArt: next ? SLOT_ART[next.slot].sticker : EMPTY_ENTRY.mealArt,
     ...(target ? { eaten: Math.min(1, eaten / target) } : {}),

@@ -71,7 +71,7 @@ function Form({ names }: { names: Map<string, string> }) {
         <Text variant="bodyStrong">Ingredients to avoid</Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' }}>
           <View style={{ flex: 1 }}>
-            <TextField label="Ingredient" placeholder="e.g. pork, pepper" value={ingredient} onChangeText={setIngredient} onSubmitEditing={addIngredient} returnKeyType="done" />
+            <TextField label="Ingredient" placeholder="e.g. pork, pepper" autoCapitalize="none" value={ingredient} onChangeText={setIngredient} onSubmitEditing={addIngredient} returnKeyType="done" />
           </View>
           <Button title="Add" variant="secondary" fullWidth={false} onPress={addIngredient} disabled={!ingredient.trim()} />
         </View>

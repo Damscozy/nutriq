@@ -24,7 +24,7 @@ interface PreferencesState {
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
     (set) => ({
-      theme: 'system',
+      theme: 'light',
       setTheme: (theme) => set({ theme }),
       seasonDismissed: null,
       dismissSeason: (seasonDismissed) => set({ seasonDismissed }),
@@ -34,6 +34,15 @@ export const usePreferencesStore = create<PreferencesState>()(
       lockAfterSeconds: 60,
       setSecurity: (s) => set(s),
     }),
-    { name: StorageKeys.preferences, storage: zustandStorage },
+    {
+      name: StorageKeys.preferences,
+      storage: zustandStorage,
+      version: 1,
+      // Version 0 saved 'system' for everyone who never chose, before light became the default.
+      migrate: (saved) => {
+        const s = saved as PreferencesState;
+        return s.theme === 'system' ? { ...s, theme: 'light' } : s;
+      },
+    },
   ),
 );

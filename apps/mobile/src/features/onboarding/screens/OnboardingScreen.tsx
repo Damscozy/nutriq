@@ -1,24 +1,12 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-} from "react";
-import {
-  BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BackHandler, View } from "react-native";
 
 import { FormError } from "@/components/forms/FormError";
 import { Button } from "@/components/ui/Button";
-import { Mascot } from "@/components/ui/Mascot";
-import { OfflineBanner } from "@/components/ui/OfflineBanner";
-import { Sticker, type StickerName } from "@/components/ui/Sticker";
+import { Appear, Confetti, Title } from "@/components/ui/motion";
+import { Scene } from "@/components/ui/Scene";
+import { Screen } from "@/components/ui/Screen";
+import type { StickerName } from "@/components/ui/Sticker";
 import { Text } from "@/components/ui/Text";
 import { AuthLoading } from "@/features/auth/components/AuthLoading";
 import { useSessionStore } from "@/features/auth/stores/session-store";
@@ -201,21 +189,45 @@ function StepBody({
   }
 }
 
-/** Rodo stays on stage for the whole flow. Each step changes the page colour and what stands beside it. */
-const STEP_ART: { field: FieldName; sticker: StickerName }[] = [
-  { field: "yolk", sticker: "person" },
-  { field: "sky", sticker: "scale" },
-  { field: "peach", sticker: "target" },
-  { field: "leaf", sticker: "muscle" },
-  { field: "lilac", sticker: "rice" },
-  { field: "yolk", sticker: "carrot" },
-  { field: "sky", sticker: "clock" },
-  { field: "leaf", sticker: "wallet" },
-  { field: "peach", sticker: "check" },
+/**
+ * Rodo stays on stage for the whole flow. Each step changes the page colour, what stands beside it and what it says:
+ * `asks` on arrival, `thanks` once an answer changes. Never a comment on the answer itself.
+ */
+const STEP_ART: { field: FieldName; left: StickerName; right: StickerName; asks: string; thanks: string }[] = [
+  { field: "yolk", left: "chat", right: "person", asks: "Nice to meet you!", thanks: "Got it" },
+  { field: "sky", left: "pencil", right: "scale", asks: "Just between us", thanks: "Thank you" },
+  { field: "peach", left: "star", right: "target", asks: "What matters to you?", thanks: "Good to know" },
+  { field: "leaf", left: "water", right: "muscle", asks: "How do you move?", thanks: "Noted" },
+  { field: "lilac", left: "plantain", right: "rice", asks: "Tell me what you love", thanks: "Yum. Noted" },
+  { field: "yolk", left: "peanut", right: "carrot", asks: "I’ll keep these safe", thanks: "I’ll watch for that" },
+  { field: "sky", left: "plate", right: "clock", asks: "When do we eat?", thanks: "See you then" },
+  { field: "leaf", left: "yam", right: "wallet", asks: "What’s comfortable?", thanks: "I can work with that" },
+  { field: "peach", left: "heart", right: "check", asks: "Does this look right?", thanks: "Does this look right?" },
 ];
 
+/** Counts settled changes to the answers, and says which step the last one was on. Waits for typing and dragging to pause. */
+function useReaction(step: number, answers: OnboardingAnswers | null) {
+  const now = answers && JSON.stringify(answers);
+  const last = useRef(now);
+  const [reaction, setReaction] = useState({ step: 0, count: 0 });
+  useEffect(() => {
+    if (!now || last.current === now) return;
+    // The first answers come from storage or the server, not from the person.
+    if (!last.current) {
+      last.current = now;
+      return;
+    }
+    const timer = setTimeout(() => {
+      last.current = now;
+      setReaction((r) => ({ step, count: r.count + 1 }));
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [now, step]);
+  return reaction;
+}
+
 export function OnboardingScreen() {
-  const { colors, fields, spacing, sizes, radii } = useTheme();
+  const { colors, spacing, radii } = useTheme();
   const { ready } = useOnboardingBootstrap();
   const { pendingCount } = useSyncUnsynced();
   const step = useOnboardingStore((s) => s.step);
@@ -231,7 +243,7 @@ export function OnboardingScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [returnToReview, setReturnToReview] = useState(false);
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const reaction = useReaction(step, answers);
 
   const goTo = useCallback(
     (s: number) => {
@@ -244,7 +256,6 @@ export function OnboardingScreen() {
         setReturnToReview(true);
       if (s === REVIEW_STEP) setReturnToReview(false);
       setStep(Math.min(TOTAL_STEPS, Math.max(1, s)));
-      scroll.current?.scrollTo({ y: 0, animated: false });
     },
     [setStep],
   );
@@ -264,31 +275,20 @@ export function OnboardingScreen() {
 
   if (result) {
     return (
-      <View style={{ flex: 1, backgroundColor: fields.yolk }}>
-        <SafeAreaView style={{ flex: 1 }}>
-          <ScrollView>
-            <View
-            style={{
-              padding: spacing.xl,
-              gap: spacing.lg,
-              width: "100%",
-              maxWidth: sizes.maxContentWidth,
-              alignSelf: "center",
-            }}
-          >
-            <Mascot size={128} />
-            <Text
-              variant="h1"
-              align="center"
-              accessibilityRole="header"
-              
-            >
-              Stay focused, eat well and enjoy the journey.
-            </Text>
-            <PlanSummary result={result} onContinue={() => enterApp(result)} />
+      <View style={{ flex: 1 }}>
+        <Screen
+          field="yolk"
+          stage={
+            <View style={{ gap: spacing.md, paddingTop: spacing.lg }}>
+              <Title align="center">Stay focused, eat well and enjoy the journey.</Title>
+              <Scene size={132} mood="laugh" says="Let’s eat!" left="avocado" right="star" />
             </View>
-          </ScrollView>
-        </SafeAreaView>
+          }>
+          <Appear order={2}>
+            <PlanSummary result={result} onContinue={() => enterApp(result)} />
+          </Appear>
+        </Screen>
+        <Confetti />
       </View>
     );
   }
@@ -361,172 +361,70 @@ export function OnboardingScreen() {
   const waitingToSync = pendingCount > 0;
   const pill = { borderRadius: radii.pill };
   return (
-    <View style={{ flex: 1, backgroundColor: fields[art.field] }}>
-      <SafeAreaView style={{ flex: 1 }} edges={["bottom", "left", "right"]}>
-        <View>
-          <SafeAreaView edges={["top"]} />
+    <Screen
+      field={art.field}
+      keyboard
+      page={step}
+      top={
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}>
+          {step > 1 ? <BackButton onPress={back} /> : null}
+          <OnboardingProgress step={step} total={TOTAL_STEPS} />
+          <Text variant="label" accessibilityRole="button" onPress={() => void signOut()} style={{ paddingVertical: spacing.md }}>
+            Sign out
+          </Text>
         </View>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <OfflineBanner />
-          <View
-            style={{
-              paddingHorizontal: spacing.xl,
-              paddingVertical: spacing.sm,
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              minHeight: 52,
-            }}
-          >
-            {step > 1 ? (
-              <BackButton onPress={back} />
+      }
+      stage={
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="caption" align="center" accessibilityLabel={`Step ${step} of ${TOTAL_STEPS}: ${info.title}`}>
+            {`Step ${step} of ${TOTAL_STEPS}`}
+          </Text>
+          <Title align="center">{heading.title}</Title>
+          <Text align="center">{heading.intro}</Text>
+          <Scene left={art.left} right={art.right} says={reaction.step === step ? art.thanks : art.asks} reactTo={reaction.count} />
+        </View>
+      }
+      footer={
+        isReview ? (
+          <>
+            <Button title="Complete My Profile" style={pill} loading={complete.isPending} disabled={!online || waitingToSync} onPress={finish} />
+            {!online ? (
+              <Text variant="caption" tone="secondary" align="center">
+                Connect to the internet to finish. Your answers are saved on this phone.
+              </Text>
+            ) : waitingToSync ? (
+              <Text variant="caption" tone="secondary" align="center">
+                Syncing your answers…
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing.md }}>
+            {info.optional ? (
+              <Button title="Skip for now" variant="ghost" fullWidth={false} style={[pill, { borderWidth: 0 }]} disabled={pending} onPress={() => void advance(true)} />
             ) : (
-              <View style={{ width: 44 }} />
+              <View />
             )}
-            <Text
-              variant="caption"
-              style={{ color: colors.text }}
-              accessibilityLabel={`Step ${step} of ${TOTAL_STEPS}: ${info.title}`}
-            >
-              {`Step ${step} of ${TOTAL_STEPS}`}
-            </Text>
-            <Text
-              variant="label"
-              accessibilityRole="button"
-              onPress={() => void signOut()}
-              style={{ color: colors.text, paddingVertical: spacing.sm }}
-            >
-              Sign out
-            </Text>
+            <Button
+              title={returnToReview ? "Save and review" : "Continue"}
+              fullWidth={false}
+              style={[pill, { paddingHorizontal: spacing.xxl }]}
+              trailingIcon={<Text style={{ color: colors.onPrimary, fontSize: 18, lineHeight: 22 }}>→</Text>}
+              loading={pending}
+              onPress={() => void advance(false)}
+            />
           </View>
-          <ScrollView
-            ref={scroll}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ flexGrow: 1 }}
-          >
-            <View
-              style={{
-                padding: spacing.xl,
-                paddingTop: spacing.sm,
-                gap: spacing.lg,
-                width: "100%",
-                maxWidth: sizes.maxContentWidth,
-                alignSelf: "center",
-              }}
-            >
-              <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "flex-end" }}>
-                <Mascot size={116} reactTo={JSON.stringify(answers)} />
-                <View style={{ marginLeft: -14 }}>
-                  <Sticker name={art.sticker} size={76} tilt={8} />
-                </View>
-              </View>
-              <View style={{ gap: spacing.xs, marginBottom: spacing.sm }}>
-                <Text
-                  variant="h1"
-                  align="center"
-                  accessibilityRole="header"
-                  
-                >
-                  {heading.title}
-                </Text>
-                <Text align="center">
-                  {heading.intro}
-                </Text>
-              </View>
-              {notice ? (
-                <Text tone="warning" accessibilityLiveRegion="polite">
-                  {notice}
-                </Text>
-              ) : null}
-              <FormError message={formError} />
-              <StepBody
-                step={step}
-                answers={answers}
-                errors={errors}
-                goTo={goTo}
-              />
-            </View>
-          </ScrollView>
-          <View
-            style={{
-              paddingHorizontal: spacing.xl,
-              paddingBottom: spacing.md,
-              paddingTop: spacing.md,
-              gap: spacing.md,
-              width: "100%",
-              maxWidth: sizes.maxContentWidth,
-              alignSelf: "center",
-            }}
-          >
-            <OnboardingProgress step={step} total={TOTAL_STEPS} />
-            {isReview ? (
-              <>
-                <Button
-                  title="Complete My Profile"
-                  style={pill}
-                  loading={complete.isPending}
-                  disabled={!online || waitingToSync}
-                  onPress={finish}
-                />
-                {!online ? (
-                  <Text variant="caption" tone="secondary" align="center">
-                    Connect to the internet to finish. Your answers are saved on
-                    this phone.
-                  </Text>
-                ) : waitingToSync ? (
-                  <Text variant="caption" tone="secondary" align="center">
-                    Syncing your answers…
-                  </Text>
-                ) : null}
-              </>
-            ) : (
-              <View
-                style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  columnGap: spacing.md,
-                }}
-              >
-                {info.optional ? (
-                  <Button
-                    title="Skip for now"
-                    variant="ghost"
-                    fullWidth={false}
-                    style={[pill, { borderWidth: 0 }]}
-                    disabled={pending}
-                    onPress={() => void advance(true)}
-                  />
-                ) : (
-                  <View />
-                )}
-                <Button
-                  title={returnToReview ? "Save and review" : "Continue"}
-                  fullWidth={false}
-                  style={[pill, { paddingHorizontal: spacing.xxl }]}
-                  trailingIcon={
-                    <Text
-                      style={{
-                        color: colors.onPrimary,
-                        fontSize: 18,
-                        lineHeight: 22,
-                      }}
-                    >
-                      →
-                    </Text>
-                  }
-                  loading={pending}
-                  onPress={() => void advance(false)}
-                />
-              </View>
-            )}
-          </View>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </View>
+        )
+      }>
+      {notice ? (
+        <Text tone="warning" accessibilityLiveRegion="polite">
+          {notice}
+        </Text>
+      ) : null}
+      <FormError message={formError} />
+      <Appear key={step} order={2}>
+        <StepBody step={step} answers={answers} errors={errors} goTo={goTo} />
+      </Appear>
+    </Screen>
   );
 }

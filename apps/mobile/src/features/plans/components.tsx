@@ -10,7 +10,7 @@ import { Sticker, type StickerName } from '@/components/ui/Sticker';
 import type { FoodVerificationStatus, Macros, Meal, MealPlanSummary, PlanValidation } from '@/types/api';
 import { useResponsive } from '@/hooks/useResponsive';
 import { fontFamilies, readableOn, useTheme } from '@/theme';
-import { formatKcal, formatMoney } from '@/utils/format';
+import { clock12, formatKcal, formatMoney } from '@/utils/format';
 import { SLOT_ART, slotLabel } from './model';
 
 export { Pill };
@@ -97,7 +97,7 @@ export const MealCard = memo(function MealCard({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${slotLabel(meal)} at ${meal.scheduled_time}: ${meal.name}, ${Math.round(meal.totals.calories)} calories, ${status.label}`}
+      accessibilityLabel={`${slotLabel(meal)} at ${clock12(meal.scheduled_time)}: ${meal.name}, ${Math.round(meal.totals.calories)} calories, ${status.label}`}
       style={[
         {
           backgroundColor: highlight ? fields[SLOT_ART[meal.slot].field] : colors.surface,
@@ -119,7 +119,7 @@ export const MealCard = memo(function MealCard({
           {meal.name}
         </Text>
         <Text variant="caption" tone="secondary">
-          {meal.scheduled_time} · {formatKcal(meal.totals.calories)}
+          {clock12(meal.scheduled_time)} · {formatKcal(meal.totals.calories)}
           {meal.estimated_cost !== null ? ` · ≈ ${formatMoney(meal.estimated_cost, meal.currency)}` : ''}
         </Text>
         {meal.is_favourite ? (
@@ -150,7 +150,7 @@ export const MealRow = memo(function MealRow({ meal, onPress, onComplete }: { me
     <View style={{ flexDirection: tight ? 'column' : 'row', alignItems: tight ? 'stretch' : 'center', gap: tight ? spacing.xs : spacing.md }}>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={`${slotLabel(meal)} at ${meal.scheduled_time}: ${meal.name}, ${Math.round(meal.totals.calories)} calories, ${status.label}`}
+        accessibilityLabel={`${slotLabel(meal)} at ${clock12(meal.scheduled_time)}: ${meal.name}, ${Math.round(meal.totals.calories)} calories, ${status.label}`}
         onPress={onPress}
         style={{ flex: tight ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, opacity: meal.status === 'skipped' ? 0.7 : 1 }}>
         <MealPhoto meal={meal} size={tight ? 48 : 60} />
@@ -160,7 +160,7 @@ export const MealRow = memo(function MealRow({ meal, onPress, onComplete }: { me
             {meal.name}
           </Text>
           <Text variant="caption" tone="secondary">
-            {meal.scheduled_time} · {formatKcal(meal.totals.calories)}
+            {clock12(meal.scheduled_time)} · {formatKcal(meal.totals.calories)}
           </Text>
         </View>
       </PressableScale>

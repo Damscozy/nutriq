@@ -1,9 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, ErrorState, Screen, Text } from '@/components/ui';
+import { Button, Card, CardSkeleton, confirm, ErrorState, Screen, Text } from '@/components/ui';
 import { MealCard, Pill, SourceBadge, ValidationPanel } from '@/features/plans/components';
 import {
   useActivatePlan,
@@ -71,10 +71,13 @@ export default function PlanDetail() {
   const r = planReadiness(p);
   const isDraft = p.status === 'draft';
   const confirmDelete = () =>
-    Alert.alert('Delete this plan?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => remove.mutate(p.id, { onSuccess: () => router.back() }) },
-    ]);
+    confirm({
+      title: 'Delete this plan?',
+      message: 'This cannot be undone.',
+      action: 'Delete',
+      danger: true,
+      onConfirm: () => remove.mutate(p.id, { onSuccess: () => router.back() }),
+    });
 
   const footer = isDraft ? (
     <View style={{ gap: spacing.sm }}>

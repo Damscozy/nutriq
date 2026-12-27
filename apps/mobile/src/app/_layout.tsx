@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLock } from '@/features/auth/components/AppLock';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { AuthLoading } from '@/features/auth/components/AuthLoading';
 import { startTokenRefresh } from '@/features/auth/services/token-refresh';
 import { SubscriptionLifecycle } from '@/features/subscriptions/hooks/useSubscriptionLifecycle';
@@ -56,6 +57,7 @@ function RootNavigator() {
         <Stack
           screenOptions={{
             headerShown: false,
+            animation: 'slide_from_right',
             contentStyle: { backgroundColor: theme.colors.background },
             // Headers sit on the page, without a bar of their own.
             headerStyle: { backgroundColor: theme.colors.background },
@@ -65,17 +67,17 @@ function RootNavigator() {
           }}>
           {/* Unauthenticated */}
           <Stack.Protected guard={route === 'auth'}>
-            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
           </Stack.Protected>
           <Stack.Protected guard={route === 'verify-email'}>
-            <Stack.Screen name="verify-email" />
+            <Stack.Screen name="verify-email" options={{ animation: 'fade' }} />
           </Stack.Protected>
           {/* The dashboard is never shown before onboarding is complete. */}
           <Stack.Protected guard={route === 'onboarding'}>
-            <Stack.Screen name="(onboarding)" />
+            <Stack.Screen name="(onboarding)" options={{ animation: 'fade' }} />
           </Stack.Protected>
           <Stack.Protected guard={route === 'app'}>
-            <Stack.Screen name="(tabs)" options={{ title: 'Back' }} />
+            <Stack.Screen name="(tabs)" options={{ title: 'Back', animation: 'fade' }} />
             <Stack.Screen name="plan/generate" options={{ presentation: 'modal' }} />
             <Stack.Screen name="plan/[id]" />
             <Stack.Screen name="meal/[id]" />
@@ -97,12 +99,12 @@ function RootNavigator() {
             <Stack.Screen name="household/index" />
             <Stack.Screen name="household/food/[id]" />
             <Stack.Screen name="profile/[section]" />
-            <Stack.Screen name="settings/delete-account" />
             <Stack.Screen name="subscriptions/paywall" options={{ presentation: 'modal' }} />
             <Stack.Screen name="subscriptions/success" options={{ presentation: 'modal', gestureEnabled: false }} />
             <Stack.Screen name="subscriptions/manage" />
           </Stack.Protected>
         </Stack>
+        <ConfirmSheet />
       </AppLock>
     </ThemeProvider>
   );

@@ -3,8 +3,9 @@ import { View, type DimensionValue } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { errorMessage } from '@/services/api/errors';
-import { useTheme } from '@/theme';
+import { fieldFor, useTheme } from '@/theme';
 import { Button } from './Button';
+import { Pop } from './motion';
 import { Sticker, type StickerName } from './Sticker';
 import { Text } from './Text';
 
@@ -15,17 +16,22 @@ export function EmptyState({ title, message, actionLabel, onAction, sticker = 'p
   onAction?: () => void;
   sticker?: StickerName;
 }) {
-  const { spacing } = useTheme();
+  const { fields, spacing } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl }}>
-      <Sticker name={sticker} size={112} tilt={-6} />
+      {/* The disc keeps white stickers visible on a white card. */}
+      <View style={{ width: 144, height: 144, borderRadius: 72, alignItems: 'center', justifyContent: 'center', backgroundColor: fields[fieldFor(sticker)] }}>
+        <Pop>
+          <Sticker name={sticker} size={108} tilt={-6} />
+        </Pop>
+      </View>
       <Text variant="h2" align="center">
         {title}
       </Text>
       <Text tone="secondary" align="center">
         {message}
       </Text>
-      {actionLabel && onAction ? <Button title={actionLabel} onPress={onAction} fullWidth={false} style={{ marginTop: spacing.sm }} /> : null}
+      {actionLabel && onAction ? <Button title={actionLabel} onPress={onAction} fullWidth={false} style={{ alignSelf: 'center', marginTop: spacing.sm }} /> : null}
     </View>
   );
 }

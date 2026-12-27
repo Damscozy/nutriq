@@ -3,14 +3,16 @@ SHELL := /bin/bash
 
 API := services/api
 MOBILE := apps/mobile
-APK := $(MOBILE)/android/app/build/outputs/apk/release/app-release.apk
+APK_DIR := $(MOBILE)/android/app/build/outputs/apk
+APK := $(APK_DIR)/prod/release/app-prod-release.apk
+DEV_APK := $(APK_DIR)/dev/release/app-dev-release.apk
 PROD_API_URL := https://nutriq-api.oainbloom27.workers.dev/api/v1
 API_URL ?= $(PROD_API_URL)
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
-	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke \
-	mobile ios android web deploy prebuild pods apk apk-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
+	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke email-samples \
+	mobile ios android web deploy prebuild pods apk apk-dev apk-install apk-dev-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
 help: ## Show all available NutriQ commands
@@ -99,6 +101,12 @@ contracts: ## Copy OpenAPI spec from packages/api-contracts into the API
 smoke: ## End-to-end smoke test against a running API (set API_URL and API_LOG)
 	@./infrastructure/scripts/smoke.sh
 
+email-samples: ## Send every email template to one address through Ensend (TO=you@example.com; asks for the key)
+	@test -n "$(TO)" || (echo "set TO=you@example.com" && exit 1)
+	@[ -n "$$ENSEND_API_KEY" ] || { read -rsp "Ensend live secret (hidden): " ENSEND_API_KEY; echo; }; export ENSEND_API_KEY; \
+		export MAIL_FROM="$$(sed -nE 's/.*"MAIL_FROM": *"([^"]+)".*/\1/p' $(API)/cloudflare/wrangler.jsonc)"; \
+		cd $(API) && EMAIL_SAMPLES_TO="$(TO)" go test -count=1 -v -run TestSendSamples ./internal/notifications/email
+
 deploy: ## Deploy the API to Cloudflare (docs/deployment.md)
 	@cd $(API)/cloudflare && npm ci --silent && npm run deploy
 
@@ -122,35 +130,35 @@ prebuild: ## Regenerate native ios/ and android/ projects
 pods: ## Install iOS CocoaPods dependencies
 	@cd $(MOBILE) && npx pod-install
 
-# --no-daemon: a reused Gradle process runs out of class memory on the Android build.
-apk: ## Build Android release APK (defaults to PROD_API_URL; override with API_URL=https://...)
+# $(1) flavor, $(2) Gradle task, $(3) app environment. --no-daemon: a reused Gradle process runs out of class memory on the Android build.
+define build_apk
 	@case "$(API_URL)" in https://*) ;; *) echo "API_URL must be https:// (Android release builds block http)"; exit 1;; esac
-	@cd $(MOBILE) && npx expo prebuild -p android --no-install
-	@cd $(MOBILE)/android && \
-		EXPO_PUBLIC_APP_ENV=production \
-		EXPO_PUBLIC_API_URL="$(API_URL)" \
-		./gradlew --no-daemon assembleRelease
+	@cd $(MOBILE) && APP_FLAVOR=$(1) npx expo prebuild -p android --no-install
+	@cd $(MOBILE)/android && APP_FLAVOR=$(1) EXPO_PUBLIC_APP_ENV=$(3) EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon $(2)
+endef
+
+apk: ## Build the prod release APK that uses the live server (defaults to PROD_API_URL; override with API_URL=https://...)
+	$(call build_apk,prod,assembleProdRelease,production)
 	@ls -lh "$(APK)"
 
-apk-install: ## Install the built APK on a connected Android device
+apk-dev: ## Build the dev release APK: NutriQ (Dev), com.nutriq.app.dev, installs beside the real app
+	$(call build_apk,dev,assembleDevRelease,development)
+	@ls -lh "$(DEV_APK)"
+
+apk-install: ## Install the built prod APK on a connected Android device
 	@adb install -r "$(APK)"
 
+apk-dev-install: ## Install the built dev APK on a connected Android device
+	@adb install -r "$(DEV_APK)"
+
 ota: ## Publish production OTA update via EAS Update
-	@cd $(MOBILE) && \
-		EXPO_PUBLIC_APP_ENV=production \
-		EXPO_PUBLIC_API_URL="$(API_URL)" \
-		npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
+	@cd $(MOBILE) && APP_FLAVOR=prod EXPO_PUBLIC_APP_ENV=production EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
 
 ota-preview: ## Publish preview OTA update via EAS Update
-	@cd $(MOBILE) && \
-		EXPO_PUBLIC_APP_ENV=preview \
-		EXPO_PUBLIC_API_URL="$(API_URL)" \
-		npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
+	@cd $(MOBILE) && APP_FLAVOR=prod EXPO_PUBLIC_APP_ENV=preview EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
 
 ota-dev: ## Publish development OTA update via EAS Update
-	@cd $(MOBILE) && \
-		EXPO_PUBLIC_APP_ENV=development \
-		npx eas-cli update --channel development --environment development --message "Development OTA update" --non-interactive
+	@cd $(MOBILE) && APP_FLAVOR=dev EXPO_PUBLIC_APP_ENV=development EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel development --environment development --message "Development OTA update" --non-interactive
 
 eas-build-dev: ## Build development client via EAS Build
 	@cd $(MOBILE) && npx eas-cli build --profile development --non-interactive

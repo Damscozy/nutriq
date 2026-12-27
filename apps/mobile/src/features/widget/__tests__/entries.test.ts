@@ -18,10 +18,10 @@ describe('widget entries', () => {
   it('moves to the next meal as each one passes and starts afresh at midnight', () => {
     const e = buildWidgetEntries(meals, 2000, at(9));
     expect(e.map((x) => [new Date(x.at), x.mealWhen, x.calories])).toEqual([
-      [at(9), 'Lunch · 11:30', '1,500'],
-      [at(11, 31), 'Dinner · 19:00', '1,500'],
-      [at(19, 1), 'Tomorrow · Breakfast · 08:00', '1,500'],
-      [at(0, 0, 15), 'Breakfast · 08:00', '2,000'],
+      [at(9), 'Lunch · 11:30 AM', '1,500'],
+      [at(11, 31), 'Dinner · 7:00 PM', '1,500'],
+      [at(19, 1), 'Tomorrow · Breakfast · 8:00 AM', '1,500'],
+      [at(0, 0, 15), 'Breakfast · 8:00 AM', '2,000'],
       [at(8, 1, 15), 'Next meal', '2,000'],
     ]);
     expect(e[0]).toMatchObject({ url: 'nutriq://meal/lunch', mealArt: 'rice', eaten: 0.25 });

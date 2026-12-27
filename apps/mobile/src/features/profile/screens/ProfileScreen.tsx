@@ -1,24 +1,24 @@
-import { useMutation } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { View } from 'react-native';
 
-import { FormError } from '@/components/forms/FormError';
-import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
+import { confirm } from '@/components/ui/ConfirmSheet';
+import { ListRow, ListSection } from '@/components/ui/List';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
+import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
 import { exportMyData, pauseMyAccount } from '@/features/account/data';
 import { SecurityCard } from '@/features/auth/components/SecurityCard';
-import { useSignOut } from '@/features/auth/hooks';
 import { useSessionStore } from '@/features/auth/stores/session-store';
-import { SummaryCard } from '@/features/onboarding/components/Review';
 import { answersFromProfile } from '@/features/onboarding/services/steps';
-import { summarise } from '@/features/onboarding/services/summary';
+import { summarise, type SummaryRow } from '@/features/onboarding/services/summary';
 import { useAnalyticsConsent, useSetAnalyticsConsent } from '@/services/analytics/hooks';
 import { errorMessage } from '@/services/api/errors';
+import { useAppUpdate } from '@/services/updates/ota';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { SubscriptionSummary } from '@/features/subscriptions/components/SubscriptionSummary';
 import { Sticker } from '@/components/ui/Sticker';
@@ -26,53 +26,65 @@ import { useTheme } from '@/theme';
 import type { Profile, ThemePreference } from '@/types/api';
 import { usePreferencesQuery, useProfile, useUpdateProfile } from '../hooks';
 
+const values = (rows: SummaryRow[]) => rows.map((r) => r.value).join(' · ');
+
 function Sections({ p }: { p: Profile }) {
-  const { spacing } = useTheme();
   const prefs = usePreferencesQuery();
   const s = summarise(answersFromProfile(p, p.timezone));
   const edit = (section: string) => () => router.push(`/profile/${section}` as Href);
   const [restrictions, allergies] = s.restrictions;
+  const count = (n = 0) => (n === 1 ? '1 food' : `${n} foods`);
+  const unanswered = p.allergy_status === 'unknown';
   return (
-    <View style={{ gap: spacing.md }}>
-      <SummaryCard title="About you" rows={s.personal} onEdit={edit('personal')} />
-      <SummaryCard title="Measurements" rows={s.measurements} onEdit={edit('measurements')} />
-      <SummaryCard title="Goals" rows={s.goals} onEdit={edit('goals')} />
-      <SummaryCard title="Activity" rows={s.activity} onEdit={edit('activity')} />
-      <SummaryCard title="Food preferences" rows={s.preferences} onEdit={edit('preferences')} />
-      <SummaryCard
-        title="Favourite and avoided foods"
-        rows={[
-          { label: 'Favourites', value: `${prefs.data?.favourite_food_ids.length ?? 0} foods` },
-          { label: 'Disliked', value: `${prefs.data?.disliked_food_ids.length ?? 0} foods` },
-          { label: 'Avoiding', value: prefs.data?.excluded_ingredients.length ? prefs.data.excluded_ingredients.join(', ') : 'Nothing' },
-        ]}
-        onEdit={edit('foods')}
-      />
-      <SummaryCard title="Dietary restrictions" rows={[restrictions!]} onEdit={edit('restrictions')} />
-      <SummaryCard
-        title="Allergies"
-        rows={[allergies!]}
-        onEdit={edit('allergies')}
-        status={p.allergy_status === 'unknown' ? { tone: 'warning', text: 'Tell us about allergies before generating a meal plan.' } : undefined}
-      />
-      <SummaryCard title="Meal routine" rows={s.routine} onEdit={edit('meal-routine')} />
-      <SummaryCard title="Budget" rows={s.budget} onEdit={edit('budget')} />
-    </View>
+    <>
+      <ListSection title="About you">
+        {/* The name is at the top of the page. */}
+        <ListRow icon="person" field="peach" title="Personal details" subtitle={values(s.personal.slice(1, 4))} onPress={edit('personal')} />
+        <ListRow icon="scale" field="lilac" title="Measurements" subtitle={s.measurements.map((r) => `${r.label} ${r.value}`).join(' · ')} onPress={edit('measurements')} />
+        <ListRow icon="target" field="yolk" title="Goals" subtitle={s.goals[0]!.value} onPress={edit('goals')} />
+        <ListRow icon="muscle" field="sky" title="Activity" subtitle={s.activity[0]!.value} onPress={edit('activity')} />
+      </ListSection>
+      <ListSection title="Food and meals">
+        <ListRow
+          icon="alert"
+          field="peach"
+          title="Allergies"
+          subtitle={unanswered ? 'Tell us about allergies before generating a meal plan.' : allergies!.value}
+          tone={unanswered ? 'warning' : 'default'}
+          full
+          onPress={edit('allergies')}
+        />
+        <ListRow icon="leaf" field="leaf" title="Dietary restrictions" subtitle={restrictions!.value} full onPress={edit('restrictions')} />
+        <ListRow icon="plate" field="lilac" title="Food preferences" subtitle={s.preferences[0]!.value} onPress={edit('preferences')} />
+        <ListRow
+          icon="heart"
+          field="sky"
+          title="Favourites and avoided foods"
+          subtitle={`${count(prefs.data?.favourite_food_ids.length)} liked · ${count(prefs.data?.disliked_food_ids.length)} disliked${
+            prefs.data?.excluded_ingredients.length ? ` · Avoiding ${prefs.data.excluded_ingredients.join(', ')}` : ''
+          }`}
+          onPress={edit('foods')}
+        />
+        <ListRow icon="calendar" field="yolk" title="Meal routine" subtitle={s.routine[0]!.value} full onPress={edit('meal-routine')} />
+        <ListRow icon="wallet" field="leaf" title="Budget" subtitle={values(s.budget)} onPress={edit('budget')} />
+        <ListRow icon="star" field="lilac" title="Food suggestions" subtitle="Foods picked for you" onPress={() => router.push('/recommendations')} />
+        <ListRow icon="pot" field="peach" title="Household" subtitle="Foods for everyone you cook for" onPress={() => router.push('/household')} />
+      </ListSection>
+    </>
   );
 }
 
 export function ProfileScreen() {
-  const { spacing } = useTheme();
+  const { fields, spacing } = useTheme();
   const user = useSessionStore((s) => s.user);
   const profile = useProfile();
   const update = useUpdateProfile();
-  const signOut = useSignOut();
-  const pause = useMutation({ mutationFn: pauseMyAccount });
+  const signOut = useSessionStore((s) => s.signOut);
+  const [deleting, setDeleting] = useState(false);
   const theme = usePreferencesStore((s) => s.theme);
   const setTheme = usePreferencesStore((s) => s.setTheme);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [confirmAll, setConfirmAll] = useState(false);
 
   const download = async () => {
     setExporting(true);
@@ -87,16 +99,25 @@ export function ProfileScreen() {
   };
 
   const askToSignOut = () =>
-    Alert.alert('Sign out of NutriQ?', 'Your plans and logs are saved. Reminders on this phone stop until you sign in again.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => signOut.mutate(undefined) },
-    ]);
+    confirm({ title: 'Sign out of NutriQ?', message: 'Your plans and logs are saved. Reminders on this phone stop until you sign in again.', action: 'Sign out', danger: true, onConfirm: () => signOut() });
+
+  const askToSignOutEverywhere = () =>
+    confirm({
+      title: 'Sign out everywhere?',
+      message: 'This signs you out on every phone and browser, including this one.',
+      action: 'Sign out everywhere',
+      danger: true,
+      onConfirm: () => signOut({ everywhere: true }),
+    });
 
   const askToPause = () =>
-    Alert.alert('Pause your account?', 'You are signed out everywhere and nothing is deleted. Sign in again to come back. A subscription keeps running until you cancel it.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Pause', style: 'destructive', onPress: () => pause.mutate() },
-    ]);
+    confirm({
+      title: 'Pause your account?',
+      message: 'You are signed out everywhere and nothing is deleted. Sign in again to come back. A subscription keeps running until you cancel it.',
+      action: 'Pause account',
+      danger: true,
+      onConfirm: pauseMyAccount,
+    });
 
   const chooseTheme = (t: ThemePreference) => {
     setTheme(t);
@@ -105,15 +126,16 @@ export function ProfileScreen() {
 
   return (
     <Screen edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: fields.peach }}>
         <View style={{ flex: 1 }}>
           <Text variant="h1" accessibilityRole="header">
             {user?.full_name || user?.first_name}
           </Text>
-          <Text tone="secondary">{user?.email}</Text>
+          <Text>{user?.email}</Text>
         </View>
         <Sticker name="person" size={80} tilt={4} />
-      </View>
+      </Card>
+      <SubscriptionSummary />
       {profile.isPending ? (
         <CardSkeleton />
       ) : profile.isError && !profile.data ? (
@@ -121,89 +143,74 @@ export function ProfileScreen() {
       ) : profile.data ? (
         <Sections p={profile.data} />
       ) : null}
-      <SubscriptionSummary />
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Appearance</Text>
-        <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
-          {(['system', 'light', 'dark'] as const).map((t) => (
-            <Chip key={t} label={t === 'system' ? 'Match device' : t === 'light' ? 'Light' : 'Dark'} selected={theme === t} onPress={() => chooseTheme(t)} />
-          ))}
-        </View>
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Household</Text>
-        <Text tone="secondary">Link accounts with the people you cook for and check foods for everyone.</Text>
-        <Button title="Household" variant="secondary" onPress={() => router.push('/household')} />
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Food suggestions</Text>
-        <Text tone="secondary">Foods picked for you, and what NutriQ has learned from your reactions.</Text>
-        <Button title="See suggestions" variant="secondary" onPress={() => router.push('/recommendations')} />
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Region and units</Text>
-        <Text tone="secondary">Country, currency, water units and date format.</Text>
-        <Button title="Region and units" variant="secondary" onPress={() => router.push('/settings/region')} />
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Help and feedback</Text>
-        <Text tone="secondary">Report a problem and we answer by email. You can also rate NutriQ or suggest an idea.</Text>
-        <Button title="Get help" variant="secondary" onPress={() => router.push('/feedback')} />
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Notifications</Text>
-        <Text tone="secondary">Meal and water reminders, quiet hours and read-aloud voice.</Text>
-        <Button title="Notification preferences" variant="secondary" onPress={() => router.push('/settings/reminders')} />
-        <Button title="App icon" variant="secondary" onPress={() => router.push('/settings/app-icon')} />
-      </Card>
-      <SecurityCard />
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Your data</Text>
-        <Text tone="secondary">Download everything NutriQ stores about you.</Text>
-        <AnalyticsToggle />
-        <Button title="Download my data" variant="secondary" loading={exporting} onPress={() => void download()} />
-        <FormError message={exportError} />
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Account</Text>
-        <Button title="Sign out" variant="secondary" loading={signOut.isPending && !confirmAll} onPress={askToSignOut} />
-        {confirmAll ? (
-          <View style={{ gap: spacing.sm }}>
-            <Text>This signs you out on every phone and browser, including this one.</Text>
-            <Button title="Yes, sign out everywhere" variant="danger" loading={signOut.isPending} onPress={() => signOut.mutate({ everywhere: true })} />
-            <Button title="Cancel" variant="ghost" onPress={() => setConfirmAll(false)} />
+      <ListSection title="App settings">
+        <ListRow icon="bell" field="lilac" title="Reminders and voice" subtitle="Meals, water, quiet hours and read-aloud" onPress={() => router.push('/settings/reminders')} />
+        <ListRow icon="moon" field="sky" title="Appearance" subtitle="System follows your phone’s own setting">
+          <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
+            {(['light', 'dark', 'system'] as const).map((t) => (
+              <Chip key={t} label={t === 'system' ? 'System' : t === 'light' ? 'Light' : 'Dark'} selected={theme === t} onPress={() => chooseTheme(t)} />
+            ))}
           </View>
-        ) : (
-          <Button title="Sign out of all devices" variant="ghost" onPress={() => setConfirmAll(true)} />
-        )}
-        <Button title="Pause account" variant="ghost" loading={pause.isPending} onPress={askToPause} />
-        <Button title="Delete account" variant="ghost" onPress={() => router.push('/settings/delete-account')} />
-        <FormError message={signOut.error || pause.error ? errorMessage(signOut.error ?? pause.error) : null} />
-      </Card>
+        </ListRow>
+        <ListRow icon="apple" field="yolk" title="App icon" subtitle="Choose the icon on your home screen" onPress={() => router.push('/settings/app-icon')} />
+        <ListRow icon="globe" field="leaf" title="Region and units" subtitle="Country, currency, water units and date format" onPress={() => router.push('/settings/region')} />
+        <UpdateRow />
+      </ListSection>
+      <SecurityCard />
+      <ListSection title="Help and data">
+        <ListRow icon="chat" field="yolk" title="Help and feedback" subtitle="Report a problem, rate NutriQ or suggest an idea" onPress={() => router.push('/feedback')} />
+        <ListRow
+          icon="wheat"
+          field="leaf"
+          title="Download my data"
+          subtitle={exportError ?? 'Everything NutriQ stores about you'}
+          tone={exportError ? 'warning' : 'default'}
+          action={exporting ? 'Preparing…' : undefined}
+          disabled={exporting}
+          onPress={() => void download()}
+        />
+        <AnalyticsRow />
+      </ListSection>
+      <ListSection title="Account">
+        <ListRow title="Sign out" onPress={askToSignOut} />
+        <ListRow title="Sign out of all devices" onPress={askToSignOutEverywhere} />
+        <ListRow title="Pause account" subtitle="Nothing is deleted. Sign in to come back." onPress={askToPause} />
+        <ListRow title="Delete account" tone="error" onPress={() => setDeleting(true)} />
+      </ListSection>
+      <DeleteAccountSheet visible={deleting} onClose={() => setDeleting(false)} />
     </Screen>
   );
 }
 
+function UpdateRow() {
+  const { ready, busy, message, updatedAt, check, restart } = useAppUpdate();
+  const version = `Version ${Constants.expoConfig?.version ?? ''}${updatedAt ? `, updated ${updatedAt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : ''}`;
+  return (
+    <ListRow
+      icon="phone"
+      field="peach"
+      title="App updates"
+      subtitle={message ?? version}
+      full
+      action={ready ? 'Restart' : busy ? 'Checking…' : 'Check'}
+      disabled={busy}
+      onPress={() => void (ready ? restart() : check())}
+    />
+  );
+}
+
 /** Opt out of product analytics. Turning it off also deletes the usage events already collected. */
-function AnalyticsToggle() {
-  const { spacing } = useTheme();
+function AnalyticsRow() {
   const consent = useAnalyticsConsent();
   const set = useSetAnalyticsConsent();
-  const enabled = set.isPending ? set.variables : (consent.data?.enabled ?? true);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-      <View style={{ flex: 1 }}>
-        <Text>Share usage data</Text>
-        <Text tone="secondary" variant="caption">
-          Which screens and features you use, never your health or food data. Turning it off deletes what was collected.
-        </Text>
-      </View>
-      <Switch
-        accessibilityLabel="Share usage data"
-        value={enabled}
-        disabled={consent.isPending || set.isPending}
-        onValueChange={(v) => set.mutate(v)}
-      />
-    </View>
+    <ListRow
+      icon="chart"
+      field="sky"
+      title="Share usage data"
+      subtitle="Which screens and features you use, never your health or food data. Turning it off deletes what was collected."
+      disabled={consent.isPending || set.isPending}
+      toggle={{ value: set.isPending ? set.variables : (consent.data?.enabled ?? true), onChange: (v) => set.mutate(v) }}
+    />
   );
 }

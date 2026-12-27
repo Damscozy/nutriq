@@ -9,6 +9,9 @@ const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
 /** The Expo project for builds, updates and push tokens. Public, not a secret. */
 const EAS_PROJECT_ID = '4f0e3a93-c8bb-46e1-9fba-41f0b3d04549';
 
+/** `dev` is a second app that installs beside the real one on Android (plugins/withFlavors.js). */
+const isDev = process.env.APP_FLAVOR === 'dev';
+
 /** Shown by iOS the first time Face ID is used. Both plugins write the same Info.plist key. */
 const FACE_ID_REASON = 'NutriQ uses Face ID to sign you in and to unlock the app.';
 
@@ -18,14 +21,18 @@ const FACE_ID_REASON = 'NutriQ uses Face ID to sign you in and to unlock the app
  */
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'NutriQ',
+  name: isDev ? 'NutriQ (Dev)' : 'NutriQ',
   slug: 'nutriq',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  scheme: 'nutriq',
-  // The fingerprint keeps an update away from builds it does not fit.
-  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
+  scheme: isDev ? 'nutriq-dev' : 'nutriq',
+  // The fingerprint keeps an update away from builds it does not fit (fingerprint.config.js).
+  updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+    // An app built on a computer has no channel of its own. EAS builds replace this with the one in eas.json.
+    requestHeaders: { 'expo-channel-name': isDev ? 'development' : 'production' },
+  },
   runtimeVersion: { policy: 'fingerprint' },
   userInterfaceStyle: 'automatic',
   ios: {
@@ -82,6 +89,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         color: '#076336',
       },
     ],
+    './plugins/withFlavors',
     './plugins/withWidgetRefresh',
     [
       'expo-widgets',

@@ -1,5 +1,6 @@
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from '@/theme';
 import { Text } from '../ui/Text';
@@ -10,6 +11,17 @@ export interface Bar {
   value: number;
   /** Optional per-bar goal line (same unit as value). */
   goal?: number;
+}
+
+/** One bar, growing from the baseline to its height. */
+function Column({ height, color }: { height: number; color: string }) {
+  const { radii } = useTheme();
+  const h = useSharedValue(0);
+  useEffect(() => {
+    h.value = withTiming(height, { duration: 500 });
+  }, [height, h]);
+  const grow = useAnimatedStyle(() => ({ height: h.value }));
+  return <Animated.View style={[{ backgroundColor: color, borderRadius: radii.sm }, grow]} />;
 }
 
 /**
@@ -29,7 +41,7 @@ export const BarChart = memo(function BarChart({
   format?: (v: number) => string;
   showEveryLabel?: boolean;
 }) {
-  const { colors, spacing, radii } = useTheme();
+  const { colors, spacing } = useTheme();
   const max = Math.max(1, ...bars.map((b) => Math.max(b.value, b.goal ?? 0)));
   const every = showEveryLabel ? 1 : Math.ceil(bars.length / 7);
   return (
@@ -47,7 +59,7 @@ export const BarChart = memo(function BarChart({
               {goalY !== null ? (
                 <View style={{ position: 'absolute', left: 0, right: 0, bottom: goalY, height: 1, backgroundColor: colors.textSecondary, opacity: 0.5 }} />
               ) : null}
-              <View style={{ height: h, backgroundColor: b.goal && b.value >= b.goal ? colors.success : color, borderRadius: radii.sm }} />
+              <Column height={h} color={b.goal && b.value >= b.goal ? colors.success : color} />
             </View>
           );
         })}

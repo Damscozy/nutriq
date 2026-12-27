@@ -33,7 +33,7 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
           borderRadius: radii.xl,
           padding: tight ? spacing.md : spacing.lg,
           gap: tight ? spacing.sm : 14,
-          borderColor: selected ? colors.primary : colors.surface,
+          borderColor: selected ? colors.primary : colors.border,
           backgroundColor: selected ? colors.secondary : colors.surface,
         },
       ]}>
@@ -66,7 +66,7 @@ export const SelectionCard = memo(function SelectionCard({ title, description, s
 });
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 2.5, minHeight: MIN_TOUCH + 24 },
+  card: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, minHeight: MIN_TOUCH + 24 },
   emoji: { fontSize: 24, lineHeight: 30 },
   indicator: { width: 26, height: 26, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,11 +1,14 @@
 import { Tabs } from 'expo-router';
-import { View } from 'react-native';
+import { PlatformPressable } from 'expo-router/react-navigation';
+import { useState } from 'react';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useReminderSync } from '@/features/reminders/hooks';
 import { useSeasonEnd } from '@/features/seasons/hooks';
 import { useAutoPaywall } from '@/features/subscriptions/hooks/useAutoPaywall';
 import { useWidgetSync } from '@/features/widget/useWidgetSync';
+import { useUpdateOnReturn } from '@/services/updates/ota';
 import { fontFamilies, useTheme, type FieldName } from '@/theme';
 
 const TABS: { name: string; title: string; icon: TabIconName; field: FieldName }[] = [
@@ -17,16 +20,23 @@ const TABS: { name: string; title: string; icon: TabIconName; field: FieldName }
 ];
 
 export default function TabsLayout() {
-  const { colors, fields, radii } = useTheme();
+  const { colors, fields } = useTheme();
+  const reduceMotion = useReduceMotion();
+  // The tab bar keeps an active and an inactive copy of every icon mounted, so only the tap itself can start a movement.
+  const [tap, setTap] = useState({ tab: '', count: 0 });
   // Signed-in and onboarded: keep local meal/water reminders in step with the plan and settings.
   useReminderSync();
   useWidgetSync();
   useAutoPaywall();
   useSeasonEnd();
+  useUpdateOnReturn();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        // The coloured pill already answers the tap; Android's grey circle would cover it.
+        tabBarButton: (p) => <PlatformPressable {...p} android_ripple={{ color: 'transparent' }} />,
+        animation: reduceMotion ? 'none' : 'shift',
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, elevation: 0 },
@@ -39,11 +49,13 @@ export default function TabsLayout() {
         <Tabs.Screen
           key={t.name}
           name={t.name}
-          options={{ title: t.title, tabBarAccessibilityLabel: t.title, tabBarIcon: ({ color, focused }) => (
-              // The active tab wears its screen's colour.
-              <View style={{ width: 52, height: 30, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? fields[t.field] : 'transparent' }}>
-                <TabIcon name={t.icon} color={String(color)} size={22} />
-              </View>
+          listeners={{ tabPress: () => setTap(({ count }) => ({ tab: t.name, count: count + 1 })) }}
+          options={{
+            title: t.title,
+            tabBarAccessibilityLabel: t.title,
+            // The active tab wears its screen's colour.
+            tabBarIcon: ({ focused }) => (
+              <TabIcon name={t.icon} pill={focused ? fields[t.field] : undefined} play={focused && tap.tab === t.name ? tap.count : 0} />
             ),
           }}
         />

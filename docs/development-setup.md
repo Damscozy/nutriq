@@ -61,7 +61,7 @@ The app uses native modules that Expo Go doesn't include (notifications, secure 
 
 ```bash
 cd apps/mobile
-npx expo run:ios            # or: npx expo run:android  (needs Xcode / Android Studio)
+npx expo run:ios            # or: npm run android  (needs Xcode / Android Studio)
 # or build in the cloud:   npx eas-cli@latest build --profile development
 ```
 

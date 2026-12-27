@@ -10,13 +10,28 @@
     main { padding: 32px 24px; max-width: 360px; }
     h1 { font-size: 30px; line-height: 1.2; margin: 12px 0 8px; }
     a { display: block; margin-top: 24px; padding: 16px; border-radius: 999px; background: #076336; color: #fff; font-weight: 700; text-decoration: none; }
+    [hidden] { display: none; }
   </style>
 </head>
 <body>
   <main>
     <img src="/email/rodo.png" width="132" height="132" alt="" />
-    <h1>Opening NutriQ</h1>
-    <p>Nothing happening? Open this page on the phone that has the app, then press the button.</p>
+    <div id="intro">
+      <h1>Open NutriQ</h1>
+      <p>Press the button to carry on in the app.</p>
+    </div>
+    <div id="iphone" hidden>
+      <h1>Continue in NutriQ</h1>
+      <p>Press the button if NutriQ is on this iPhone. If it can’t be opened, NutriQ isn’t installed here, so open the email on the phone that has it.</p>
+    </div>
+    <div id="missing" hidden>
+      <h1>NutriQ isn’t on this phone</h1>
+      <p>Install NutriQ here, or open the email on the phone that has it, then press the link in the email again.</p>
+    </div>
+    <div id="computer" hidden>
+      <h1>Open this on your phone</h1>
+      <p>Open the email on the phone that has NutriQ, then press the link again.</p>
+    </div>
     <a id="open" href="nutriq://">Open NutriQ</a>
   </main>
   <script src="/open.js"></script>

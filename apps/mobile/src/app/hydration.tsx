@@ -1,10 +1,10 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { BarChart } from '@/components/charts/BarChart';
 import { FormError } from '@/components/forms/FormError';
-import { Button, ButtonRow, Card, CardSkeleton, Chip, ErrorState, Screen, Text, TextField } from '@/components/ui';
+import { Button, ButtonRow, Card, CardSkeleton, Chip, confirm, ErrorState, Screen, Text, TextField } from '@/components/ui';
 import { WaterCard } from '@/features/hydration/WaterCard';
 import { useDeleteWater, useHydrationDay, useHydrationHistory, useHydrationRecommendation, useLogWater, useSetWaterTarget } from '@/features/hydration/hooks';
 import { shortDay } from '@/features/plans/model';
@@ -15,7 +15,7 @@ import { todayISO } from '@/utils/format';
 const AMOUNTS = [150, 250, 330, 500, 750];
 
 function time(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
 export default function Hydration() {
@@ -77,12 +77,7 @@ export default function Hydration() {
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${e.amount_ml} millilitres logged at ${time(e.logged_at)}`}
                 hitSlop={12}
-                onPress={() =>
-                  Alert.alert('Remove this entry?', undefined, [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Remove', style: 'destructive', onPress: () => del.mutate(e.id) },
-                  ])
-                }>
+                onPress={() => confirm({ title: 'Remove this entry?', action: 'Remove', danger: true, onConfirm: () => del.mutate(e.id) })}>
                 <Text tone="error">Remove</Text>
               </Pressable>
             </View>

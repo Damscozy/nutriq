@@ -11,7 +11,7 @@ import { errorMessage } from '@/services/api/errors';
 import { useIsOnline } from '@/stores/network-store';
 import { useTheme } from '@/theme';
 import type { Macros } from '@/types/api';
-import { formatKcal, formatMoney } from '@/utils/format';
+import { clock12, formatKcal, formatMoney } from '@/utils/format';
 
 function signed(n: number, unit: string): string {
   const r = Math.round(n);
@@ -109,7 +109,7 @@ export default function MealDetail() {
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
         <MealPhoto meal={m} size={200} />
         <Text variant="caption" tone="secondary">
-          {longDate(m.date)} · {m.scheduled_time}
+          {longDate(m.date)} · {clock12(m.scheduled_time)}
         </Text>
         <Text variant="h1" align="center" accessibilityRole="header">
           {m.name}

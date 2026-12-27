@@ -77,10 +77,6 @@ export function nextMeal(meals: Meal[], isToday: boolean, nowHHMM: string): Meal
   return meals.find((m) => m.status === 'planned' && (!isToday || m.scheduled_time >= nowHHMM)) ?? null;
 }
 
-export function hhmm(d = new Date()): string {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 /** Parses YYYY-MM-DD as a local calendar date. */
 export function parseISODate(s: string): Date {
   const [y, m, d] = s.split('-').map(Number);
