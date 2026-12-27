@@ -1,5 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+import seasons from './src/features/seasons/seasons.json';
+
 // Google sign-in's native config plugin needs the reversed iOS client ID. It is only added when configured, so builds
 // without Google credentials still work (the button then explains that Google sign-in is not set up).
 const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
@@ -16,6 +18,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'nutriq',
+  // Over-the-air updates need an Expo project. The fingerprint keeps an update away from builds it does not fit.
+  updates: process.env.EAS_PROJECT_ID ? { url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID}` } : { enabled: false },
+  runtimeVersion: { policy: 'fingerprint' },
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: 'com.nutriq.app',
@@ -48,6 +53,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         imageWidth: 96,
         dark: { backgroundColor: '#1C1023', image: './assets/images/splash-icon.png' },
       },
+    ],
+    // Icons must be inside the app when it is built; the server only picks which season is on (docs/seasons.md).
+    [
+      'expo-alternate-app-icons',
+      seasons.map((s) => ({
+        name: s.icon,
+        ios: `./assets/images/seasons/${s.id}.png`,
+        android: { foregroundImage: `./assets/images/seasons/${s.id}-foreground.png`, backgroundColor: s.color },
+      })),
     ],
     'expo-secure-store',
     'expo-localization',

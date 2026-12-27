@@ -1,0 +1,9 @@
+[
+  { "id": "new_year", "icon": "NewYear", "name": "New Year", "color": "#5B3FA8" },
+  { "id": "christmas", "icon": "Christmas", "name": "Christmas", "color": "#0B6B3A" },
+  { "id": "valentines", "icon": "Valentines", "name": "Valentine’s", "color": "#FFB3C7" },
+  { "id": "ramadan", "icon": "Ramadan", "name": "Ramadan", "color": "#2B2060" },
+  { "id": "eid", "icon": "Eid", "name": "Eid", "color": "#0E7A6B" },
+  { "id": "easter", "icon": "Easter", "name": "Easter", "color": "#BDE8B0" },
+  { "id": "independence", "icon": "Independence", "name": "Independence Day", "color": "#008751" }
+]

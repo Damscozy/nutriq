@@ -1,6 +1,7 @@
 import type { Meal } from '@/types/api';
 
-import { buildWidgetEntries } from '../entries';
+import { SEASONS } from '@/features/seasons/seasons';
+import { buildWidgetEntries, EVERYDAY_LOOK, widgetLook } from '../entries';
 
 const meal = (id: string, date: string, time: string, over: Partial<Meal> = {}) =>
   ({ id, date, slot: 'lunch', custom_label: null, scheduled_time: time, name: `Meal ${id}`, status: 'planned', totals: { calories: 500, protein_g: 0, carbs_g: 0, fat_g: 0 }, ...over }) as Meal;
@@ -23,14 +24,22 @@ describe('widget entries', () => {
       [at(0, 0, 15), 'Breakfast · 08:00', '2,000'],
       [at(8, 1, 15), 'Next meal', '2,000'],
     ]);
-    expect(e[0]?.url).toBe('nutriq://meal/lunch');
+    expect(e[0]).toMatchObject({ url: 'nutriq://meal/lunch', mealArt: 'rice', eaten: 0.25 });
+    expect(e[4]).toMatchObject({ mealArt: 'plate', eaten: 0 });
   });
 
   it('stays neutral at and above the target, and without one', () => {
     const now = (target: number | null) => buildWidgetEntries(meals, target, at(9))[0];
     expect(now(520)).toMatchObject({ calories: 'On target' });
-    expect(now(400)).toMatchObject({ calories: '100', caloriesLabel: 'Over your guide' });
-    expect(now(null)).toMatchObject({ calories: 'NutriQ', mealName: 'Meal lunch' });
+    expect(now(400)).toMatchObject({ calories: '100', caloriesLabel: 'Over your guide', eaten: 1 });
+    expect(now(null)).toMatchObject({ calories: 'NutriQ', mealName: 'Meal lunch', eaten: null });
     expect(buildWidgetEntries([], 2000, at(9))).toMatchObject([{ calories: '2,000', mealName: 'Nothing planned' }]);
+  });
+
+  it('dresses for the season, with text that reads on its colour', () => {
+    expect(widgetLook(null)).toBe(EVERYDAY_LOOK);
+    const look = (id: string) => widgetLook(SEASONS.find((s) => s.id === id)!);
+    expect(look('christmas')).toMatchObject({ color: '#0B6B3A', ink: '#FFFFFF', rodo: 'christmas' });
+    expect(look('easter')).toMatchObject({ ink: '#2A1533' });
   });
 });

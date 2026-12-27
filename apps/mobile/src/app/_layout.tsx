@@ -78,6 +78,7 @@ function RootNavigator() {
           <Stack.Screen name="foods/[id]" />
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="settings/region" />
+          <Stack.Screen name="settings/app-icon" />
           <Stack.Screen name="feedback/index" />
           <Stack.Screen name="feedback/food/[id]" />
           <Stack.Screen name="recommendations/index" />

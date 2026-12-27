@@ -1,6 +1,8 @@
 /** What the home screen widget shows, worked out ahead of time so it stays right while the app is closed. */
-import { addDaysISO, consumedFrom, hhmm, nextMeal, slotLabel } from '@/features/plans/model';
+import { addDaysISO, consumedFrom, hhmm, nextMeal, SLOT_ART, slotLabel } from '@/features/plans/model';
 import { localDateTime } from '@/features/reminders/schedule';
+import type { Season } from '@/features/seasons/seasons';
+import { readableOn } from '@/theme/tokens';
 import type { Meal } from '@/types/api';
 import { todayISO } from '@/utils/format';
 
@@ -11,9 +13,25 @@ export type WidgetEntry = {
   caloriesLabel: string;
   mealWhen: string;
   mealName: string;
+  /** Which picture goes with the meal (see art.ts). */
+  mealArt: string;
+  /** Share of today's calories eaten, 0 to 1; null without a target. */
+  eaten: number | null;
   /** Opened when the widget is tapped. */
   url: string;
 };
+
+/** Colours and mascot, the same for every entry. */
+export type WidgetLook = { color: string; colorDark: string; ink: string; inkDark: string; rodo: string };
+
+/** Home's yolk field and ink, light and dark. */
+export const EVERYDAY_LOOK: WidgetLook = { color: '#FFC933', colorDark: '#663C0E', ink: '#2A1533', inkDark: '#F8F3FB', rodo: 'rodo' };
+
+export function widgetLook(season: Season | null): WidgetLook {
+  if (!season) return EVERYDAY_LOOK;
+  const ink = readableOn(season.color);
+  return { color: season.color, colorDark: season.color, ink, inkDark: ink, rodo: season.id };
+}
 
 /** Signed out, or nothing loaded yet. */
 export const EMPTY_ENTRY: WidgetEntry = {
@@ -22,6 +40,8 @@ export const EMPTY_ENTRY: WidgetEntry = {
   caloriesLabel: 'Your day at a glance',
   mealWhen: 'Next meal',
   mealName: 'Open the app to see your meals',
+  mealArt: 'plate',
+  eaten: null,
   url: 'nutriq://',
 };
 
@@ -31,7 +51,8 @@ function entryAt(meals: Meal[], target: number | null, t: Date): WidgetEntry {
   const tomorrow = addDaysISO(today, 1);
   const later = nextMeal(todays, true, hhmm(t));
   const next = later ?? nextMeal(meals.filter((m) => m.date === tomorrow), false, '');
-  const left = target === null ? null : Math.round(target - consumedFrom(todays).calories);
+  const { calories: eaten } = consumedFrom(todays);
+  const left = target === null ? null : Math.round(target - eaten);
   return {
     at: t.getTime(),
     ...(left === null
@@ -42,6 +63,8 @@ function entryAt(meals: Meal[], target: number | null, t: Date): WidgetEntry {
         : { calories: Math.abs(left).toLocaleString(), caloriesLabel: left > 0 ? 'Calories left' : 'Over your guide' }),
     mealWhen: next ? `${later ? '' : 'Tomorrow · '}${slotLabel(next)} · ${next.scheduled_time.slice(0, 5)}` : 'Next meal',
     mealName: next?.name ?? 'Nothing planned',
+    mealArt: next ? SLOT_ART[next.slot].sticker : EMPTY_ENTRY.mealArt,
+    eaten: target ? Math.min(1, eaten / target) : null,
     url: next ? `nutriq://meal/${next.id}` : 'nutriq://',
   };
 }
