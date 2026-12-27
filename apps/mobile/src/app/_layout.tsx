@@ -52,57 +52,58 @@ function RootNavigator() {
     <ThemeProvider value={navTheme}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       {route === 'app' ? <SubscriptionLifecycle /> : null}
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.colors.background },
-          // Headers sit on the page, without a bar of their own.
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerShadowVisible: false,
-          headerTintColor: theme.colors.text,
-          headerTitleStyle: { fontFamily: fontFamilies.heading },
-        }}>
-        {/* Unauthenticated */}
-        <Stack.Protected guard={route === 'auth'}>
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-        <Stack.Protected guard={route === 'verify-email'}>
-          <Stack.Screen name="verify-email" />
-        </Stack.Protected>
-        {/* The dashboard is never shown before onboarding is complete. */}
-        <Stack.Protected guard={route === 'onboarding'}>
-          <Stack.Screen name="(onboarding)" />
-        </Stack.Protected>
-        <Stack.Protected guard={route === 'app'}>
-          <Stack.Screen name="(tabs)" options={{ title: 'Back' }} />
-          <Stack.Screen name="plan/generate" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="plan/[id]" />
-          <Stack.Screen name="meal/[id]" />
-          <Stack.Screen name="assistant/[id]" />
-          <Stack.Screen name="hydration" />
-          <Stack.Screen name="foods/index" />
-          <Stack.Screen name="foods/search" />
-          <Stack.Screen name="foods/favourites" />
-          <Stack.Screen name="foods/category/[slug]" />
-          <Stack.Screen name="foods/[id]" />
-          <Stack.Screen name="settings/reminders" />
-          <Stack.Screen name="settings/region" />
-          <Stack.Screen name="settings/app-icon" />
-          <Stack.Screen name="settings/change-password" />
-          <Stack.Screen name="feedback/index" />
-          <Stack.Screen name="feedback/food/[id]" />
-          <Stack.Screen name="recommendations/index" />
-          <Stack.Screen name="recommendations/preferences" />
-          <Stack.Screen name="household/index" />
-          <Stack.Screen name="household/food/[id]" />
-          <Stack.Screen name="profile/[section]" />
-          <Stack.Screen name="settings/delete-account" />
-          <Stack.Screen name="subscriptions/paywall" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="subscriptions/success" options={{ presentation: 'modal', gestureEnabled: false }} />
-          <Stack.Screen name="subscriptions/manage" />
-        </Stack.Protected>
-      </Stack>
-      {route === 'app' ? <AppLock /> : null}
+      <AppLock>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.colors.background },
+            // Headers sit on the page, without a bar of their own.
+            headerStyle: { backgroundColor: theme.colors.background },
+            headerShadowVisible: false,
+            headerTintColor: theme.colors.text,
+            headerTitleStyle: { fontFamily: fontFamilies.heading },
+          }}>
+          {/* Unauthenticated */}
+          <Stack.Protected guard={route === 'auth'}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+          <Stack.Protected guard={route === 'verify-email'}>
+            <Stack.Screen name="verify-email" />
+          </Stack.Protected>
+          {/* The dashboard is never shown before onboarding is complete. */}
+          <Stack.Protected guard={route === 'onboarding'}>
+            <Stack.Screen name="(onboarding)" />
+          </Stack.Protected>
+          <Stack.Protected guard={route === 'app'}>
+            <Stack.Screen name="(tabs)" options={{ title: 'Back' }} />
+            <Stack.Screen name="plan/generate" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="plan/[id]" />
+            <Stack.Screen name="meal/[id]" />
+            <Stack.Screen name="assistant/[id]" />
+            <Stack.Screen name="hydration" />
+            <Stack.Screen name="foods/index" />
+            <Stack.Screen name="foods/search" />
+            <Stack.Screen name="foods/favourites" />
+            <Stack.Screen name="foods/category/[slug]" />
+            <Stack.Screen name="foods/[id]" />
+            <Stack.Screen name="settings/reminders" />
+            <Stack.Screen name="settings/region" />
+            <Stack.Screen name="settings/app-icon" />
+            <Stack.Screen name="settings/change-password" />
+            <Stack.Screen name="feedback/index" />
+            <Stack.Screen name="feedback/food/[id]" />
+            <Stack.Screen name="recommendations/index" />
+            <Stack.Screen name="recommendations/preferences" />
+            <Stack.Screen name="household/index" />
+            <Stack.Screen name="household/food/[id]" />
+            <Stack.Screen name="profile/[section]" />
+            <Stack.Screen name="settings/delete-account" />
+            <Stack.Screen name="subscriptions/paywall" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="subscriptions/success" options={{ presentation: 'modal', gestureEnabled: false }} />
+            <Stack.Screen name="subscriptions/manage" />
+          </Stack.Protected>
+        </Stack>
+      </AppLock>
     </ThemeProvider>
   );
 }

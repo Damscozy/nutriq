@@ -23,9 +23,9 @@ function Cover({ children }: { children: ReactNode }) {
 
 /**
  * Covers the app when it opens, and when it comes back after `lockAfterSeconds`, until the owner unlocks it.
- * Mount it once the preferences are loaded. The screens below stay mounted, so nothing typed is lost.
+ * Mount it once the preferences are loaded. The screens inside stay mounted, so nothing typed is lost.
  */
-export function AppLock() {
+export function AppLock({ children }: { children: ReactNode }) {
   const user = useSessionStore((s) => s.user);
   const on = usePreferencesStore((s) => s.appLock && !!user && s.biometricUserId === user.id);
   const [locked, setLocked] = useState(on);
@@ -43,11 +43,19 @@ export function AppLock() {
     return () => sub.remove();
   }, [on]);
 
-  if (!on || !locked) return null;
+  const covered = on && locked;
   return (
-    <Cover>
-      <LockScreen onUnlock={() => setLocked(false)} />
-    </Cover>
+    <>
+      {/* On Android a screen reader would otherwise still read what is under the cover. */}
+      <View style={{ flex: 1 }} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
+        {children}
+      </View>
+      {covered ? (
+        <Cover>
+          <LockScreen onUnlock={() => setLocked(false)} />
+        </Cover>
+      ) : null}
+    </>
   );
 }
 
@@ -73,7 +81,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
       footer={
         <>
           <Button title="Unlock" onPress={() => void unlock()} />
-          <Button title="Sign out" variant="ghost" onPress={() => void signOut()} />
+          <Button title="Sign out" variant="ghost" onPress={() => void signOut().then(onUnlock)} />
         </>
       }>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxl }}>
