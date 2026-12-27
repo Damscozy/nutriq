@@ -19,6 +19,7 @@ import (
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/foods"
+	"github.com/nutriq/backend/internal/jobs"
 	"github.com/nutriq/backend/internal/logging"
 	"github.com/nutriq/backend/internal/notifications/mailer"
 	"github.com/nutriq/backend/internal/platform/ratelimit"
@@ -49,7 +50,7 @@ func main() {
 			slog.Error("migration failed", "err", err)
 			os.Exit(1)
 		}
-		if !cfg.IsProduction() {
+		if cfg.Env == "development" { // deployed servers run cmd/seed once instead of on every start
 			if n, err := foods.Seed(ctx, db.New(pool)); err != nil {
 				slog.Error("seeding foods failed", "err", err)
 			} else {
@@ -58,13 +59,21 @@ func main() {
 		}
 	}
 
-	ropts, err := redis.ParseURL(cfg.RedisURL)
-	if err != nil {
-		slog.Error("invalid REDIS_URL", "err", err)
-		os.Exit(1)
+	var rdb *redis.Client
+	var limiter ratelimit.Limiter = ratelimit.NewMemory()
+	if cfg.RedisURL == config.NoRedis {
+		// One instance and no separate worker: this process also runs the background jobs.
+		go jobs.Runner{Jobs: app.Jobs(cfg, pool)}.Start(ctx)
+	} else {
+		ropts, err := redis.ParseURL(cfg.RedisURL)
+		if err != nil {
+			slog.Error("invalid REDIS_URL", "err", err)
+			os.Exit(1)
+		}
+		rdb = redis.NewClient(ropts)
+		defer rdb.Close()
+		limiter = ratelimit.Redis{Client: rdb}
 	}
-	rdb := redis.NewClient(ropts)
-	defer rdb.Close()
 
 	var m mailer.Mailer = mailer.Log{}
 	if cfg.MailDriver == "smtp" {
@@ -76,7 +85,7 @@ func main() {
 		slog.Warn("OPENAI_API_KEY not set: AI assistant endpoints will return 503 AI_NOT_CONFIGURED")
 	}
 
-	a := app.New(app.Deps{Config: cfg, Pool: pool, Redis: rdb, Limiter: ratelimit.Redis{Client: rdb}, Mailer: m})
+	a := app.New(app.Deps{Config: cfg, Pool: pool, Redis: rdb, Limiter: limiter, Mailer: m})
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr, Handler: a.Router,
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 120 * time.Second,

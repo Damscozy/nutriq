@@ -2,6 +2,24 @@
 
 This guide covers a production deployment of the Go API and worker, and release builds of the Expo app. For a local setup, see the [README](../README.md#run-locally).
 
+## Cloudflare and Neon (current setup)
+
+The API runs as one Cloudflare Container behind a Worker (`services/api/cloudflare`), with Postgres on Neon (project `nutriq`, Frankfurt). `REDIS_URL=none` means no Redis: the single API process keeps rate limits in memory and also runs the worker's jobs. Never run a second instance in this mode.
+
+Deploy from `main` with Docker running, signed in with `npx wrangler login`:
+
+```bash
+make deploy
+curl https://nutriq-api.oainbloom27.workers.dev/ready
+```
+
+- **Migrations** run when the new container starts. Food catalogue changes don't: run `DATABASE_URL=… go run ./cmd/seed` from `services/api`. It is safe to repeat and takes about 10 minutes from Nigeria.
+- **Sleep:** the API stops after 10 quiet minutes, so Neon can sleep too. The next request takes about 5 seconds. Neon's free plan allows 100 compute hours a month, about 400 hours awake at 0.25 CU; when they run out the database stops until the next month.
+- **Settings** are in `wrangler.jsonc`. Secrets are set from `services/api/cloudflare` with `npx wrangler secret put NAME`; the running API restarts with the new value on the next request.
+- **It runs as staging.** `MAIL_DRIVER=log` prints sign-up and reset codes to the log instead of emailing them. Read them in the Cloudflare dashboard under Workers & Pages > Containers > `nutriq-api-apicontainer` > Logs. Before real users: set `APP_ENV=production` and `MAIL_DRIVER=smtp`, and add `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `MAIL_FROM`.
+
+The rest of this guide covers any other host.
+
 ## What runs where
 
 | Component | Runs as | Notes |

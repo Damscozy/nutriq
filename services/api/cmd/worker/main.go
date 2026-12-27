@@ -7,18 +7,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/redis/go-redis/v9"
 
+	"github.com/nutriq/backend/internal/app"
 	"github.com/nutriq/backend/internal/config"
 	"github.com/nutriq/backend/internal/database"
-	"github.com/nutriq/backend/internal/database/db"
-	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/jobs"
 	"github.com/nutriq/backend/internal/logging"
-	"github.com/nutriq/backend/internal/productanalytics"
-	"github.com/nutriq/backend/internal/subscriptions"
 )
 
 func main() {
@@ -44,18 +40,7 @@ func main() {
 	rdb := redis.NewClient(ropts)
 	defer rdb.Close()
 
-	q := db.New(pool)
 	slog.Info("worker started")
-	importer := foods.Importer{Q: q, Tx: database.PoolTx{Pool: pool}}
-	importJob := jobs.Job{Name: "food_imports", Interval: 15 * time.Second, Run: importer.Tick}
-	subSvc := &subscriptions.Service{Q: q, Tx: database.PoolTx{Pool: pool}, WebhookConfigured: cfg.RevenueCat.WebhookConfigured(),
-		AcceptSandbox: cfg.RevenueCat.AcceptSandbox, AIEnabled: cfg.AIConfigured()}
-	if cfg.RevenueCat.APIConfigured() {
-		subSvc.Customers = subscriptions.NewRevenueCatClient(cfg.RevenueCat.APIURL, cfg.RevenueCat.SecretAPIKey)
-	}
-	webhookRetry := jobs.Job{Name: "subscription_webhook_retry", Interval: time.Minute, Run: subSvc.RetryWebhooks}
-	analytics := productanalytics.Service{Q: q, Tx: database.PoolTx{Pool: pool}}
-	purge := jobs.PurgeAnalytics(analytics.Purge, cfg.AnalyticsRetention)
-	jobs.Runner{Redis: rdb, Jobs: []jobs.Job{jobs.CleanupAuth(q), importJob, webhookRetry, purge}}.Start(ctx)
+	jobs.Runner{Redis: rdb, Jobs: app.Jobs(cfg, pool)}.Start(ctx)
 	slog.Info("worker stopped")
 }
