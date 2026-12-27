@@ -4,15 +4,18 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AppLock } from '@/features/auth/components/AppLock';
 import { AuthLoading } from '@/features/auth/components/AuthLoading';
+import { startTokenRefresh } from '@/features/auth/services/token-refresh';
 import { SubscriptionLifecycle } from '@/features/subscriptions/hooks/useSubscriptionLifecycle';
 import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
 import { useAnalyticsSession } from '@/services/analytics/hooks';
+import { usePreferencesStore } from '@/stores/preferences-store';
 import { routeFor, useSessionStore } from '@/stores/session-store';
 import { AppThemeProvider, fontFamilies, useTheme } from '@/theme';
 
@@ -36,8 +39,14 @@ function RootNavigator() {
     void SplashScreen.hideAsync();
   }, []);
 
+  useEffect(() => (status === 'signedIn' ? startTokenRefresh() : undefined), [status]);
+
+  // The app lock is a preference: showing the app before it is loaded would show it unlocked.
+  const [prefsLoaded, setPrefsLoaded] = useState(() => usePreferencesStore.persist.hasHydrated());
+  useEffect(() => usePreferencesStore.persist.onFinishHydration(() => setPrefsLoaded(true)), []);
+
   // Checking the stored session (SecureStore, then /me): show a branded loading state rather than a blank screen.
-  if (route === 'restoring') return <AuthLoading />;
+  if (route === 'restoring' || !prefsLoaded) return <AuthLoading />;
 
   return (
     <ThemeProvider value={navTheme}>
@@ -79,6 +88,7 @@ function RootNavigator() {
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="settings/region" />
           <Stack.Screen name="settings/app-icon" />
+          <Stack.Screen name="settings/change-password" />
           <Stack.Screen name="feedback/index" />
           <Stack.Screen name="feedback/food/[id]" />
           <Stack.Screen name="recommendations/index" />
@@ -92,6 +102,7 @@ function RootNavigator() {
           <Stack.Screen name="subscriptions/manage" />
         </Stack.Protected>
       </Stack>
+      {route === 'app' ? <AppLock /> : null}
     </ThemeProvider>
   );
 }

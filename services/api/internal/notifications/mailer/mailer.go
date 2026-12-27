@@ -8,12 +8,16 @@ import (
 	"log/slog"
 	"net/smtp"
 	"strings"
+	"sync"
+	"time"
 )
 
 type Message struct {
-	To      string
-	Subject string
-	Body    string
+	To        string
+	Subject   string
+	Preheader string // the preview line in an inbox
+	Body      string // plain text
+	HTML      string // optional; the text version is used when it is empty
 }
 
 type Mailer interface {
@@ -45,9 +49,13 @@ func (s SMTP) Send(_ context.Context, m Message) error {
 		"To: " + m.To,
 		"Subject: " + m.Subject,
 		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=UTF-8",
 	}
-	msg := strings.Join(headers, "\r\n") + "\r\n\r\n" + m.Body
+	content, contentType := m.Body, "text/plain"
+	if m.HTML != "" {
+		content, contentType = m.HTML, "text/html"
+	}
+	headers = append(headers, "Content-Type: "+contentType+"; charset=UTF-8")
+	msg := strings.Join(headers, "\r\n") + "\r\n\r\n" + content
 	return smtp.SendMail(addr, auth, extractAddress(s.From), []string{m.To}, []byte(msg))
 }
 
@@ -57,6 +65,29 @@ func extractAddress(from string) string {
 	}
 	return from
 }
+
+// Background sends through Next without making the caller wait: a slow email service must not slow down sign-in.
+// Failures are logged, without the message, because it can hold a code.
+type Background struct {
+	Next Mailer
+	wg   sync.WaitGroup
+}
+
+func (b *Background) Send(ctx context.Context, m Message) error {
+	b.wg.Add(1)
+	go func() {
+		defer b.wg.Done()
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+		if err := b.Next.Send(ctx, m); err != nil {
+			slog.ErrorContext(ctx, "send email failed", "subject", m.Subject, "err", err)
+		}
+	}()
+	return nil
+}
+
+// Wait blocks until every started email is sent or has failed. Call it on shutdown, after the server stops.
+func (b *Background) Wait() { b.wg.Wait() }
 
 // Recorder captures messages in memory (tests only).
 type Recorder struct{ Sent []Message }

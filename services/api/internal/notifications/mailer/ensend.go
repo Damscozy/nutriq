@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// Ensend sends plain-text email through Ensend's REST API (https://docs.ensend.co/email-reference).
+// Ensend sends email through Ensend's REST API (https://docs.ensend.co/email-reference).
 type Ensend struct {
 	APIKey, From string
 	BaseURL      string // tests only; empty means https://api.ensend.co
@@ -28,12 +28,19 @@ func (e Ensend) Send(ctx context.Context, m Message) error {
 	if err != nil {
 		return fmt.Errorf("ensend: sender address: %w", err)
 	}
-	body, err := json.Marshal(map[string]any{
+	payload := map[string]any{
 		"subject":    m.Subject,
 		"message":    m.Body,
 		"sender":     ensendParty{Name: from.Name, Address: from.Address},
 		"recipients": []ensendParty{{Address: m.To}},
-	})
+	}
+	if m.HTML != "" {
+		payload["message"] = m.HTML
+	}
+	if m.Preheader != "" {
+		payload["preheader"] = m.Preheader
+	}
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("ensend: %w", err)
 	}

@@ -21,7 +21,6 @@ import (
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/jobs"
 	"github.com/nutriq/backend/internal/logging"
-	"github.com/nutriq/backend/internal/notifications/mailer"
 	"github.com/nutriq/backend/internal/platform/ratelimit"
 )
 
@@ -59,11 +58,12 @@ func main() {
 		}
 	}
 
+	m := app.Mailer(cfg)
 	var rdb *redis.Client
 	var limiter ratelimit.Limiter = ratelimit.NewMemory()
 	if cfg.RedisURL == config.NoRedis {
 		// One instance and no separate worker: this process also runs the background jobs.
-		go jobs.Runner{Jobs: app.Jobs(cfg, pool)}.Start(ctx)
+		go jobs.Runner{Jobs: app.Jobs(cfg, pool, m)}.Start(ctx)
 	} else {
 		ropts, err := redis.ParseURL(cfg.RedisURL)
 		if err != nil {
@@ -75,15 +75,6 @@ func main() {
 		limiter = ratelimit.Redis{Client: rdb}
 	}
 
-	var m mailer.Mailer = mailer.Log{}
-	switch cfg.MailDriver {
-	case "ensend":
-		m = mailer.Ensend{APIKey: cfg.EnsendAPIKey, From: cfg.MailFrom}
-	case "smtp":
-		m = mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.MailFrom}
-	default:
-		slog.Warn("DEV MAILER active: verification and reset codes are printed to this log, not emailed")
-	}
 	if !cfg.AIConfigured() {
 		slog.Warn("OPENAI_API_KEY not set: AI assistant endpoints will return 503 AI_NOT_CONFIGURED")
 	}
@@ -105,6 +96,7 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)
+	m.Wait()
 	slog.Info("api stopped")
 }
 

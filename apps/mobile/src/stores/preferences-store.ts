@@ -11,6 +11,14 @@ interface PreferencesState {
   /** The season whose festive icon was turned down on Home. */
   seasonDismissed: string | null;
   dismissSeason: (id: string) => void;
+  /** The user who turned on biometric sign-in here. Per user, so nobody else's account opens with this phone's face. */
+  biometricUserId: string | null;
+  /** The user who was last offered biometric sign-in, to ask only once. */
+  biometricOfferedTo: string | null;
+  appLock: boolean;
+  /** How long the app can be in the background before it locks. */
+  lockAfterSeconds: number;
+  setSecurity: (s: Partial<Pick<PreferencesState, 'biometricUserId' | 'biometricOfferedTo' | 'appLock' | 'lockAfterSeconds'>>) => void;
 }
 
 export const usePreferencesStore = create<PreferencesState>()(
@@ -20,6 +28,11 @@ export const usePreferencesStore = create<PreferencesState>()(
       setTheme: (theme) => set({ theme }),
       seasonDismissed: null,
       dismissSeason: (seasonDismissed) => set({ seasonDismissed }),
+      biometricUserId: null,
+      biometricOfferedTo: null,
+      appLock: false,
+      lockAfterSeconds: 60,
+      setSecurity: (s) => set(s),
     }),
     { name: StorageKeys.preferences, storage: zustandStorage },
   ),

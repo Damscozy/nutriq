@@ -17,6 +17,7 @@ curl https://nutriq-api.oainbloom27.workers.dev/ready
 - **Sleep:** the API stops after 10 quiet minutes, so Neon can sleep too. The next request takes about 5 seconds. Neon's free plan allows 100 compute hours a month, about 400 hours awake at 0.25 CU; when they run out the database stops until the next month.
 - **Settings** are in `wrangler.jsonc`. Secrets are set from `services/api/cloudflare` with `npx wrangler secret put NAME`; the running API restarts with the new value on the next request.
 - **Email** goes through Ensend (`MAIL_DRIVER=ensend`). Set the key with `npx wrangler secret put ENSEND_API_KEY`: use a **live** secret from Ensend under Project > Credentials, because sandbox secrets don't deliver. `MAIL_FROM` must be one of the project's identities in Ensend.
+- **Email pictures and links** are static files of the Worker (`cloudflare/public`). If the API moves to another address, change `host` in `internal/notifications/email/email.go` and `PASSWORD_RESET_URL` in `wrangler.jsonc`.
 - **Logs** are in the Cloudflare dashboard under Workers & Pages > Containers > `nutriq-api-apicontainer` > Logs. Look for `ensend:` if an email doesn't arrive.
 
 The rest of this guide covers any other host.
@@ -55,6 +56,7 @@ Set these as secrets in your platform (never in the image or the repository):
 | `DATABASE_URL` | `postgres://user:pass@host:5432/nutriq?sslmode=verify-full` |
 | `REDIS_URL` | `rediss://…` for TLS |
 | `JWT_SECRET` | 48+ random bytes: `openssl rand -base64 48`. Rotating it signs everyone out. |
+| `REFRESH_REUSE_GRACE` | default `1m`; how long a used refresh token still works after a lost reply |
 | `ACCESS_TOKEN_TTL` / `REFRESH_TOKEN_TTL` | defaults `15m` / `720h` |
 | `BCRYPT_COST` | `12` (4–15) |
 | `AUTO_MIGRATE` | `true` runs migrations on API start. To run them as a separate release step, set it to `false` on all but one instance. |

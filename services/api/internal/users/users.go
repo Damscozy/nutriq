@@ -14,6 +14,7 @@ import (
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/httpx"
 	"github.com/nutriq/backend/internal/middleware"
+	"github.com/nutriq/backend/internal/notifications/email"
 	"github.com/nutriq/backend/internal/preferences"
 	"github.com/nutriq/backend/internal/profiles"
 )
@@ -47,7 +48,11 @@ func (s Service) Delete(ctx context.Context, userID uuid.UUID, password, confirm
 	} else if confirm != "DELETE" {
 		return httpx.Validation(map[string]string{"confirm": "type DELETE to confirm"})
 	}
-	return s.Q.DeleteUser(ctx, userID)
+	if err := s.Q.DeleteUser(ctx, userID); err != nil {
+		return err
+	}
+	s.Auth.SendEmail(ctx, u.Email, email.AccountDeleted(u.FirstName))
+	return nil
 }
 
 type Export struct {
@@ -99,6 +104,7 @@ func (s Service) Export(ctx context.Context, userID uuid.UUID) (Export, error) {
 	if err := json.Unmarshal(raw, &parts); err != nil {
 		return Export{}, err
 	}
+	s.Auth.SendEmail(ctx, u.Email, email.DataExported(u.FirstName))
 	return Export{User: u, Profile: p, Preferences: pr, MealPlans: parts.MealPlans, HydrationEntries: parts.HydrationEntries,
 		BodyMeasurements: parts.BodyMeasurements, Consents: parts.Consents, ProfileChanges: parts.ProfileChanges, Conversations: parts.Conversations,
 		Feedback: parts.Feedback, RecFeedback: parts.RecFeedback, InferredPrefs: parts.InferredPrefs, Household: parts.Household, ExportedAt: time.Now().UTC()}, nil

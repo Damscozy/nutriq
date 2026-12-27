@@ -12,6 +12,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/theme';
+import { BiometricSignIn } from '../components/BiometricSignIn';
 import { Divider } from '../components/Divider';
 import { GoogleButton } from '../components/GoogleButton';
 import { applyServerErrors, useSignIn } from '../hooks';
@@ -45,6 +46,7 @@ export function SignInScreen() {
         {/* Rodo shuts its eyes while the password is typed. */}
         <Mascot size={tight ? 80 : 112} mood={onPassword ? 'peek' : 'happy'} />
       </View>
+      <BiometricSignIn />
       <FormError message={formError} />
       <FormField control={control} name="email" label="Email" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" />
       <FormField

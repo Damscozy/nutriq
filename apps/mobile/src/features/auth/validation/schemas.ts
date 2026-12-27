@@ -90,6 +90,17 @@ export function makeResetSchema(policy: PasswordPolicy = DEFAULT_PASSWORD_POLICY
 }
 export type ResetValues = z.infer<ReturnType<typeof makeResetSchema>>;
 
+export function makeChangePasswordSchema(policy: PasswordPolicy = DEFAULT_PASSWORD_POLICY) {
+  return z
+    .object({
+      current_password: z.string().min(1, 'Enter your current password'),
+      new_password: password(policy),
+      confirm_password: z.string().min(1, 'Confirm your new password'),
+    })
+    .refine((v) => v.new_password === v.confirm_password, { path: ['confirm_password'], message: 'Passwords do not match' });
+}
+export type ChangePasswordValues = z.infer<ReturnType<typeof makeChangePasswordSchema>>;
+
 /** Accepts a raw token or a pasted reset link (nutriq://reset-password?token=… or an https link). */
 export function extractResetToken(input: string): string {
   const s = input.trim();

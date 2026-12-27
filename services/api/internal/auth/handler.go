@@ -9,7 +9,14 @@ import (
 	"github.com/nutriq/backend/internal/middleware"
 )
 
-type Handler struct{ S *Service }
+type Handler struct {
+	S          *Service
+	TrustProxy bool // whether X-Forwarded-For names the caller
+}
+
+func (h Handler) origin(r *http.Request, device string) Origin {
+	return Origin{Device: device, IP: middleware.ClientIP(r, h.TrustProxy)}
+}
 
 // PublicRoutes are mounted without authentication (and behind the IP rate limiter).
 func (h Handler) PublicRoutes(r chi.Router) {
@@ -31,6 +38,8 @@ func (h Handler) AuthedRoutes(r chi.Router) {
 	r.Get("/auth/me", h.me)
 	r.Post("/auth/logout", h.logout)
 	r.Post("/auth/logout-all", h.logoutAll)
+	r.Post("/auth/change-password", h.changePassword)
+	r.Post("/me/pause", h.pause)
 	r.Post("/auth/verify-email", h.verify)
 	r.Post("/auth/resend-verification", h.resend)
 }
@@ -57,12 +66,13 @@ func (h Handler) login(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		Device   string `json:"device"`
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
-	res, err := h.S.Login(r.Context(), in.Email, in.Password)
+	res, err := h.S.Login(r.Context(), in.Email, in.Password, h.origin(r, in.Device))
 	if err != nil {
 		httpx.Fail(w, r, err)
 		return
@@ -74,12 +84,13 @@ func (h Handler) google(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		IDToken     string `json:"id_token"`
 		AcceptTerms bool   `json:"accept_terms"`
+		Device      string `json:"device"`
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
-	res, err := h.S.Google(r.Context(), in.IDToken, in.AcceptTerms)
+	res, err := h.S.Google(r.Context(), in.IDToken, in.AcceptTerms, h.origin(r, in.Device))
 	if err != nil {
 		httpx.Fail(w, r, err)
 		return
@@ -102,6 +113,32 @@ func (h Handler) me(w http.ResponseWriter, r *http.Request) {
 
 func (h Handler) logoutAll(w http.ResponseWriter, r *http.Request) {
 	if err := h.S.LogoutAll(r.Context(), middleware.MustUserID(r.Context())); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.NoContent(w)
+}
+
+func (h Handler) changePassword(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		CurrentPassword string `json:"current_password"`
+		NewPassword     string `json:"new_password"`
+		ConfirmPassword string `json:"confirm_password"`
+	}
+	if err := httpx.Decode(w, r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	t, err := h.S.ChangePassword(r.Context(), middleware.MustUserID(r.Context()), in.CurrentPassword, in.NewPassword, in.ConfirmPassword)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, t)
+}
+
+func (h Handler) pause(w http.ResponseWriter, r *http.Request) {
+	if err := h.S.Pause(r.Context(), middleware.MustUserID(r.Context())); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}

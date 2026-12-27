@@ -41,6 +41,8 @@ func main() {
 	defer rdb.Close()
 
 	slog.Info("worker started")
-	jobs.Runner{Redis: rdb, Jobs: app.Jobs(cfg, pool)}.Start(ctx)
+	m := app.Mailer(cfg)
+	jobs.Runner{Redis: rdb, Jobs: app.Jobs(cfg, pool, m)}.Start(ctx)
+	m.Wait()
 	slog.Info("worker stopped")
 }

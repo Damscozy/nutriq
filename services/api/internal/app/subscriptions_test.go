@@ -305,6 +305,13 @@ func TestRevenueCatWebhookLifecycle(t *testing.T) {
 		t.Fatalf("refunded transaction: %d", n)
 	}
 
+	// One email for each step above: none for the duplicate, the stale event or the change of mind.
+	want := strings.Join([]string{"Your NutriQ subscription is active", "Your NutriQ subscription is cancelled", "We could not renew your NutriQ subscription",
+		"Your NutriQ subscription has ended", "Your NutriQ trial has started", "Your NutriQ subscription has ended"}, "\n")
+	if got := h.sent("buyer@example.com"); !strings.HasSuffix(got, want) || strings.Count(got, "subscription is active") != 1 {
+		t.Fatalf("emails:\n%s", got)
+	}
+
 	// Unknown users, unknown event types and test events are stored and ignored.
 	for _, e := range []rcEvent{
 		purchaseEvent(uuid.NewString(), "INITIAL_PURCHASE", time.Now(), nil),
@@ -416,7 +423,7 @@ func TestSubscriptionSyncRestoreAndReconcile(t *testing.T) {
 		sub.UnsubscribeDetectedAt = &now
 	}))
 	h.execFn(`UPDATE subscription_webhook_events SET received_at = now() - interval '5 minutes' WHERE event_id = $1`, ev["id"])
-	svc := &subscriptions.Service{Q: db.New(h.pool), Tx: database.PoolTx{Pool: h.pool}, Customers: rc, AcceptSandbox: true}
+	svc := &subscriptions.Service{Mailer: h.mail, Q: db.New(h.pool), Tx: database.PoolTx{Pool: h.pool}, Customers: rc, AcceptSandbox: true}
 	if err := svc.RetryWebhooks(context.Background()); err != nil {
 		t.Fatalf("retry: %v", err)
 	}

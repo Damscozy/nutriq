@@ -5,6 +5,8 @@
 	"name": "nutriq-api",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-12-09",
+	// Pictures for emails and the page that opens the app from an email. Everything else goes to the API.
+	"assets": { "directory": "./public" },
 	"observability": { "enabled": true },
 	// Wakes the API once a day so clean-up jobs run even when nobody uses the app.
 	"triggers": { "crons": ["0 3 * * *"] },
@@ -29,6 +31,8 @@
 		"MAIL_DRIVER": "ensend",
 		// The Ensend workspace's default sender. Replace it once a domain is connected in Ensend.
 		"MAIL_FROM": "NutriQ <sm0pid-MnKfFIH3PYFkMbVUoJuLy8bYf@ensend.me>",
+		// Must match "name" above and the address in internal/notifications/email/email.go.
+		"PASSWORD_RESET_URL": "https://nutriq-api.oainbloom27.workers.dev/open#reset-password",
 		"REDIS_URL": "none",
 		"TRUST_PROXY_HEADERS": "true"
 	}

@@ -4,12 +4,15 @@ import type { User } from '@/types/api';
 
 jest.mock('@/services/api/endpoints', () => ({
   accountApi: { me: jest.fn() },
-  authApi: { logout: jest.fn(async () => undefined), logoutAll: jest.fn(async () => undefined) },
+  authApi: { logout: jest.fn(async () => undefined), logoutAll: jest.fn(async () => undefined), refresh: jest.fn() },
 }));
 
 import { accountApi, authApi } from '@/services/api/endpoints';
 import { writeJSON } from '@/services/storage/async';
+import { savedLoginStorage } from '@/services/storage/secure-tokens';
+import { usePreferencesStore } from '@/stores/preferences-store';
 import { tokenManager } from '@/services/api/token-manager';
+import { refreshDelay } from '../services/token-refresh';
 import { useSessionStore } from '../stores/session-store';
 
 const me = accountApi.me as jest.Mock;
@@ -84,5 +87,74 @@ describe('session restore', () => {
     (authApi.logoutAll as jest.Mock).mockRejectedValueOnce(new ApiError({ code: 'NETWORK_ERROR', status: 0 }));
     await expect(useSessionStore.getState().signOut({ everywhere: true })).rejects.toBeInstanceOf(ApiError);
     expect(useSessionStore.getState().status).toBe('signedIn');
+  });
+
+  it('keeps the session when the server is having trouble at launch', async () => {
+    await tokenManager.setTokens(tokens);
+    await writeJSON('nutriq.session.user', user);
+    me.mockRejectedValueOnce(new ApiError({ code: 'SERVICE_UNAVAILABLE', status: 503 }));
+    await useSessionStore.getState().restore();
+    expect(useSessionStore.getState().status).toBe('signedIn');
+    expect(tokenManager.get()).not.toBeNull();
+  });
+});
+
+describe('biometric sign-in', () => {
+  const signIn = () => useSessionStore.getState().signIn({ user, tokens, new_user: false });
+  const saved = () => savedLoginStorage.load();
+  beforeEach(async () => {
+    await savedLoginStorage.clear();
+    usePreferencesStore.getState().setSecurity({ biometricUserId: 'u1' });
+  });
+
+  it('keeps the session after sign-out only for the user who turned it on', async () => {
+    usePreferencesStore.getState().setSecurity({ biometricUserId: 'someone-else' });
+    await signIn();
+    await useSessionStore.getState().signOut();
+    expect(authApi.logout).toHaveBeenCalledWith('r');
+    expect(await saved()).toBeNull();
+  });
+
+  it('signs back in with the kept session, then forgets it', async () => {
+    await signIn();
+    await useSessionStore.getState().signOut();
+    expect(authApi.logout).not.toHaveBeenCalled();
+    expect(tokenManager.get()).toBeNull();
+    (authApi.refresh as jest.Mock).mockResolvedValueOnce({ ...tokens, refresh_token: 'r2' });
+    me.mockResolvedValueOnce(user);
+    await useSessionStore.getState().signInWithSavedLogin();
+    expect(authApi.refresh).toHaveBeenCalledWith('r');
+    expect(useSessionStore.getState().status).toBe('signedIn');
+    expect(tokenManager.getRefreshToken()).toBe('r2');
+    expect(await saved()).toBeNull();
+  });
+
+  it('forgets a session the server ended, but keeps it when offline', async () => {
+    await signIn();
+    await useSessionStore.getState().signOut();
+    (authApi.refresh as jest.Mock).mockRejectedValueOnce(new ApiError({ code: 'NETWORK_ERROR', status: 0 }));
+    await expect(useSessionStore.getState().signInWithSavedLogin()).rejects.toBeInstanceOf(ApiError);
+    expect(await saved()).not.toBeNull();
+    (authApi.refresh as jest.Mock).mockRejectedValueOnce(new ApiError({ code: 'UNAUTHENTICATED', status: 401 }));
+    await expect(useSessionStore.getState().signInWithSavedLogin()).rejects.toBeInstanceOf(ApiError);
+    expect(await saved()).toBeNull();
+  });
+
+  it('keeps nothing after signing out everywhere or deleting the account', async () => {
+    await signIn();
+    await useSessionStore.getState().signOut({ everywhere: true });
+    expect(await saved()).toBeNull();
+    await signIn();
+    await useSessionStore.getState().signOut({ remote: false });
+    expect(await saved()).toBeNull();
+  });
+});
+
+describe('refreshDelay', () => {
+  const now = Date.parse('2026-12-27T10:00:00Z');
+  it('refreshes a minute before the token ends, at once when late, and never without a date', () => {
+    expect(refreshDelay('2026-12-27T10:15:00Z', now)).toBe(14 * 60_000);
+    expect(refreshDelay('2026-12-27T09:00:00Z', now)).toBe(0);
+    expect(refreshDelay('', now)).toBeNull();
   });
 });

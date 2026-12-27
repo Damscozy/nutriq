@@ -26,12 +26,12 @@ func TestEnsendSend(t *testing.T) {
 	defer srv.Close()
 
 	e := Ensend{APIKey: "test-key", From: "NutriQ <hello@example.com>", BaseURL: srv.URL}
-	msg := Message{To: "ada@example.com", Subject: "Verify", Body: "Hi Ada,\n\n123456"}
+	msg := Message{To: "ada@example.com", Subject: "Verify", Preheader: "Your code", Body: "Hi Ada,\n\n123456", HTML: "<p>123456</p>"}
 	if err := e.Send(context.Background(), msg); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]any{
-		"subject": "Verify", "message": msg.Body,
+		"subject": "Verify", "message": msg.HTML, "preheader": "Your code",
 		"sender":     map[string]any{"name": "NutriQ", "address": "hello@example.com"},
 		"recipients": []any{map[string]any{"address": "ada@example.com"}},
 	}

@@ -3,10 +3,13 @@ import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 
 import { authApi } from '@/services/api/endpoints';
 import { ApiError } from '@/services/api/errors';
+import { tokenManager } from '@/services/api/token-manager';
 import type { AuthConfig } from '@/types/api';
+import { offerBiometricSignIn } from '../services/biometrics';
+import { deviceName } from '../services/device';
 import { signInWithGoogle } from '../services/google';
 import { useSessionStore } from '../stores/session-store';
-import { DEFAULT_PASSWORD_POLICY, type RegisterValues, type SignInValues } from '../validation/schemas';
+import { DEFAULT_PASSWORD_POLICY, type ChangePasswordValues, type RegisterValues, type SignInValues } from '../validation/schemas';
 
 /** Password policy and Google availability from the server. Falls back to the server defaults when offline. */
 export function useAuthConfig() {
@@ -29,8 +32,11 @@ export function useAuthConfig() {
 export function useSignIn() {
   const signIn = useSessionStore((s) => s.signIn);
   return useMutation({
-    mutationFn: (v: SignInValues) => authApi.login({ email: v.email.trim(), password: v.password }),
-    onSuccess: (res) => signIn(res),
+    mutationFn: (v: SignInValues) => authApi.login({ email: v.email.trim(), password: v.password, device: deviceName() }),
+    onSuccess: async (res) => {
+      await signIn(res);
+      void offerBiometricSignIn(res.user);
+    },
   });
 }
 
@@ -67,8 +73,9 @@ export function useGoogleSignIn() {
         token = r.idToken;
       }
       try {
-        const res = await authApi.google({ id_token: token, accept_terms: acceptTerms });
+        const res = await authApi.google({ id_token: token, accept_terms: acceptTerms, device: deviceName() });
         await signIn(res);
+        void offerBiometricSignIn(res.user);
         return { kind: 'signedIn' };
       } catch (e) {
         if (e instanceof ApiError && e.code === 'VALIDATION_FAILED' && 'accept_terms' in e.details) {
@@ -97,6 +104,12 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (v: { token: string; new_password: string; confirm_password: string }) =>
       authApi.resetPassword({ token: v.token.trim(), new_password: v.new_password, confirm_password: v.confirm_password }),
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: async (v: ChangePasswordValues) => tokenManager.setTokens(await authApi.changePassword(v)),
   });
 }
 

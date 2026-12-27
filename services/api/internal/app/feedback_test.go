@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"strings"
 	"testing"
 )
 
@@ -94,6 +95,10 @@ func TestFeedbackAndFoodCorrections(t *testing.T) {
 	// The submitter sees the outcome.
 	if own := h.do("GET", "/api/v1/feedback/"+corrID, u.access, nil).data(); own["status"] != "resolved" || own["resolution_note"] == nil {
 		t.Fatalf("own view: %v", own)
+	}
+	// Emails: one for the problem report and one for the reply; none for the rating.
+	if got := h.sent("feedback@example.com"); !strings.HasSuffix(got, "We got your message\nA reply from NutriQ support") {
+		t.Fatalf("emails:\n%s", got)
 	}
 	// Attachments are served to staff only, as images.
 	attID := att.data()["id"].(string)

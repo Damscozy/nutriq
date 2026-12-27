@@ -8,6 +8,7 @@ import { Sticker, type StickerName } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/theme';
+import { BiometricSignIn } from '../components/BiometricSignIn';
 
 const POINTS: { sticker: StickerName; title: string; body: string }[] = [
   { sticker: 'target', title: 'Personal to you', body: 'Your goals, budget, favourite foods and allergies shape every plan.' },
@@ -48,6 +49,7 @@ export function WelcomeScreen() {
       field="yolk"
       footer={
         <>
+          <BiometricSignIn />
           <Button title="Create an account" onPress={() => router.push('/sign-up')} />
           <Button title="I already have an account" variant="ghost" onPress={() => router.push('/sign-in')} />
         </>

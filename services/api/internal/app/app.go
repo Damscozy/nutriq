@@ -70,7 +70,7 @@ func New(d Deps) *App {
 		gv = google.NewVerifier(cfg.GoogleClientIDs)
 	}
 	authSvc := auth.NewService(q, tx, issuer, d.Mailer, auth.Options{
-		RefreshTTL: cfg.RefreshTokenTTL, BcryptCost: cfg.BcryptCost, Password: cfg.Password, ResetTTL: cfg.PasswordResetTTL,
+		RefreshTTL: cfg.RefreshTokenTTL, ReuseGrace: cfg.RefreshReuseGrace, BcryptCost: cfg.BcryptCost, Password: cfg.Password, ResetTTL: cfg.PasswordResetTTL,
 		ResetURL: cfg.PasswordResetURL, TermsVersion: cfg.TermsVersion, PrivacyVersion: cfg.PrivacyVersion, GoogleVerifier: gv,
 	})
 	regionSvc := regions.Service{Q: q, Tx: tx}
@@ -83,14 +83,14 @@ func New(d Deps) *App {
 		llm = openai.New(cfg.OpenAIAPIKey, cfg.OpenAIModel, cfg.OpenAIBaseURL)
 	}
 	subSvc := &subscriptions.Service{Q: q, Tx: tx, WebhookConfigured: cfg.RevenueCat.WebhookConfigured(),
-		AcceptSandbox: cfg.RevenueCat.AcceptSandbox, Customers: d.RevenueCat, AIEnabled: llm != nil}
+		AcceptSandbox: cfg.RevenueCat.AcceptSandbox, Customers: d.RevenueCat, AIEnabled: llm != nil, Mailer: d.Mailer}
 	if subSvc.Customers == nil && cfg.RevenueCat.APIConfigured() {
 		subSvc.Customers = subscriptions.NewRevenueCatClient(cfg.RevenueCat.APIURL, cfg.RevenueCat.SecretAPIKey)
 	}
 	gate := subscriptions.Gate{Q: q, AIEnabled: llm != nil}
 	expSvc := experiments.Service{Q: q, Tx: tx, Tiers: gate, Env: cfg.Env}
 	analyticsSvc := productanalytics.Service{Q: q, Tx: tx, Tiers: gate}
-	feedbackSvc := feedback.Service{Q: q, Tx: tx}
+	feedbackSvc := feedback.Service{Q: q, Tx: tx, Mailer: d.Mailer}
 	householdH := households.Handler{S: households.Service{Q: q, Tx: tx, Eligibility: eligibility.Checker{Q: q}}}
 	planSvc := mealplans.Service{Q: q, Tx: tx}
 	chat := assistant.Chat{Q: q}
@@ -128,7 +128,7 @@ func New(d Deps) *App {
 			subscriptions.WebhookHandler{S: subSvc, Auth: cfg.RevenueCat.WebhookAuth, SigningSecret: cfg.RevenueCat.WebhookSigningSecret,
 				MaxSkew: cfg.RevenueCat.WebhookMaxSkew}.Routes(r)
 		})
-		authH := auth.Handler{S: authSvc}
+		authH := auth.Handler{S: authSvc, TrustProxy: cfg.TrustProxyHeaders}
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RateLimitByIP(d.Limiter, "auth", 10, time.Minute, cfg.TrustProxyHeaders))
 			authH.PublicRoutes(r)

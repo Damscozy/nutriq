@@ -109,6 +109,8 @@ export function createApiClient(config: ApiClientConfig) {
       if (!refreshToken) return false;
       try {
         const res = await send<AuthTokens>('POST', '/auth/refresh', { body: { refresh_token: refreshToken }, auth: false, retries: 0 }, false);
+        // Signed out while waiting: storing the new tokens would sign the user back in at the next launch.
+        if (config.tokens.getRefreshToken() !== refreshToken) return false;
         await config.tokens.setTokens(res.data);
         return true;
       } catch (e) {
