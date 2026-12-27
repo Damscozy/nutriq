@@ -36,6 +36,14 @@ rather than the code. Prices are never stored: set them in App Store Connect and
 Free keeps the rule-based daily and weekly planner, food search, tracking and weekly progress. AI features are hidden
 from the paywall when the server has no OpenAI key.
 
+## When the paywall opens
+Locked features and Profile open it on request. It also opens by itself over Home once a free account is **3 days** old,
+and then at most once every 3 days (`useAutoPaywall`). It can always be closed; Free keeps working.
+
+To test it without waiting, set `EXPO_PUBLIC_PAYWALL_AFTER_DAYS=0` in `apps/mobile/.env.local` and rebuild the app, or
+move a local account's sign-up date back: `UPDATE users SET created_at = now() - interval '3 days' WHERE email = '…';`.
+Sign out and in again to see it a second time inside the 3 day gap.
+
 ## Environment variables
 
 API (`services/api/.env`, server only):
@@ -50,7 +58,7 @@ API (`services/api/.env`, server only):
 | `REVENUECAT_WEBHOOK_MAX_SKEW` | Accepted signature age, default `5m`. |
 
 Mobile (`apps/mobile/.env.local` or EAS environment variables): `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and
-`EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (public app-specific SDK keys, safe to ship), plus `EXPO_PUBLIC_TERMS_URL`,
+`EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (public app-specific SDK keys, safe to ship), `EXPO_PUBLIC_PAYWALL_AFTER_DAYS`, plus `EXPO_PUBLIC_TERMS_URL`,
 `EXPO_PUBLIC_PRIVACY_URL` and `EXPO_PUBLIC_SUBSCRIPTION_TERMS_URL` for the paywall's legal links (required by both stores).
 
 With no webhook secret and no secret key, the API refuses webhooks (503), reports `purchases_enabled: false`, and the

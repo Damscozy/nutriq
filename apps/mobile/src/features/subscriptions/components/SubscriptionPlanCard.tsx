@@ -1,13 +1,14 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Pill } from '@/components/ui/Pill';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 import type { PaywallPlan } from '../types';
 import { effectiveMonthly, pricePerInterval, trialLabel } from '../utils/priceFormatter';
 
 export function SubscriptionPlanCard({ item, selected, onPress }: { item: PaywallPlan; selected: boolean; onPress: () => void }) {
-  const { colors, spacing, radii } = useTheme();
+  const { colors, spacing, radii, elevation } = useTheme();
   const product = item.pkg?.product ?? null;
   const intervalName = item.interval === 'year' ? 'Yearly' : 'Monthly';
   const price = product ? pricePerInterval(product, item.interval) : null;
@@ -23,21 +24,24 @@ export function SubscriptionPlanCard({ item, selected, onPress }: { item: Paywal
     .filter(Boolean)
     .join('. ');
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled: !product }}
       accessibilityLabel={label}
       disabled={!product}
       onPress={onPress}
-      style={{
-        borderRadius: radii.lg,
-        borderWidth: selected ? 2 : 1,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.secondary : colors.surface,
-        padding: spacing.lg,
-        gap: spacing.xs,
-        opacity: product ? 1 : 0.6,
-      }}>
+      style={[
+        elevation.card,
+        {
+          borderRadius: radii.xl,
+          borderWidth: 2.5,
+          borderColor: selected ? colors.primary : colors.surface,
+          backgroundColor: selected ? colors.secondary : colors.surface,
+          padding: spacing.lg,
+          gap: spacing.xs,
+          opacity: product ? 1 : 0.6,
+        },
+      ]}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
         <Text variant="bodyStrong">{intervalName}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
@@ -45,7 +49,7 @@ export function SubscriptionPlanCard({ item, selected, onPress }: { item: Paywal
           {item.savingsPercent ? <Pill label={`Save ${item.savingsPercent}%`} tone="info" /> : null}
         </View>
       </View>
-      {price ? <Text variant="h2">{price}</Text> : <Text tone="secondary">Not available in your store right now</Text>}
+      {price ? <Text variant="h1">{price}</Text> : <Text tone="secondary">Not available in your store right now</Text>}
       {monthly ? (
         <Text variant="caption" tone="secondary">
           {monthly}, billed yearly
@@ -56,6 +60,6 @@ export function SubscriptionPlanCard({ item, selected, onPress }: { item: Paywal
           {trial}, then {price}
         </Text>
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 }

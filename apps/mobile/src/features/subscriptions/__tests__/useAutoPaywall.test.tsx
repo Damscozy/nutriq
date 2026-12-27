@@ -1,0 +1,55 @@
+/* eslint-disable import/first -- modules are imported after jest.mock so the mocks apply */
+import { act, renderHook } from '@testing-library/react-native';
+
+let mockPath = '/';
+const mockStatus = { status: { has_premium_access: false } as { has_premium_access: boolean } | null };
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: () => mockPath }));
+jest.mock('@/features/reminders/hooks', () => ({ useToday: () => '2026-12-27' }));
+jest.mock('../hooks/useSubscription', () => ({ useSubscription: () => mockStatus }));
+
+import { router } from 'expo-router';
+
+import { useSessionStore } from '@/stores/session-store';
+import { paywallAfterDays, paywallDue, useAutoPaywall } from '../hooks/useAutoPaywall';
+import { useSubscriptionStore } from '../store/subscriptionStore';
+
+const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000 - 1000).toISOString();
+const opened = () => (router.push as jest.Mock).mock.calls.length;
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  mockPath = '/';
+  mockStatus.status = { has_premium_access: false };
+  await act(async () => {
+    await useSubscriptionStore.persist.rehydrate();
+    useSubscriptionStore.getState().reset();
+    useSessionStore.setState({ user: { id: 'u1', created_at: daysAgo(3) } as never });
+  });
+});
+
+describe('automatic paywall', () => {
+  it('reads the test override and falls back to 3 days', () => {
+    expect([undefined, '', 'soon', '-1', '0', '7'].map((v) => paywallAfterDays(v ?? ''))).toEqual([3, 3, 3, 3, 0, 7]);
+    expect(paywallDue('2026-12-24T12:00:00Z', 3, Date.parse('2026-12-27T11:59:59Z'))).toBe(false);
+    expect(paywallDue('2026-12-24T12:00:00Z', 3, Date.parse('2026-12-27T12:00:00Z'))).toBe(true);
+  });
+
+  it('opens once for a free user after 3 days, not again on the next launch', async () => {
+    const first = await renderHook(() => useAutoPaywall());
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/subscriptions/paywall', params: { trigger: 'after_days' } });
+    await first.unmount();
+    await renderHook(() => useAutoPaywall());
+    expect(opened()).toBe(1);
+  });
+
+  it.each([
+    ['a newer account', () => useSessionStore.setState({ user: { id: 'u1', created_at: daysAgo(2) } as never })],
+    ['a subscriber', () => (mockStatus.status = { has_premium_access: true })],
+    ['an unknown subscription', () => (mockStatus.status = null)],
+    ['another screen', () => (mockPath = '/meal/1')],
+  ])('stays closed for %s', async (_name, arrange) => {
+    await act(async () => void arrange());
+    await renderHook(() => useAutoPaywall());
+    expect(opened()).toBe(0);
+  });
+});

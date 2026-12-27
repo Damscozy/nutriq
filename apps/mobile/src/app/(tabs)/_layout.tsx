@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
 import { useReminderSync } from '@/features/reminders/hooks';
+import { useAutoPaywall } from '@/features/subscriptions/hooks/useAutoPaywall';
 import { useWidgetSync } from '@/features/widget/useWidgetSync';
 import { fontFamilies, useTheme, type FieldName } from '@/theme';
 
@@ -19,6 +20,7 @@ export default function TabsLayout() {
   // Signed-in and onboarded: keep local meal/water reminders in step with the plan and settings.
   useReminderSync();
   useWidgetSync();
+  useAutoPaywall();
   return (
     <Tabs
       screenOptions={{
