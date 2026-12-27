@@ -3,11 +3,12 @@ SHELL := /bin/bash
 
 API := services/api
 MOBILE := apps/mobile
+APK := $(MOBILE)/android/app/build/outputs/apk/release/app-release.apk
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
 	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke \
-	mobile ios android web prebuild pods ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
+	mobile ios android web deploy prebuild pods apk apk-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
 help: ## Show all available NutriQ commands
@@ -115,6 +116,19 @@ prebuild: ## Regenerate native ios/ and android/ projects
 
 pods: ## Install iOS CocoaPods dependencies
 	@cd $(MOBILE) && npx pod-install
+
+deploy: ## Deploy the API to Cloudflare (docs/deployment.md)
+	@cd $(API)/cloudflare && npm ci --silent && npm run deploy
+
+# --no-daemon: a reused Gradle process runs out of class memory on the Android build.
+apk: ## Build a release APK for testing on phones (API_URL=https://your-server/api/v1)
+	@case "$(API_URL)" in https://*) ;; *) echo "set API_URL=https://your-server/api/v1 (Android release builds block http)"; exit 1;; esac
+	@cd $(MOBILE) && npx expo prebuild -p android --no-install
+	@cd $(MOBILE)/android && EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon assembleRelease
+	@ls -lh "$(APK)"
+
+apk-install: ## Install the built APK on a connected Android device
+	@adb install -r "$(APK)"
 
 ota: ## Publish production OTA update via EAS Update
 	@cd $(MOBILE) && npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive

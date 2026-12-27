@@ -10,6 +10,9 @@ import (
 	"time"
 )
 
+// NoRedis as REDIS_URL means a single API instance: rate limits are kept in memory and the API runs the background jobs.
+const NoRedis = "none"
+
 type Config struct {
 	Env string // development | test | production
 	// AnalyticsRetention is how long raw product analytics events are kept (ANALYTICS_RETENTION_DAYS, default 395).

@@ -1,0 +1,28 @@
+{
+	// Runs the Go API (../Dockerfile) as ONE Cloudflare Container behind this Worker.
+	// One instance on purpose: with REDIS_URL=none, rate limits and background jobs live in that process.
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "nutriq-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-09",
+	"observability": { "enabled": true },
+	// Wakes the API once a day so clean-up jobs run even when nobody uses the app.
+	"triggers": { "crons": ["0 3 * * *"] },
+	"containers": [
+		{
+			"class_name": "ApiContainer",
+			"scheduling_policy": "durable_object",
+			"images": { "base": { "dockerfile": "../Dockerfile", "build_context": ".." } }
+		}
+	],
+	"durable_objects": { "bindings": [{ "name": "API", "class_name": "ApiContainer" }] },
+	"exports": { "ApiContainer": { "type": "durable-object", "storage": "sqlite" } },
+	// Settings that are not secret. Secrets are set with `wrangler secret put` (docs/deployment.md).
+	"vars": {
+		// Staging prints sign-up codes to the log. For real users set production + smtp and add the SMTP secrets.
+		"APP_ENV": "staging",
+		"MAIL_DRIVER": "log",
+		"REDIS_URL": "none",
+		"TRUST_PROXY_HEADERS": "true"
+	}
+}
