@@ -54,8 +54,8 @@ export default function TabsLayout() {
             title: t.title,
             tabBarAccessibilityLabel: t.title,
             // The active tab wears its screen's colour.
-            tabBarIcon: ({ color, focused }) => (
-              <TabIcon name={t.icon} color={String(color)} active={focused ? { pill: fields[t.field], paper: colors.surface } : undefined} play={focused && tap.tab === t.name ? tap.count : 0} />
+            tabBarIcon: ({ focused }) => (
+              <TabIcon name={t.icon} pill={focused ? fields[t.field] : undefined} play={focused && tap.tab === t.name ? tap.count : 0} />
             ),
           }}
         />

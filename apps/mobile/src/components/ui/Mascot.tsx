@@ -10,7 +10,7 @@ import Svg, { ClipPath, Defs, Path } from 'react-native-svg';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { stickerColors as k } from '@/theme';
 import { useGlide } from './motion';
-import { PEPPER_PATH, StickerShapes } from './Sticker';
+import { PEPPER_PATH, STICKERS, StickerShapes } from './Sticker';
 
 /** `peek` hides both eyes behind its hands; `sneak` lowers one of them. */
 export type Mood = 'calm' | 'happy' | 'laugh' | 'asleep' | 'peek' | 'sneak';
@@ -125,7 +125,7 @@ export const Mascot = memo(function Mascot({
               <Path d={PEPPER_PATH} />
             </ClipPath>
           </Defs>
-          <StickerShapes name="pepper" />
+          <StickerShapes shapes={STICKERS.pepper} />
           <Path d="M10 72c20 14 60 14 82-6v34H10z" fill={k.tomatoDeep} clipPath={`url(#${clip})`} />
           <Path d={eyes} stroke={k.ink} strokeWidth={eyes === OPEN ? 7.5 : 4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <Path d="M27 62h3M70 62h3" stroke={k.blush} strokeWidth={6} strokeLinecap="round" />

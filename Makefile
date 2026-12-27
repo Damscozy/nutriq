@@ -3,12 +3,14 @@ SHELL := /bin/bash
 
 API := services/api
 MOBILE := apps/mobile
-APK := $(MOBILE)/android/app/build/outputs/apk/release/app-release.apk
+APK_DIR := $(MOBILE)/android/app/build/outputs/apk
+APK := $(APK_DIR)/prod/release/app-prod-release.apk
+DEV_APK := $(APK_DIR)/dev/release/app-dev-release.apk
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
 	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke email-samples \
-	mobile ios android web deploy prebuild pods apk apk-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
+	mobile ios android web deploy prebuild pods apk apk-dev apk-install apk-dev-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
 help: ## Show all available NutriQ commands
@@ -126,26 +128,37 @@ pods: ## Install iOS CocoaPods dependencies
 deploy: ## Deploy the API to Cloudflare (docs/deployment.md)
 	@cd $(API)/cloudflare && npm ci --silent && npm run deploy
 
-# --no-daemon: a reused Gradle process runs out of class memory on the Android build.
-apk ota ota-preview ota-dev: API_URL ?= https://nutriq-api.oainbloom27.workers.dev/api/v1
-apk: CHANNEL ?= production
-apk: ## Build a release APK that uses the live server (API_URL=https://… for another one, CHANNEL=preview for a test app)
+apk apk-dev ota ota-preview ota-dev: API_URL ?= https://nutriq-api.oainbloom27.workers.dev/api/v1
+
+# $(1) flavor, $(2) Gradle task. --no-daemon: a reused Gradle process runs out of class memory on the Android build.
+define build_apk
 	@case "$(API_URL)" in https://*) ;; *) echo "set API_URL=https://your-server/api/v1 (Android release builds block http)"; exit 1;; esac
-	@cd $(MOBILE) && UPDATE_CHANNEL=$(CHANNEL) npx expo prebuild -p android --no-install
-	@cd $(MOBILE)/android && UPDATE_CHANNEL=$(CHANNEL) EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon assembleRelease
+	@cd $(MOBILE) && APP_FLAVOR=$(1) npx expo prebuild -p android --no-install
+	@cd $(MOBILE)/android && APP_FLAVOR=$(1) EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon $(2)
+endef
+
+apk: ## Build the prod release APK that uses the live server (API_URL=https://… for another one)
+	$(call build_apk,prod,assembleProdRelease)
 	@ls -lh "$(APK)"
 
-apk-install: ## Install the built APK on a connected Android device
+apk-dev: ## Build the dev release APK: NutriQ (Dev), com.nutriq.app.dev, installs beside the real app
+	$(call build_apk,dev,assembleDevRelease)
+	@ls -lh "$(DEV_APK)"
+
+apk-install: ## Install the built prod APK on a connected Android device
 	@adb install -r "$(APK)"
 
+apk-dev-install: ## Install the built dev APK on a connected Android device
+	@adb install -r "$(DEV_APK)"
+
 ota: ## Publish production OTA update via EAS Update
-	@cd $(MOBILE) && UPDATE_CHANNEL=production EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
+	@cd $(MOBILE) && APP_FLAVOR=prod EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
 
 ota-preview: ## Publish preview OTA update via EAS Update
-	@cd $(MOBILE) && UPDATE_CHANNEL=preview EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
+	@cd $(MOBILE) && APP_FLAVOR=prod EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
 
 ota-dev: ## Publish development OTA update via EAS Update
-	@cd $(MOBILE) && UPDATE_CHANNEL=development EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel development --environment development --message "Development OTA update" --non-interactive
+	@cd $(MOBILE) && APP_FLAVOR=dev EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel development --environment development --message "Development OTA update" --non-interactive
 
 eas-build-dev: ## Build development client via EAS Build
 	@cd $(MOBILE) && npx eas-cli build --profile development --non-interactive

@@ -11,9 +11,9 @@ const moving = (json: unknown): number => {
 };
 
 it('a tab icon rests until it is tapped, then moves in parts', async () => {
-  const still = await renderWithProviders(<TabIcon name="assistant" color="#000" />);
+  const still = await renderWithProviders(<TabIcon name="assistant" />);
   expect(moving(still.toJSON())).toBe(0);
-  const tapped = await renderWithProviders(<TabIcon name="assistant" color="#000" active={{ pill: '#ccc', paper: '#fff' }} play={1} />);
+  const tapped = await renderWithProviders(<TabIcon name="assistant" pill="#ccc" play={1} />);
   // The pill, the bubble and its three dots.
   expect(moving(tapped.toJSON())).toBe(5);
 });
