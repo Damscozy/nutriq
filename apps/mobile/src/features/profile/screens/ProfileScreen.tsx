@@ -139,6 +139,7 @@ export function ProfileScreen() {
         <Text variant="h2">Notifications</Text>
         <Text tone="secondary">Meal and water reminders, quiet hours and read-aloud voice.</Text>
         <Button title="Notification preferences" variant="secondary" onPress={() => router.push('/settings/reminders')} />
+        <Button title="App icon" variant="secondary" onPress={() => router.push('/settings/app-icon')} />
       </Card>
       <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Your data</Text>

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
 import { useReminderSync } from '@/features/reminders/hooks';
+import { useSeasonEnd } from '@/features/seasons/hooks';
 import { useAutoPaywall } from '@/features/subscriptions/hooks/useAutoPaywall';
 import { useWidgetSync } from '@/features/widget/useWidgetSync';
 import { fontFamilies, useTheme, type FieldName } from '@/theme';
@@ -21,6 +22,7 @@ export default function TabsLayout() {
   useReminderSync();
   useWidgetSync();
   useAutoPaywall();
+  useSeasonEnd();
   return (
     <Tabs
       screenOptions={{

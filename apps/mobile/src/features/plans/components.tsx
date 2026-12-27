@@ -7,11 +7,11 @@ import { Text } from '@/components/ui/Text';
 import { Pill } from '@/components/ui/Pill';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Sticker, type StickerName } from '@/components/ui/Sticker';
-import type { FoodVerificationStatus, Macros, Meal, MealPlanSummary, MealSlot, PlanValidation } from '@/types/api';
+import type { FoodVerificationStatus, Macros, Meal, MealPlanSummary, PlanValidation } from '@/types/api';
 import { useResponsive } from '@/hooks/useResponsive';
-import { fontFamilies, readableOn, useTheme, type FieldName } from '@/theme';
+import { fontFamilies, readableOn, useTheme } from '@/theme';
 import { formatKcal, formatMoney } from '@/utils/format';
-import { slotLabel } from './model';
+import { SLOT_ART, slotLabel } from './model';
 
 export { Pill };
 
@@ -42,15 +42,6 @@ const REVIEW: Record<Meal['review_status'], { label: string; tone: 'neutral' | '
   pending: { label: 'To review', tone: 'neutral' },
   accepted: { label: 'Accepted', tone: 'success' },
   rejected: { label: 'Rejected', tone: 'error' },
-};
-
-const SLOT_ART: Record<MealSlot, { sticker: StickerName; field: FieldName }> = {
-  breakfast: { sticker: 'egg', field: 'sky' },
-  morning_snack: { sticker: 'apple', field: 'leaf' },
-  lunch: { sticker: 'rice', field: 'yolk' },
-  afternoon_snack: { sticker: 'peanut', field: 'lilac' },
-  dinner: { sticker: 'pot', field: 'peach' },
-  custom: { sticker: 'plate', field: 'leaf' },
 };
 
 /** Meal photo, or the meal slot's sticker when there is no image (never a stock photo that may not match). */

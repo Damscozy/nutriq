@@ -65,7 +65,7 @@ function RootNavigator() {
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
         <Stack.Protected guard={route === 'app'}>
-          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(tabs)" options={{ title: 'Back' }} />
           <Stack.Screen name="plan/generate" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plan/[id]" />
           <Stack.Screen name="meal/[id]" />
@@ -78,6 +78,7 @@ function RootNavigator() {
           <Stack.Screen name="foods/[id]" />
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="settings/region" />
+          <Stack.Screen name="settings/app-icon" />
           <Stack.Screen name="feedback/index" />
           <Stack.Screen name="feedback/food/[id]" />
           <Stack.Screen name="recommendations/index" />

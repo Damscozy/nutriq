@@ -11,6 +11,7 @@ import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
 import { Sticker } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import { MealCard, MealRow, Pill, StatTiles } from '@/features/plans/components';
+import { SeasonCard } from '@/features/seasons/SeasonCard';
 import { WelcomeCard } from '@/features/home/WelcomeCard';
 import { WaterCard } from '@/features/hydration/WaterCard';
 import { useDashboard, useMealAction } from '@/features/plans/hooks';
@@ -94,6 +95,7 @@ export default function Home() {
         </View>
 
         <WelcomeCard firstName={user?.first_name} />
+        <SeasonCard />
 
         {pending > 0 ? <Pill label={`${pending} change${pending === 1 ? '' : 's'} waiting to sync`} tone="warning" /> : null}
         {rejected.length > 0 ? (

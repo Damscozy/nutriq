@@ -1,5 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+import seasons from './src/features/seasons/seasons.json';
+
 // Google sign-in's native config plugin needs the reversed iOS client ID. It is only added when configured, so builds
 // without Google credentials still work (the button then explains that Google sign-in is not set up).
 const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
@@ -16,6 +18,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'nutriq',
+  // Over-the-air updates need an Expo project. The fingerprint keeps an update away from builds it does not fit.
+  updates: process.env.EAS_PROJECT_ID ? { url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID}` } : { enabled: false },
+  runtimeVersion: { policy: 'fingerprint' },
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: 'com.nutriq.app',
@@ -27,9 +32,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.nutriq.app',
     adaptiveIcon: {
-      backgroundColor: '#DFF3E9',
+      backgroundColor: '#FFC933',
       foregroundImage: './assets/images/android-icon-foreground.png',
-      backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
@@ -44,11 +48,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#F8FAF7',
+        backgroundColor: '#FAF9FC',
         image: './assets/images/splash-icon.png',
         imageWidth: 96,
-        dark: { backgroundColor: '#101A16', image: './assets/images/splash-icon.png' },
+        dark: { backgroundColor: '#1C1023', image: './assets/images/splash-icon.png' },
       },
+    ],
+    // Icons must be inside the app when it is built; the server only picks which season is on (docs/seasons.md).
+    [
+      'expo-alternate-app-icons',
+      seasons.map((s) => ({
+        name: s.icon,
+        ios: `./assets/images/seasons/${s.id}.png`,
+        android: { foregroundImage: `./assets/images/seasons/${s.id}-foreground.png`, backgroundColor: s.color },
+      })),
     ],
     'expo-secure-store',
     'expo-localization',
@@ -57,7 +70,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-notifications',
       {
-        color: '#176B53',
+        // Android draws only the outline of this image, so it must be the one-colour icon.
+        icon: './assets/images/android-icon-monochrome.png',
+        color: '#076336',
       },
     ],
     './plugins/withWidgetRefresh',
@@ -72,7 +87,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             description: 'Your next meal and the calories you have left today.',
             // No `initialLayout`: it breaks the build (expo/expo#54914), so the widget is blank until the app is first opened.
             ios: { supportedFamilies: ['systemSmall', 'systemMedium'] },
-            android: { minWidth: 180, minHeight: 110, targetCellWidth: 3, targetCellHeight: 2 },
+            android: { minWidth: 180, minHeight: 150, targetCellWidth: 3, targetCellHeight: 2 },
           },
         ],
       },
