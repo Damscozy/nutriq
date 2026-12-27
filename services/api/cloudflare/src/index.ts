@@ -39,12 +39,15 @@ export class ApiContainer extends DurableObject<Env> {
 		const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([c.images.base, env])));
 		const version = btoa(String.fromCharCode(...new Uint8Array(digest)));
 
+		const replacing = c.running;
 		if (c.running && (await this.ctx.storage.get('version')) !== version) {
 			c.signal(15); // the Go server finishes open requests first
 			for (const end = Date.now() + DRAIN_MS; c.running && Date.now() < end; ) await scheduler.wait(100);
 			if (c.running) await c.destroy();
 		}
-		if (!c.running) {
+		const starting = !c.running;
+		const startedAt = Date.now();
+		if (starting) {
 			await this.ctx.storage.put('version', version);
 			c.start({ image: c.images.base, instance: 'basic', enableInternet: true, env });
 			c.monitor().catch((err) => console.error('api container exited', err));
@@ -55,7 +58,10 @@ export class ApiContainer extends DurableObject<Env> {
 			try {
 				const res = await c.getTcpPort(PORT).fetch('http://api/health');
 				await res.body?.cancel();
-				if (res.ok) return;
+				if (res.ok) {
+					if (starting) console.log(`api started in ${Date.now() - startedAt}ms`, { replacing, image: c.images.base, APP_ENV: this.env.APP_ENV, MAIL_DRIVER: this.env.MAIL_DRIVER });
+					return;
+				}
 			} catch {
 				/* not listening yet */
 			}
