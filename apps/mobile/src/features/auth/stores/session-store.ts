@@ -4,7 +4,9 @@ import { accountApi, authApi } from '@/services/api/endpoints';
 import { ApiError } from '@/services/api/errors';
 import { setSessionExpiredHandler } from '@/services/api/instance';
 import { tokenManager } from '@/services/api/token-manager';
+import { savedLoginStorage } from '@/services/storage/secure-tokens';
 import { readJSON, removeKey, writeJSON } from '@/services/storage/async';
+import { usePreferencesStore } from '@/stores/preferences-store';
 import type { AuthResponse, User } from '@/types/api';
 import { signOutOfGoogle } from '../services/google';
 
@@ -17,6 +19,8 @@ interface SessionState {
   unconfirmed: boolean;
   restore: () => Promise<void>;
   signIn: (res: AuthResponse) => Promise<void>;
+  /** Signs in with the session kept by the last sign-out. Call it only after a biometric check. */
+  signInWithSavedLogin: () => Promise<void>;
   setUser: (user: User) => void;
   /** remote=false skips the server call (session already invalid); everywhere=true revokes every device's session. */
   signOut: (opts?: { remote?: boolean; everywhere?: boolean }) => Promise<void>;
@@ -47,8 +51,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       if (user.status !== 'active') throw new ApiError({ code: 'ACCOUNT_DISABLED', status: 403 });
       set({ status: 'signedIn', user, unconfirmed: false });
     } catch (e) {
-      if (e instanceof ApiError && e.isNetwork) {
-        // Offline launch: keep the session so cached plans stay available (ADR-005).
+      if (e instanceof ApiError && (e.isNetwork || e.status >= 500 || e.status === 429)) {
+        // Offline launch, or the server is having trouble: keep the session so cached plans stay available (ADR-005).
         const cached = await readJSON<User>(USER_CACHE_KEY);
         if (cached) {
           set({ status: 'signedIn', user: cached, unconfirmed: true });
@@ -62,7 +66,25 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   async signIn(res) {
     await tokenManager.setTokens(res.tokens);
+    await savedLoginStorage.clear();
     set({ status: 'signedIn', user: res.user, unconfirmed: false });
+  },
+
+  async signInWithSavedLogin() {
+    const saved = await savedLoginStorage.load();
+    if (!saved) throw new ApiError({ code: 'UNAUTHENTICATED', status: 401 });
+    try {
+      const tokens = await authApi.refresh(saved.refresh_token);
+      // The old token is used up, so keep the new one at once: closing the app here must not lose the login.
+      await savedLoginStorage.save({ ...saved, refresh_token: tokens.refresh_token });
+      await tokenManager.setTokens(tokens);
+      const user = await accountApi.me();
+      await get().signIn({ user, tokens: tokenManager.get() ?? tokens, new_user: false });
+    } catch (e) {
+      await tokenManager.clear();
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) await savedLoginStorage.clear();
+      throw e;
+    }
   },
 
   setUser(user) {
@@ -71,9 +93,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   async signOut(opts) {
     const refresh = tokenManager.getRefreshToken();
+    const user = get().user;
+    const keep = !opts && !!user && usePreferencesStore.getState().biometricUserId === user.id;
     if (opts?.everywhere) {
       // Must reach the server: otherwise other devices stay signed in, so the caller sees the error.
       await authApi.logoutAll();
+    } else if (keep && refresh) {
+      await savedLoginStorage.save({ refresh_token: refresh, first_name: user.first_name });
     } else if (opts?.remote !== false && refresh) {
       // Best effort: the session is revoked server-side when reachable.
       await authApi.logout(refresh).catch(() => undefined);

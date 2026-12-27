@@ -58,14 +58,14 @@ mail_line() {
   done
   printf '%s' "$line"
 }
-CODE=$(mail_line '\b[0-9]{6}\b' | grep -oE '\b[0-9]{6}\b' | tail -1 || true)
+# The code stands on its own line, and the log prints line breaks as \n.
+CODE=$(mail_line 'n[0-9]{6}\\n' | grep -oE 'n[0-9]{6}\\n' | tail -1 | tr -cd 0-9 || true)
 [ -n "$CODE" ] || fail "no verification code for $EMAIL in $API_LOG"
 call POST /auth/verify-email "{\"code\":\"$CODE\"}"; expect 200 "verify email"
 
 call POST /auth/refresh "{\"refresh_token\":\"$REFRESH\"}"; expect 200 "refresh rotates tokens"
 TOKEN=$(jqb .data.access_token)
-call POST /auth/refresh "{\"refresh_token\":\"$REFRESH\"}"; [ "$STATUS" = 401 ] || fail "reused refresh token accepted ($STATUS)"; pass "reused refresh token rejected"
-# Reuse detection revokes the whole session family, so sign in again.
+call POST /auth/refresh "{\"refresh_token\":\"$REFRESH\"}"; expect 200 "a phone that lost the reply can refresh again (REFRESH_REUSE_GRACE)"
 call POST /auth/login "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}"; expect 200 "sign in"
 TOKEN=$(jqb .data.tokens.access_token)
 

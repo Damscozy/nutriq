@@ -16,7 +16,9 @@ curl https://nutriq-api.oainbloom27.workers.dev/ready
 - **Migrations** run when the new container starts. Food catalogue changes don't: run `DATABASE_URL=… go run ./cmd/seed` from `services/api`. It is safe to repeat and takes about 10 minutes from Nigeria.
 - **Sleep:** the API stops after 10 quiet minutes, so Neon can sleep too. The next request takes about 5 seconds. Neon's free plan allows 100 compute hours a month, about 400 hours awake at 0.25 CU; when they run out the database stops until the next month.
 - **Settings** are in `wrangler.jsonc`. Secrets are set from `services/api/cloudflare` with `npx wrangler secret put NAME`; the running API restarts with the new value on the next request.
-- **It runs as staging.** `MAIL_DRIVER=log` prints sign-up and reset codes to the log instead of emailing them. Read them in the Cloudflare dashboard under Workers & Pages > Containers > `nutriq-api-apicontainer` > Logs. Before real users: set `APP_ENV=production` and `MAIL_DRIVER=smtp`, and add `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `MAIL_FROM`.
+- **Email** goes through Ensend (`MAIL_DRIVER=ensend`). Set the key with `npx wrangler secret put ENSEND_API_KEY`: use a **live** secret from Ensend under Project > Credentials, because sandbox secrets don't deliver. `MAIL_FROM` must be one of the project's identities in Ensend.
+- **Email pictures and links** are static files of the Worker (`cloudflare/public`). If the API moves to another address, change `host` in `internal/notifications/email/email.go` and `PASSWORD_RESET_URL` in `wrangler.jsonc`.
+- **Logs** are in the Cloudflare dashboard under Workers & Pages > Containers > `nutriq-api-apicontainer` > Logs. Look for `ensend:` if an email doesn't arrive.
 
 The rest of this guide covers any other host.
 
@@ -54,13 +56,15 @@ Set these as secrets in your platform (never in the image or the repository):
 | `DATABASE_URL` | `postgres://user:pass@host:5432/nutriq?sslmode=verify-full` |
 | `REDIS_URL` | `rediss://…` for TLS |
 | `JWT_SECRET` | 48+ random bytes: `openssl rand -base64 48`. Rotating it signs everyone out. |
+| `REFRESH_REUSE_GRACE` | default `1m`; how long a used refresh token still works after a lost reply |
 | `ACCESS_TOKEN_TTL` / `REFRESH_TOKEN_TTL` | defaults `15m` / `720h` |
 | `BCRYPT_COST` | `12` (4–15) |
 | `AUTO_MIGRATE` | `true` runs migrations on API start. To run them as a separate release step, set it to `false` on all but one instance. |
 | `LOG_LEVEL` | `info` |
 | `CORS_ALLOWED_ORIGINS` | Exact browser origins (comma-separated) if you serve a web client; leave empty for mobile-only |
 | `TRUST_PROXY_HEADERS` | `true` **only** behind a proxy that overwrites `X-Forwarded-For`; rate limiting relies on it |
-| `MAIL_DRIVER` | `smtp` |
+| `MAIL_DRIVER` | `ensend` or `smtp` |
+| `ENSEND_API_KEY` | A live project secret from Ensend, for `MAIL_DRIVER=ensend`. Also needs `MAIL_FROM`. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Your transactional email provider. Quote `MAIL_FROM` in `.env` files: `MAIL_FROM="NutriQ <no-reply@yourdomain>"` |
 | `OPENAI_API_KEY` | Optional. Without it, the assistant, AI planning and AI insights return `503 AI_NOT_CONFIGURED`. |
 | `OPENAI_MODEL`, `OPENAI_BASE_URL` | defaults `gpt-4.1-mini`, `https://api.openai.com/v1` |
@@ -116,7 +120,7 @@ API_URL=https://staging.example.com/api/v1 API_LOG=/path/to/api.log ./infrastruc
 - [ ] HTTPS only. Turn on HSTS at the load balancer.
 - [ ] Database and Redis are not reachable from the internet. TLS is on.
 - [ ] Secrets live in a secret manager. `.env` files are never committed (`.gitignore` covers them).
-- [ ] `APP_ENV=production` and SMTP are configured. The DEV MAILER refuses to run in production.
+- [ ] `APP_ENV=production` and email (Ensend or SMTP) are configured. The DEV MAILER refuses to run in production.
 - [ ] Logs contain no personal data. Request logs record IDs, status and latency, not bodies or emails. The DEV MAILER is the only exception and is blocked in production.
 - [ ] Backups are encrypted, and restores are tested.
 - [ ] NDPA:

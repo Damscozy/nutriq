@@ -9,6 +9,9 @@ const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
 /** The Expo project for builds, updates and push tokens. Public, not a secret. */
 const EAS_PROJECT_ID = '4f0e3a93-c8bb-46e1-9fba-41f0b3d04549';
 
+/** Shown by iOS the first time Face ID is used. Both plugins write the same Info.plist key. */
+const FACE_ID_REASON = 'NutriQ uses Face ID to sign you in and to unlock the app.';
+
 /**
  * Dynamic Expo config. The API base URL is injected from `EXPO_PUBLIC_API_URL` (see `.env.example`);
  * no production URL is hard-coded. EAS profiles set it per environment in `eas.json`.
@@ -66,7 +69,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         android: { foregroundImage: `./assets/images/seasons/${s.id}-foreground.png`, backgroundColor: s.color },
       })),
     ],
-    'expo-secure-store',
+    ['expo-secure-store', { faceIDPermission: FACE_ID_REASON }],
+    ['expo-local-authentication', { faceIDPermission: FACE_ID_REASON }],
     'expo-localization',
     'expo-sharing',
     'expo-font',

@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/mail"
 	"os"
 	"strconv"
 	"strings"
@@ -23,11 +24,14 @@ type Config struct {
 	JWTSecret          []byte
 	AccessTokenTTL     time.Duration
 	RefreshTokenTTL    time.Duration
-	BcryptCost         int
-	AutoMigrate        bool
-	LogLevel           string
+	// RefreshReuseGrace is how long a used refresh token still works, for phones that lost the reply. 0 turns it off.
+	RefreshReuseGrace time.Duration
+	BcryptCost        int
+	AutoMigrate       bool
+	LogLevel          string
 
-	MailDriver   string // log | smtp
+	MailDriver   string // log | smtp | ensend
+	EnsendAPIKey string
 	SMTPHost     string
 	SMTPPort     int
 	SMTPUsername string
@@ -98,26 +102,28 @@ func (c Config) AIConfigured() bool { return c.OpenAIAPIKey != "" }
 
 func Load() (Config, error) {
 	c := Config{
-		Env:             get("APP_ENV", "development"),
-		HTTPAddr:        get("HTTP_ADDR", ":8080"),
-		DatabaseURL:     os.Getenv("DATABASE_URL"),
-		RedisURL:        get("REDIS_URL", "redis://localhost:6379/0"),
-		JWTSecret:       []byte(os.Getenv("JWT_SECRET")),
-		AccessTokenTTL:  getDuration("ACCESS_TOKEN_TTL", 15*time.Minute),
-		RefreshTokenTTL: getDuration("REFRESH_TOKEN_TTL", 30*24*time.Hour),
-		BcryptCost:      getInt("BCRYPT_COST", 12),
-		AutoMigrate:     getBool("AUTO_MIGRATE", true),
-		LogLevel:        get("LOG_LEVEL", "info"),
-		MailDriver:      get("MAIL_DRIVER", "log"),
-		SMTPHost:        os.Getenv("SMTP_HOST"),
-		SMTPPort:        getInt("SMTP_PORT", 587),
-		SMTPUsername:    os.Getenv("SMTP_USERNAME"),
-		SMTPPassword:    os.Getenv("SMTP_PASSWORD"),
-		MailFrom:        get("MAIL_FROM", "NutriQ <no-reply@nutriq.local>"),
-		OpenAIAPIKey:    os.Getenv("OPENAI_API_KEY"),
-		OpenAIModel:     get("OPENAI_MODEL", "gpt-4.1-mini"),
-		OpenAIBaseURL:   get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-		GoogleClientIDs: getList("GOOGLE_CLIENT_IDS"),
+		Env:               get("APP_ENV", "development"),
+		HTTPAddr:          get("HTTP_ADDR", ":8080"),
+		DatabaseURL:       os.Getenv("DATABASE_URL"),
+		RedisURL:          get("REDIS_URL", "redis://localhost:6379/0"),
+		JWTSecret:         []byte(os.Getenv("JWT_SECRET")),
+		AccessTokenTTL:    getDuration("ACCESS_TOKEN_TTL", 15*time.Minute),
+		RefreshTokenTTL:   getDuration("REFRESH_TOKEN_TTL", 30*24*time.Hour),
+		RefreshReuseGrace: getDuration("REFRESH_REUSE_GRACE", time.Minute),
+		BcryptCost:        getInt("BCRYPT_COST", 12),
+		AutoMigrate:       getBool("AUTO_MIGRATE", true),
+		LogLevel:          get("LOG_LEVEL", "info"),
+		MailDriver:        get("MAIL_DRIVER", "log"),
+		EnsendAPIKey:      os.Getenv("ENSEND_API_KEY"),
+		SMTPHost:          os.Getenv("SMTP_HOST"),
+		SMTPPort:          getInt("SMTP_PORT", 587),
+		SMTPUsername:      os.Getenv("SMTP_USERNAME"),
+		SMTPPassword:      os.Getenv("SMTP_PASSWORD"),
+		MailFrom:          get("MAIL_FROM", "NutriQ <no-reply@nutriq.local>"),
+		OpenAIAPIKey:      os.Getenv("OPENAI_API_KEY"),
+		OpenAIModel:       get("OPENAI_MODEL", "gpt-4.1-mini"),
+		OpenAIBaseURL:     get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+		GoogleClientIDs:   getList("GOOGLE_CLIENT_IDS"),
 		Password: PasswordPolicy{
 			MinLength:      getInt("PASSWORD_MIN_LENGTH", 8),
 			RequireLetter:  getBool("PASSWORD_REQUIRE_LETTER", true),
@@ -154,8 +160,16 @@ func (c Config) Validate() error {
 	if len(c.JWTSecret) < 32 {
 		errs = append(errs, "JWT_SECRET must be at least 32 bytes")
 	}
-	if c.MailDriver != "log" && c.MailDriver != "smtp" {
-		errs = append(errs, "MAIL_DRIVER must be log or smtp")
+	if c.MailDriver != "log" && c.MailDriver != "smtp" && c.MailDriver != "ensend" {
+		errs = append(errs, "MAIL_DRIVER must be log, smtp or ensend")
+	}
+	if c.MailDriver == "ensend" {
+		if c.EnsendAPIKey == "" {
+			errs = append(errs, "ENSEND_API_KEY is required when MAIL_DRIVER=ensend")
+		}
+		if _, err := mail.ParseAddress(c.MailFrom); err != nil {
+			errs = append(errs, "MAIL_FROM must look like NutriQ <name@example.com>")
+		}
 	}
 	if c.MailDriver == "smtp" && c.SMTPHost == "" {
 		errs = append(errs, "SMTP_HOST is required when MAIL_DRIVER=smtp")

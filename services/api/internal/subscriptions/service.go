@@ -14,6 +14,7 @@ import (
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/notifications/mailer"
 )
 
 // Service implements the subscription read model, sync/restore and webhook processing.
@@ -29,6 +30,7 @@ type Service struct {
 	AcceptSandbox bool
 	// AIEnabled hides AI features from plans and status when no AI provider is configured.
 	AIEnabled bool
+	Mailer    mailer.Mailer
 	Now       func() time.Time
 }
 

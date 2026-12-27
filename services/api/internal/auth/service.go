@@ -23,14 +23,16 @@ import (
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/httpx"
 	"github.com/nutriq/backend/internal/integrations/google"
+	"github.com/nutriq/backend/internal/notifications/email"
 	"github.com/nutriq/backend/internal/notifications/mailer"
 )
 
 const (
-	PurposeVerifyEmail   = "verify_email"
-	PurposeResetPassword = "reset_password"
-	codeTTL              = 15 * time.Minute
-	maxCodeAttempts      = 5
+	PurposeVerifyEmail = "verify_email"
+	codeTTL            = 15 * time.Minute
+	maxCodeAttempts    = 5
+	// statusPaused: the person paused the account themselves, and signing in ends it. "suspended" is NutriQ's decision.
+	statusPaused = "deactivated"
 )
 
 var (
@@ -40,6 +42,7 @@ var (
 	errInvalidResetToken   = httpx.NewError(http.StatusUnprocessableEntity, httpx.CodeValidation, "This reset link is invalid, expired or already used. Request a new one.").WithDetails(map[string]string{"token": "is invalid, expired or already used"})
 	errRefreshInvalid      = httpx.NewError(http.StatusUnauthorized, httpx.CodeUnauthenticated, "Your session has ended. Please sign in again.")
 	errAccountDisabled     = httpx.NewError(http.StatusForbidden, httpx.CodeAccountDisabled, "This account is not active. Contact support if you think this is a mistake.")
+	errNoPassword          = httpx.NewError(http.StatusConflict, httpx.CodeConflict, "Your account has no password yet. Use Forgot password to set one.")
 	errGoogleNotConfigured = httpx.NewError(http.StatusServiceUnavailable, httpx.CodeNotConfigured, "Google sign-in is not set up on this server.")
 	errGoogleUnavailable   = httpx.NewError(http.StatusServiceUnavailable, httpx.CodeServiceUnavailable, "Google sign-in is temporarily unavailable. Try again shortly.")
 	errGoogleInvalid       = httpx.NewError(http.StatusUnauthorized, httpx.CodeInvalidCredentials, "Google sign-in could not be verified. Please try again.")
@@ -84,6 +87,7 @@ type AuthResponse struct {
 // Options configures the auth service.
 type Options struct {
 	RefreshTTL     time.Duration
+	ReuseGrace     time.Duration
 	BcryptCost     int
 	Password       config.PasswordPolicy
 	ResetTTL       time.Duration
@@ -196,11 +200,11 @@ func (s *Service) recordConsents(ctx context.Context, q *db.Queries, userID uuid
 
 // Register creates an email/password account, records Terms and Privacy acceptance and emails a verification code.
 func (s *Service) Register(ctx context.Context, in RegisterInput) (AuthResponse, error) {
-	email := normaliseEmail(in.Email)
+	address := normaliseEmail(in.Email)
 	fullName := httpx.CleanText(in.FullName, 100)
 	v := httpx.NewValidator()
 	v.Check(fullName != "", "full_name", "is required")
-	v.Check(httpx.IsEmail(email), "email", "must be a valid email address")
+	v.Check(httpx.IsEmail(address), "email", "must be a valid email address")
 	if msg := PasswordProblem(s.Password, in.Password); msg != "" {
 		v.Add("password", msg)
 	}
@@ -217,7 +221,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (AuthResponse,
 	var user db.User
 	var code string
 	err = s.Tx.InTx(ctx, func(q *db.Queries) error {
-		user, err = q.CreateUser(ctx, db.CreateUserParams{Email: email, PasswordHash: &hs, FullName: fullName,
+		user, err = q.CreateUser(ctx, db.CreateUserParams{Email: address, PasswordHash: &hs, FullName: fullName,
 			FirstName: firstNameOf(fullName), AuthProvider: "password", EmailVerified: false})
 		if err != nil {
 			if database.IsUniqueViolation(err) {
@@ -237,7 +241,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (AuthResponse,
 	if err != nil {
 		return AuthResponse{}, err
 	}
-	s.sendCode(ctx, user, PurposeVerifyEmail, code)
+	s.SendEmail(ctx, user.Email, email.VerifyEmail(user.FirstName, code, codeTTL))
 	tokens, err := s.startSession(ctx, s.Q, user.ID, uuid.New())
 	if err != nil {
 		return AuthResponse{}, err
@@ -252,9 +256,9 @@ func firstNameOf(full string) string {
 	return full
 }
 
-func (s *Service) Login(ctx context.Context, email, password string) (AuthResponse, error) {
-	email = normaliseEmail(email)
-	user, err := s.Q.GetUserByEmail(ctx, email)
+// Login signs in with a password and emails a sign-in alert. Signing in also ends a pause the person chose.
+func (s *Service) Login(ctx context.Context, address, password string, from Origin) (AuthResponse, error) {
+	user, err := s.Q.GetUserByEmail(ctx, normaliseEmail(address))
 	if err != nil {
 		if database.IsNotFound(err) {
 			_ = bcrypt.CompareHashAndPassword(s.dummyHash, []byte(password))
@@ -270,14 +274,52 @@ func (s *Service) Login(ctx context.Context, email, password string) (AuthRespon
 		return AuthResponse{}, errInvalidCredentials
 	}
 	// Status is checked only after the password, so it reveals nothing to someone without the password.
-	if user.Status != "active" {
+	return s.enter(ctx, user, "Email and password", from)
+}
+
+// Origin is where a sign-in came from, for the alert email.
+type Origin struct{ Device, IP string }
+
+// enter starts a session for a returning user who has proved who they are.
+func (s *Service) enter(ctx context.Context, user db.User, method string, from Origin) (AuthResponse, error) {
+	paused := user.Status == statusPaused
+	if user.Status != "active" && !paused {
 		return AuthResponse{}, errAccountDisabled
+	}
+	if paused {
+		var err error
+		if user, err = s.Q.SetUserStatus(ctx, db.SetUserStatusParams{ID: user.ID, Status: "active"}); err != nil {
+			return AuthResponse{}, err
+		}
 	}
 	tokens, err := s.startSession(ctx, s.Q, user.ID, uuid.New())
 	if err != nil {
 		return AuthResponse{}, err
 	}
+	msg := email.LoginAlert(user.FirstName, email.SignIn{Method: method, Device: httpx.CleanText(from.Device, 80), IP: from.IP, Time: s.localTime(ctx, user.ID)})
+	if paused {
+		msg = email.AccountReactivated(user.FirstName)
+	}
+	s.SendEmail(ctx, user.Email, msg)
 	return AuthResponse{User: ToUser(user), Tokens: tokens}, nil
+}
+
+// localTime is now in the time zone of the user's profile, or UTC before they have one.
+func (s *Service) localTime(ctx context.Context, userID uuid.UUID) string {
+	loc := time.UTC
+	if p, err := s.Q.GetProfile(ctx, userID); err == nil {
+		if l, err := time.LoadLocation(p.Timezone); err == nil {
+			loc = l
+		}
+	}
+	return time.Now().In(loc).Format("2 January 2006, 15:04 MST")
+}
+
+// SendEmail sends an email about something that has already happened, so a failure is logged and never returned.
+func (s *Service) SendEmail(ctx context.Context, address string, e email.Email) {
+	if err := s.Mailer.Send(ctx, e.To(address)); err != nil {
+		slog.ErrorContext(ctx, "send email failed", "subject", e.Subject, "err", err)
+	}
 }
 
 // Google signs in with a Google ID token verified on the server (signature, issuer, audience, expiry).
@@ -287,7 +329,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (AuthRespon
 //     If that account never verified its email, it may have been registered by someone else, so its password is
 //     removed and its sessions revoked before linking (account pre-hijacking defence);
 //   - otherwise a new account is created, which requires accepting the Terms and Privacy Policy.
-func (s *Service) Google(ctx context.Context, idToken string, acceptTerms bool) (AuthResponse, error) {
+func (s *Service) Google(ctx context.Context, idToken string, acceptTerms bool, from Origin) (AuthResponse, error) {
 	id, err := s.GoogleVerifier.Verify(ctx, idToken)
 	switch {
 	case errors.Is(err, google.ErrNotConfigured):
@@ -350,21 +392,22 @@ func (s *Service) Google(ctx context.Context, idToken string, acceptTerms bool) 
 		default:
 			return err
 		}
-		email := id.Email
-		_, err = q.CreateAuthIdentity(ctx, db.CreateAuthIdentityParams{UserID: user.ID, Provider: "google", ProviderSubject: id.Subject, Email: &email})
+		linked := id.Email
+		_, err = q.CreateAuthIdentity(ctx, db.CreateAuthIdentityParams{UserID: user.ID, Provider: "google", ProviderSubject: id.Subject, Email: &linked})
 		return err
 	})
 	if err != nil {
 		return AuthResponse{}, err
 	}
-	if user.Status != "active" {
-		return AuthResponse{}, errAccountDisabled
+	if !newUser {
+		return s.enter(ctx, user, "Google", from)
 	}
 	tokens, err := s.startSession(ctx, s.Q, user.ID, uuid.New())
 	if err != nil {
 		return AuthResponse{}, err
 	}
-	return AuthResponse{User: ToUser(user), Tokens: tokens, NewUser: newUser}, nil
+	s.SendEmail(ctx, user.Email, email.Welcome(user.FirstName))
+	return AuthResponse{User: ToUser(user), Tokens: tokens, NewUser: true}, nil
 }
 
 func (s *Service) startSession(ctx context.Context, q *db.Queries, userID, family uuid.UUID) (Tokens, error) {
@@ -383,7 +426,8 @@ func (s *Service) startSession(ctx context.Context, q *db.Queries, userID, famil
 	return Tokens{AccessToken: access, RefreshToken: raw, AccessExpiresAt: accessExp.UTC(), RefreshExpiresAt: refreshExp}, nil
 }
 
-// Refresh rotates a refresh token. Re-use of an already-rotated token revokes the whole family (theft detection).
+// Refresh rotates a refresh token. Re-use of an already-rotated token revokes the whole family (theft detection),
+// except within ReuseGrace: a phone that lost the reply still holds the old token and must be able to try again.
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (Tokens, error) {
 	if refreshToken == "" {
 		return Tokens{}, errRefreshInvalid
@@ -402,7 +446,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (Tokens, err
 		if rt.RevokedAt != nil || time.Now().After(rt.ExpiresAt) {
 			return errRefreshInvalid
 		}
-		if rt.RotatedAt != nil {
+		if rt.RotatedAt != nil && time.Since(*rt.RotatedAt) >= s.ReuseGrace {
 			reused = true
 			reusedFamily = rt.FamilyID
 			return errRefreshInvalid
@@ -414,8 +458,10 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (Tokens, err
 		if u.Status != "active" {
 			return errAccountDisabled
 		}
-		if err := q.MarkRefreshTokenRotated(ctx, rt.ID); err != nil {
-			return err
+		if rt.RotatedAt == nil { // a retry must not restart the grace period
+			if err := q.MarkRefreshTokenRotated(ctx, rt.ID); err != nil {
+				return err
+			}
 		}
 		out, err = s.startSession(ctx, q, rt.UserID, rt.FamilyID)
 		return err
@@ -489,21 +535,6 @@ func (s *Service) createCode(ctx context.Context, q *db.Queries, userID uuid.UUI
 	return code, err
 }
 
-func (s *Service) sendCode(ctx context.Context, u db.User, purpose, code string) {
-	msg := mailer.Message{To: u.Email}
-	switch purpose {
-	case PurposeVerifyEmail:
-		msg.Subject = "Verify your NutriQ email"
-		msg.Body = "Hi " + u.FirstName + ",\n\nYour NutriQ verification code is " + code + ". It expires in 15 minutes.\n"
-	case PurposeResetPassword:
-		msg.Subject = "Reset your NutriQ password"
-		msg.Body = "Hi " + u.FirstName + ",\n\nYour NutriQ password reset code is " + code + ". It expires in 15 minutes.\nIf you did not request this, you can ignore this email.\n"
-	}
-	if err := s.Mailer.Send(ctx, msg); err != nil {
-		slog.ErrorContext(ctx, "send auth email failed", "purpose", purpose, "err", err)
-	}
-}
-
 // checkCode validates and consumes a code inside the given transaction.
 func checkCode(ctx context.Context, q *db.Queries, userID uuid.UUID, purpose, code string) (bool, error) {
 	ac, err := q.GetLatestAuthCodeForUpdate(ctx, db.GetLatestAuthCodeForUpdateParams{UserID: userID, Purpose: purpose})
@@ -543,6 +574,7 @@ func (s *Service) VerifyEmail(ctx context.Context, userID uuid.UUID, code string
 	if !ok {
 		return User{}, errInvalidCode
 	}
+	s.SendEmail(ctx, user.Email, email.Welcome(user.FirstName))
 	return ToUser(user), nil
 }
 
@@ -558,21 +590,21 @@ func (s *Service) ResendVerification(ctx context.Context, userID uuid.UUID) erro
 	if err != nil {
 		return err
 	}
-	s.sendCode(ctx, user, PurposeVerifyEmail, code)
+	s.SendEmail(ctx, user.Email, email.VerifyEmail(user.FirstName, code, codeTTL))
 	return nil
 }
 
 // ForgotPassword always succeeds from the caller's perspective (no user enumeration). When the account exists it
 // emails a single-use reset link that expires after ResetTTL; earlier links stop working.
-func (s *Service) ForgotPassword(ctx context.Context, email string) error {
-	user, err := s.Q.GetUserByEmail(ctx, normaliseEmail(email))
+func (s *Service) ForgotPassword(ctx context.Context, address string) error {
+	user, err := s.Q.GetUserByEmail(ctx, normaliseEmail(address))
 	if err != nil {
 		if database.IsNotFound(err) {
 			return nil
 		}
 		return err
 	}
-	if user.Status != "active" {
+	if user.Status == "suspended" {
 		return nil
 	}
 	raw, hash, err := NewOpaqueToken()
@@ -589,13 +621,7 @@ func (s *Service) ForgotPassword(ctx context.Context, email string) error {
 		return err
 	}
 	link := s.ResetURL + "?token=" + url.QueryEscape(raw)
-	mins := int(s.ResetTTL.Minutes())
-	msg := mailer.Message{To: user.Email, Subject: "Reset your NutriQ password",
-		Body: fmt.Sprintf("Hi %s,\n\nOpen this link on your phone to choose a new password:\n%s\n\nOr paste this reset code into the app:\n%s\n\nIt expires in %d minutes and works once. If you did not ask for this, you can ignore this email; your password has not changed.\n",
-			user.FirstName, link, raw, mins)}
-	if err := s.Mailer.Send(ctx, msg); err != nil {
-		slog.ErrorContext(ctx, "send password reset email failed", "err", err)
-	}
+	s.SendEmail(ctx, user.Email, email.ResetPassword(user.FirstName, link, raw, s.ResetTTL))
 	return nil
 }
 
@@ -615,7 +641,8 @@ func (s *Service) ResetPassword(ctx context.Context, token, newPassword, confirm
 	if err != nil {
 		return err
 	}
-	return s.Tx.InTx(ctx, func(q *db.Queries) error {
+	var user db.User
+	err = s.Tx.InTx(ctx, func(q *db.Queries) error {
 		t, err := q.GetPasswordResetTokenForUpdate(ctx, HashToken(token))
 		if err != nil {
 			if database.IsNotFound(err) {
@@ -637,11 +664,80 @@ func (s *Service) ResetPassword(ctx context.Context, token, newPassword, confirm
 			return err
 		}
 		// Completing a reset also proves ownership of the email address.
-		if _, err := q.SetEmailVerified(ctx, t.UserID); err != nil {
+		if user, err = q.SetEmailVerified(ctx, t.UserID); err != nil {
 			return err
 		}
 		return q.RevokeAllUserRefreshTokens(ctx, t.UserID)
 	})
+	if err != nil {
+		return err
+	}
+	s.SendEmail(ctx, user.Email, email.PasswordChanged(user.FirstName))
+	return nil
+}
+
+// ChangePassword replaces the password of a signed-in user, signs out every device and returns a new session for
+// this one.
+func (s *Service) ChangePassword(ctx context.Context, userID uuid.UUID, current, newPassword, confirm string) (Tokens, error) {
+	v := httpx.NewValidator()
+	if msg := PasswordProblem(s.Password, newPassword); msg != "" {
+		v.Add("new_password", msg)
+	}
+	v.Check(confirm == newPassword, "confirm_password", "does not match the password")
+	if err := v.Err(); err != nil {
+		return Tokens{}, err
+	}
+	user, err := s.Q.GetUserByID(ctx, userID)
+	if err != nil {
+		return Tokens{}, err
+	}
+	if user.PasswordHash == nil {
+		return Tokens{}, errNoPassword
+	}
+	if bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(current)) != nil {
+		return Tokens{}, httpx.Validation(map[string]string{"current_password": "is incorrect"})
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), s.BcryptCost)
+	if err != nil {
+		return Tokens{}, err
+	}
+	hs := string(hash)
+	var tokens Tokens
+	err = s.Tx.InTx(ctx, func(q *db.Queries) error {
+		if err := q.SetPasswordHash(ctx, db.SetPasswordHashParams{ID: userID, PasswordHash: &hs}); err != nil {
+			return err
+		}
+		if err := q.InvalidatePasswordResetTokens(ctx, userID); err != nil {
+			return err
+		}
+		if err := q.RevokeAllUserRefreshTokens(ctx, userID); err != nil {
+			return err
+		}
+		tokens, err = s.startSession(ctx, q, userID, uuid.New())
+		return err
+	})
+	if err != nil {
+		return Tokens{}, err
+	}
+	s.SendEmail(ctx, user.Email, email.PasswordChanged(user.FirstName))
+	return tokens, nil
+}
+
+// Pause hides the account until its owner signs in again. Nothing is deleted.
+func (s *Service) Pause(ctx context.Context, userID uuid.UUID) error {
+	var user db.User
+	err := s.Tx.InTx(ctx, func(q *db.Queries) error {
+		var err error
+		if user, err = q.SetUserStatus(ctx, db.SetUserStatusParams{ID: userID, Status: statusPaused}); err != nil {
+			return err
+		}
+		return q.RevokeAllUserRefreshTokens(ctx, userID)
+	})
+	if err != nil {
+		return err
+	}
+	s.SendEmail(ctx, user.Email, email.AccountPaused(user.FirstName))
+	return nil
 }
 
 // VerifyPassword checks the caller's password (used by account deletion).

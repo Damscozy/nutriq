@@ -104,6 +104,7 @@ paths:
               properties:
                 email: { type: string }
                 password: { type: string }
+                device: { type: string, description: "Phone name for the sign-in alert email" }
       responses:
         "200": { $ref: "#/components/responses/AuthResponse" }
         "401": { $ref: "#/components/responses/Error" }
@@ -140,7 +141,7 @@ paths:
     post:
       tags: [auth]
       security: []
-      summary: Rotate the refresh token. Re-using a rotated token revokes the whole session.
+      summary: Rotate the refresh token. Re-using a rotated token revokes the whole session, except for a minute after its first use (lost replies).
       requestBody:
         required: true
         content:
@@ -171,6 +172,29 @@ paths:
       summary: End every session of the current user on all devices
       responses:
         "204": { description: All sessions revoked }
+  /auth/change-password:
+    post:
+      tags: [auth]
+      summary: Change the password. Signs out every device and returns a new session for this one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password, confirm_password]
+              properties:
+                current_password: { type: string }
+                new_password: { type: string }
+                confirm_password: { type: string }
+      responses:
+        "200":
+          description: A new session for this device
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: "#/components/schemas/AuthTokens" } } }
+        "409": { description: The account has no password (Google only) }
+        "422": { $ref: "#/components/responses/Error" }
   /auth/me:
     get:
       tags: [auth]
@@ -249,6 +273,12 @@ paths:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /me/pause:
+    post:
+      tags: [account]
+      summary: Pause the account and sign out everywhere. Signing in again reactivates it; nothing is deleted.
+      responses:
+        "204": { description: Paused }
   /me/export:
     get:
       tags: [account]

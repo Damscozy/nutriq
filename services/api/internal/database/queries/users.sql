@@ -16,6 +16,9 @@ WHERE id = $1 RETURNING *;
 -- name: SetPasswordHash :exec
 UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1;
 
+-- name: SetUserStatus :one
+UPDATE users SET status = $2, updated_at = now() WHERE id = $1 RETURNING *;
+
 -- name: SetOnboardingCompleted :one
 UPDATE users SET onboarding_completed = true, updated_at = now() WHERE id = $1 RETURNING *;
 

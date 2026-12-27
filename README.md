@@ -33,7 +33,7 @@ packages/api-contracts/ API contract      infrastructure/      scripts (smoke te
 | Feature | Variable | Without it |
 |---|---|---|
 | AI assistant | `OPENAI_API_KEY` (backend only) | `/assistant/status` returns `configured:false`; AI endpoints return `503 AI_NOT_CONFIGURED`. Nothing is mocked. |
-| Email delivery | `MAIL_DRIVER=smtp` + `SMTP_*` | **DEV MAILER**: verification and reset codes are printed in the API log. Refused when `APP_ENV=production`. |
+| Email delivery | `MAIL_DRIVER=ensend` + `ENSEND_API_KEY`, or `MAIL_DRIVER=smtp` + `SMTP_*` | **DEV MAILER**: verification and reset codes are printed in the API log. Refused when `APP_ENV=production`. |
 | Server push notifications | `EAS_PROJECT_ID` (mobile build) | The app doesn't register a push token. Server push sending isn't built yet (see [deployment guide](docs/deployment.md#known-gaps)); local meal and water reminders work without it. |
 | Food catalogue admin | a user with role `admin` or `nutrition_data_manager` (`go run ./cmd/admin grant-role`) | `/admin/*` returns 403. The admin screens are planned for Phase 9; Phase 3 ships the API. |
 | In-app subscriptions | `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_WEBHOOK_AUTH` (API); `EXPO_PUBLIC_REVENUECAT_IOS_KEY`/`_ANDROID_KEY` (app); store products | The API refuses webhooks and reports `purchases_enabled:false`; the paywall shows plans but says purchases are unavailable. Everyone stays on Free. |

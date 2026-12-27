@@ -28,6 +28,12 @@ export async function exportMyData(): Promise<'shared' | 'unavailable'> {
   return 'shared';
 }
 
+/** Pauses the account and signs out here. Signing in again brings it back. */
+export async function pauseMyAccount(): Promise<void> {
+  await accountApi.pause();
+  await useSessionStore.getState().signOut({ remote: false });
+}
+
 /**
  * Permanently deletes the account, then clears everything on this device. Password accounts confirm with their
  * password; Google-only accounts (no password) confirm by typing DELETE.

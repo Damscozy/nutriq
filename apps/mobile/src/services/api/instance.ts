@@ -11,10 +11,12 @@ export function setSessionExpiredHandler(h: Handler | null) {
   sessionExpiredHandler = h;
 }
 
+export const expireSession = () => sessionExpiredHandler?.();
+
 export const api = createApiClient({
   getBaseUrl: () => env.apiUrl,
   tokens: tokenManager,
-  onSessionExpired: () => sessionExpiredHandler?.(),
+  onSessionExpired: expireSession,
   isOnline: isOnlineNow,
   defaultTimeoutMs: API_TIMEOUT_MS,
   logger: env.isDev && process.env.NODE_ENV !== 'test' ? (line) => console.log(line) : undefined,

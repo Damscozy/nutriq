@@ -1,6 +1,7 @@
+import { useMutation } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { Alert, Switch, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button } from '@/components/ui/Button';
@@ -9,7 +10,8 @@ import { Chip } from '@/components/ui/Chip';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
-import { exportMyData } from '@/features/account/data';
+import { exportMyData, pauseMyAccount } from '@/features/account/data';
+import { SecurityCard } from '@/features/auth/components/SecurityCard';
 import { useSignOut } from '@/features/auth/hooks';
 import { useSessionStore } from '@/features/auth/stores/session-store';
 import { SummaryCard } from '@/features/onboarding/components/Review';
@@ -65,6 +67,7 @@ export function ProfileScreen() {
   const profile = useProfile();
   const update = useUpdateProfile();
   const signOut = useSignOut();
+  const pause = useMutation({ mutationFn: pauseMyAccount });
   const theme = usePreferencesStore((s) => s.theme);
   const setTheme = usePreferencesStore((s) => s.setTheme);
   const [exporting, setExporting] = useState(false);
@@ -82,6 +85,18 @@ export function ProfileScreen() {
       setExporting(false);
     }
   };
+
+  const askToSignOut = () =>
+    Alert.alert('Sign out of NutriQ?', 'Your plans and logs are saved. Reminders on this phone stop until you sign in again.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => signOut.mutate(undefined) },
+    ]);
+
+  const askToPause = () =>
+    Alert.alert('Pause your account?', 'You are signed out everywhere and nothing is deleted. Sign in again to come back. A subscription keeps running until you cancel it.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Pause', style: 'destructive', onPress: () => pause.mutate() },
+    ]);
 
   const chooseTheme = (t: ThemePreference) => {
     setTheme(t);
@@ -131,9 +146,9 @@ export function ProfileScreen() {
         <Button title="Region and units" variant="secondary" onPress={() => router.push('/settings/region')} />
       </Card>
       <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Feedback</Text>
-        <Text tone="secondary">Rate NutriQ, report a problem or suggest an idea.</Text>
-        <Button title="Send feedback" variant="secondary" onPress={() => router.push('/feedback')} />
+        <Text variant="h2">Help and feedback</Text>
+        <Text tone="secondary">Report a problem and we answer by email. You can also rate NutriQ or suggest an idea.</Text>
+        <Button title="Get help" variant="secondary" onPress={() => router.push('/feedback')} />
       </Card>
       <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Notifications</Text>
@@ -141,17 +156,17 @@ export function ProfileScreen() {
         <Button title="Notification preferences" variant="secondary" onPress={() => router.push('/settings/reminders')} />
         <Button title="App icon" variant="secondary" onPress={() => router.push('/settings/app-icon')} />
       </Card>
+      <SecurityCard />
       <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Your data</Text>
-        <Text tone="secondary">Download everything NutriQ stores about you, or delete your account.</Text>
+        <Text tone="secondary">Download everything NutriQ stores about you.</Text>
         <AnalyticsToggle />
         <Button title="Download my data" variant="secondary" loading={exporting} onPress={() => void download()} />
         <FormError message={exportError} />
-        <Button title="Delete account" variant="ghost" onPress={() => router.push('/settings/delete-account')} />
       </Card>
       <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Sign out</Text>
-        <Button title="Sign out" variant="secondary" loading={signOut.isPending && !confirmAll} onPress={() => signOut.mutate(undefined)} />
+        <Text variant="h2">Account</Text>
+        <Button title="Sign out" variant="secondary" loading={signOut.isPending && !confirmAll} onPress={askToSignOut} />
         {confirmAll ? (
           <View style={{ gap: spacing.sm }}>
             <Text>This signs you out on every phone and browser, including this one.</Text>
@@ -161,7 +176,9 @@ export function ProfileScreen() {
         ) : (
           <Button title="Sign out of all devices" variant="ghost" onPress={() => setConfirmAll(true)} />
         )}
-        <FormError message={signOut.error ? errorMessage(signOut.error) : null} />
+        <Button title="Pause account" variant="ghost" loading={pause.isPending} onPress={askToPause} />
+        <Button title="Delete account" variant="ghost" onPress={() => router.push('/settings/delete-account')} />
+        <FormError message={signOut.error || pause.error ? errorMessage(signOut.error ?? pause.error) : null} />
       </Card>
     </Screen>
   );

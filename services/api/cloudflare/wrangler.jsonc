@@ -5,6 +5,8 @@
 	"name": "nutriq-api",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-12-09",
+	// Pictures for emails and the page that opens the app from an email. Everything else goes to the API.
+	"assets": { "directory": "./public" },
 	"observability": { "enabled": true },
 	// Wakes the API once a day so clean-up jobs run even when nobody uses the app.
 	"triggers": { "crons": ["0 3 * * *"] },
@@ -15,13 +17,22 @@
 			"images": { "base": { "dockerfile": "../Dockerfile", "build_context": ".." } }
 		}
 	],
-	"durable_objects": { "bindings": [{ "name": "API", "class_name": "ApiContainer" }] },
+	"durable_objects": {
+		"bindings": [{ "name": "API", "class_name": "ApiContainer" }],
+		// The default keeps a busy API on its old version for up to 5 minutes after a deploy.
+		"code_update_strategy": { "mode": "immediate" }
+	},
 	"exports": { "ApiContainer": { "type": "durable-object", "storage": "sqlite" } },
+	// The API does not start without these, so a deploy stops if one is missing.
+	"secrets": { "required": ["DATABASE_URL", "JWT_SECRET", "ENSEND_API_KEY"] },
 	// Settings that are not secret. Secrets are set with `wrangler secret put` (docs/deployment.md).
 	"vars": {
-		// Staging prints sign-up codes to the log. For real users set production + smtp and add the SMTP secrets.
-		"APP_ENV": "staging",
-		"MAIL_DRIVER": "log",
+		"APP_ENV": "production",
+		"MAIL_DRIVER": "ensend",
+		// The Ensend workspace's default sender. Replace it once a domain is connected in Ensend.
+		"MAIL_FROM": "NutriQ <sm0pid-MnKfFIH3PYFkMbVUoJuLy8bYf@ensend.me>",
+		// Must match "name" above and the address in internal/notifications/email/email.go.
+		"PASSWORD_RESET_URL": "https://nutriq-api.oainbloom27.workers.dev/open#reset-password",
 		"REDIS_URL": "none",
 		"TRUST_PROXY_HEADERS": "true"
 	}

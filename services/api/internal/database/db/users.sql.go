@@ -221,6 +221,36 @@ func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams
 	return err
 }
 
+const setUserStatus = `-- name: SetUserStatus :one
+UPDATE users SET status = $2, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role
+`
+
+type SetUserStatusParams struct {
+	ID     uuid.UUID
+	Status string
+}
+
+func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserStatus, arg.ID, arg.Status)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.AuthProvider,
+		&i.EmailVerified,
+		&i.FirstName,
+		&i.OnboardingCompleted,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.FullName,
+		&i.Status,
+		&i.EmailVerifiedAt,
+		&i.Role,
+	)
+	return i, err
+}
+
 const updateUserName = `-- name: UpdateUserName :exec
 UPDATE users SET full_name = $2, first_name = $3, updated_at = now() WHERE id = $1
 `

@@ -21,6 +21,7 @@ import (
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/notifications/email"
 )
 
 const maxWebhookAttempts = 10
@@ -311,7 +312,54 @@ func (s *Service) handleEvent(ctx context.Context, webhookID uuid.UUID, e Webhoo
 	if err != nil {
 		return "", "", err
 	}
+	s.emailAbout(ctx, uid, e)
 	return outcomeProcessed, "", nil
+}
+
+// emailAbout tells the user about a subscription event that was just applied. The state is saved by now, so a
+// failure here is only logged: returning it would apply the event again.
+func (s *Service) emailAbout(ctx context.Context, uid uuid.UUID, e WebhookEvent) {
+	err := func() error {
+		user, err := s.Q.GetUserByID(ctx, uid)
+		if err != nil {
+			return err
+		}
+		sub, err := s.row(ctx, uid)
+		if err != nil {
+			return err
+		}
+		c, err := loadCatalogue(ctx, s.Q, true, s.AIEnabled)
+		if err != nil {
+			return err
+		}
+		plan := ""
+		if sub.PlanCode != nil {
+			if p, ok := c.planByCode(*sub.PlanCode); ok {
+				plan = p.Name
+			}
+		}
+		var msg email.Email
+		switch {
+		case e.Type == "INITIAL_PURCHASE" && sub.Status == StatusTrialing:
+			msg = email.TrialStarted(user.FirstName, sub.ExpiresAt)
+		case e.Type == "INITIAL_PURCHASE":
+			msg = email.SubscriptionStarted(user.FirstName, plan, sub.ExpiresAt)
+		case e.Type == "RENEWAL":
+			msg = email.SubscriptionRenewed(user.FirstName, plan, sub.ExpiresAt)
+		case e.Type == "BILLING_ISSUE":
+			msg = email.PaymentFailed(user.FirstName, plan)
+		case e.Type == "EXPIRATION", e.Type == "CANCELLATION" && sub.Status == StatusRevoked:
+			msg = email.SubscriptionEnded(user.FirstName)
+		case e.Type == "CANCELLATION" && e.CancelReason != "BILLING_ERROR": // BILLING_ISSUE covers that one
+			msg = email.SubscriptionCancelled(user.FirstName, plan, sub.ExpiresAt)
+		default:
+			return nil
+		}
+		return s.Mailer.Send(ctx, msg.To(user.Email))
+	}()
+	if err != nil {
+		slog.ErrorContext(ctx, "subscription email failed", "event_type", e.Type, "err", err)
+	}
 }
 
 // handleTransfer moves access between users. With the REST API every affected user is reconciled; without it,

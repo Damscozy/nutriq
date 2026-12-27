@@ -39,3 +39,27 @@ export const tokenStorage = {
     await store.deleteItemAsync(KEY);
   },
 };
+
+const SAVED_LOGIN_KEY = 'nutriq.auth.saved-login';
+
+/**
+ * The session kept after signing out, for people who sign in with biometrics. It holds no password, stops working
+ * after 30 days or "Sign out of all devices", and is only used after a biometric check.
+ */
+export interface SavedLogin {
+  refresh_token: string;
+  first_name: string;
+}
+
+export const savedLoginStorage = {
+  async load(): Promise<SavedLogin | null> {
+    try {
+      const raw = await store.getItemAsync(SAVED_LOGIN_KEY);
+      return raw ? (JSON.parse(raw) as SavedLogin) : null;
+    } catch {
+      return null;
+    }
+  },
+  save: (login: SavedLogin) => store.setItemAsync(SAVED_LOGIN_KEY, JSON.stringify(login)),
+  clear: () => store.deleteItemAsync(SAVED_LOGIN_KEY),
+};

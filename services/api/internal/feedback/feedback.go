@@ -11,6 +11,7 @@ import (
 	"image"
 	"image/jpeg"
 	"image/png"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -21,6 +22,8 @@ import (
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/notifications/email"
+	"github.com/nutriq/backend/internal/notifications/mailer"
 )
 
 var (
@@ -115,8 +118,20 @@ func cleanPtr(p *string, max int) *string {
 }
 
 type Service struct {
-	Q  *db.Queries
-	Tx database.TxRunner
+	Q      *db.Queries
+	Tx     database.TxRunner
+	Mailer mailer.Mailer
+}
+
+// email tells the author about their message. The message is saved by now, so a failure is only logged.
+func (s Service) email(ctx context.Context, uid uuid.UUID, build func(name string) email.Email) {
+	u, err := s.Q.GetUserByID(ctx, uid)
+	if err == nil {
+		err = s.Mailer.Send(ctx, build(u.FirstName).To(u.Email))
+	}
+	if err != nil {
+		slog.ErrorContext(ctx, "feedback email failed", "err", err)
+	}
 }
 
 // Submit validates and stores feedback from the authenticated user (at most DailyLimit a day).
@@ -179,6 +194,9 @@ func (s Service) Submit(ctx context.Context, uid uuid.UUID, in Input) (Item, err
 		Message: in.Message, FoodID: in.FoodID, Correction: corr, Platform: in.Platform, AppVersion: in.AppVersion, Screen: in.Screen})
 	if err != nil {
 		return Item{}, err
+	}
+	if in.Kind == "issue" { // the kind that asks for help; ratings and ideas get no email
+		s.email(ctx, uid, func(name string) email.Email { return email.SupportReceived(name, row.Message) })
 	}
 	it := fromRow(row)
 	it.Attachments = []Attachment{}
@@ -360,6 +378,7 @@ type TriageInput struct {
 
 // Triage changes status, priority or the resolution note shown to the user. It never touches catalogue data.
 func (s Service) Triage(ctx context.Context, actor, id uuid.UUID, in TriageInput) (AdminItem, error) {
+	var answered *db.Feedback // set when the user has a new reply to read
 	err := s.Tx.InTx(ctx, func(q *db.Queries) error {
 		f, err := q.GetFeedback(ctx, id)
 		if database.IsNotFound(err) {
@@ -381,6 +400,9 @@ func (s Service) Triage(ctx context.Context, actor, id uuid.UUID, in TriageInput
 		if in.ResolutionNote != nil {
 			next.ResolutionNote = cleanPtr(in.ResolutionNote, 2000)
 			changes["resolution_note"] = "updated"
+			if next.ResolutionNote != nil && (f.ResolutionNote == nil || *f.ResolutionNote != *next.ResolutionNote) {
+				answered = &next
+			}
 		}
 		v := httpx.NewValidator()
 		v.Check(slices.Contains(statuses, next.Status), "status", "must be new, in_review, resolved or dismissed")
@@ -407,6 +429,11 @@ func (s Service) Triage(ctx context.Context, actor, id uuid.UUID, in TriageInput
 	})
 	if err != nil {
 		return AdminItem{}, err
+	}
+	if answered != nil {
+		s.email(ctx, answered.UserID, func(name string) email.Email {
+			return email.SupportReply(name, answered.Message, *answered.ResolutionNote)
+		})
 	}
 	return s.AdminGet(ctx, id)
 }

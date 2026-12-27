@@ -92,14 +92,17 @@ type Opts = { signal?: AbortSignal };
 export const authApi = {
   config: (o?: Opts) => api.get<AuthConfig>('/auth/config', { ...o, auth: false }),
   register: (body: RegisterRequest) => api.post<AuthResponse>('/auth/register', body, { auth: false, retries: 0 }),
-  login: (body: { email: string; password: string }) =>
+  login: (body: { email: string; password: string; device?: string }) =>
     api.post<AuthResponse>('/auth/login', body, { auth: false, retries: 0 }),
   /** The ID token is verified by the backend (issuer, audience, signature, expiry); the app never trusts it itself. */
-  google: (body: { id_token: string; accept_terms?: boolean }) =>
+  google: (body: { id_token: string; accept_terms?: boolean; device?: string }) =>
     api.post<AuthResponse>('/auth/google', body, { auth: false, retries: 0 }),
   refresh: (refresh_token: string) => api.post<AuthTokens>('/auth/refresh', { refresh_token }, { auth: false }),
   logout: (refresh_token: string) => api.post<void>('/auth/logout', { refresh_token }, { retries: 0 }),
   logoutAll: () => api.post<void>('/auth/logout-all', undefined, { retries: 0 }),
+  /** Signs out every device and returns a new session for this one. */
+  changePassword: (body: { current_password: string; new_password: string; confirm_password: string }) =>
+    api.post<AuthTokens>('/auth/change-password', body, { retries: 0 }),
   verifyEmail: (code: string) => api.post<User>('/auth/verify-email', { code }),
   resendVerification: () => api.post<void>('/auth/resend-verification'),
   forgotPassword: (email: string) => api.post<void>('/auth/forgot-password', { email }, { auth: false }),
@@ -110,6 +113,8 @@ export const accountApi = {
   me: (o?: Opts) => api.get<User>('/me', o),
   /** Password accounts confirm with their password; Google-only accounts type DELETE. */
   deleteAccount: (body: { password?: string; confirm?: string }) => api.delete<void>('/me', body),
+  /** Signs out everywhere; signing in again brings the account back. */
+  pause: () => api.post<void>('/me/pause', undefined, { retries: 0 }),
   exportData: () => api.get<DataExport>('/me/export', { timeoutMs: API_LONG_TIMEOUT_MS }),
 };
 
