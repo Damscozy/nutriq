@@ -81,7 +81,7 @@ API_URL=https://staging.example.com/api/v1 API_LOG=/path/to/api.log ./infrastruc
 
 ## 5. Mobile release
 
-1. `cd mobile && npx eas-cli@latest init` links the app to an EAS project. Set `EAS_PROJECT_ID` in the EAS environment.
+1. The app is linked to its EAS project by `EAS_PROJECT_ID` in `apps/mobile/app.config.ts`. Sign in with `npx eas-cli@latest login`.
 2. For each EAS environment (`development`, `preview`, `production`), set `EXPO_PUBLIC_API_URL`, for example `https://api.example.com/api/v1`. It is the only configuration the app needs, and it is public by design.
 3. Build and submit:
    ```bash
@@ -91,7 +91,7 @@ API_URL=https://staging.example.com/api/v1 API_LOG=/path/to/api.log ./infrastruc
 4. Notifications:
    - Meal and water reminders are scheduled **on the device**, so they need no server setup.
    - Android 13+ asks for notification permission. Exact alarms (`SCHEDULE_EXACT_ALARM`) are declared in `app.config.ts`.
-   - Push tokens are registered with the API only when `EAS_PROJECT_ID` is set and the app runs on a physical device.
+   - Push tokens are registered with the API only when the app runs on a physical device.
 
 ## Security and privacy checklist
 

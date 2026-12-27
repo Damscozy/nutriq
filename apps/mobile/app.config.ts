@@ -6,6 +6,9 @@ import seasons from './src/features/seasons/seasons.json';
 // without Google credentials still work (the button then explains that Google sign-in is not set up).
 const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
 
+/** The Expo project for builds, updates and push tokens. Public, not a secret. */
+const EAS_PROJECT_ID = '4f0e3a93-c8bb-46e1-9fba-41f0b3d04549';
+
 /**
  * Dynamic Expo config. The API base URL is injected from `EXPO_PUBLIC_API_URL` (see `.env.example`);
  * no production URL is hard-coded. EAS profiles set it per environment in `eas.json`.
@@ -18,8 +21,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'nutriq',
-  // Over-the-air updates need an Expo project. The fingerprint keeps an update away from builds it does not fit.
-  updates: process.env.EAS_PROJECT_ID ? { url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID}` } : { enabled: false },
+  // The fingerprint keeps an update away from builds it does not fit.
+  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   runtimeVersion: { policy: 'fingerprint' },
   userInterfaceStyle: 'automatic',
   ios: {
@@ -101,7 +104,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? null,
     eas: {
-      projectId: process.env.EAS_PROJECT_ID,
+      projectId: EAS_PROJECT_ID,
     },
   },
 });
