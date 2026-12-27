@@ -65,7 +65,7 @@ function RootNavigator() {
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
         <Stack.Protected guard={route === 'app'}>
-          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(tabs)" options={{ title: 'Back' }} />
           <Stack.Screen name="plan/generate" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plan/[id]" />
           <Stack.Screen name="meal/[id]" />
