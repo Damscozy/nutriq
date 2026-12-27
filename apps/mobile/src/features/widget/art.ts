@@ -40,9 +40,12 @@ async function copyArt(): Promise<Record<string, string>> {
   const copied = await Promise.all(
     Object.entries(ART).map(async ([name, module]) => {
       const asset = await Asset.fromModule(module).downloadAsync();
+      const uri = asset.localUri ?? asset.uri;
+      // Android release builds keep pictures as named resources, not files. The widget reads those by name.
+      if (!uri.includes(':')) return [name, uri];
       // The hash gives changed artwork a new address, so the widget never shows an old copy.
       const file = new File(dir, `${name}-${asset.hash}.png`);
-      if (!file.exists) await new File(asset.localUri ?? asset.uri).copy(file);
+      if (!file.exists) await new File(uri).copy(file);
       return [name, file.uri];
     }),
   );

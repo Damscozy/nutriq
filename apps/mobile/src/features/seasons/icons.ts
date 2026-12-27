@@ -1,4 +1,7 @@
-import type { ImageSourcePropType } from 'react-native';
+import { type ImageSourcePropType, Platform } from 'react-native';
+
+/** Android leaves the app when its icon changes, so people are told first. */
+export const ICON_NOTE = Platform.OS === 'android' ? ' NutriQ will close to make the change.' : '';
 
 export const EVERYDAY_ICON: ImageSourcePropType = require('@/assets/images/icon.png');
 

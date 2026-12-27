@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { useTheme } from '@/theme';
 import { useAppIcon, useSeason } from './hooks';
-import { SEASON_ICONS } from './icons';
+import { ICON_NOTE, SEASON_ICONS } from './icons';
 
 /** Offers the festive app icon on Home while a season is on, until the person takes it or says no. */
 export function SeasonCard() {
@@ -26,7 +26,7 @@ export function SeasonCard() {
           <Text variant="bodyStrong" accessibilityRole="header">
             {season.name} icon
           </Text>
-          <Text tone="secondary">Dress up NutriQ on your home screen. The usual icon comes back when the season ends.</Text>
+          <Text tone="secondary">Dress up NutriQ on your home screen. The usual icon comes back when the season ends.{ICON_NOTE}</Text>
         </View>
       </View>
       {failed ? <Text tone="error">The icon could not be changed. Please try again.</Text> : null}

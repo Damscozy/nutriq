@@ -38,3 +38,5 @@ Over-the-air updates turn on in builds made with `EAS_PROJECT_ID` set. Each EAS 
    middle 60%) and `assets/images/widget/<id>.png` (360, transparent).
 3. List them in `icons.ts` and `widget/art.ts`.
 4. Create the flag `season.<id>`.
+
+Android leaves the app when its icon changes, so the card and the App icon screen say so first.

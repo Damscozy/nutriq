@@ -6,7 +6,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { useAppIcon, useSeason } from '@/features/seasons/hooks';
-import { EVERYDAY_ICON, SEASON_ICONS } from '@/features/seasons/icons';
+import { EVERYDAY_ICON, ICON_NOTE, SEASON_ICONS } from '@/features/seasons/icons';
 import { useTheme } from '@/theme';
 
 export default function AppIconScreen() {
@@ -26,7 +26,7 @@ export default function AppIconScreen() {
     <Screen>
       <Stack.Screen options={{ headerShown: true, title: 'App icon' }} />
       <Text tone="secondary">
-        {season ? 'A festive icon stays until the season ends, then the everyday one comes back.' : 'Festive icons appear here during holidays.'}
+        {season ? `A festive icon stays until the season ends, then the everyday one comes back.${ICON_NOTE}` : 'Festive icons appear here during holidays.'}
       </Text>
       {options.map((o) => (
         <PressableScale

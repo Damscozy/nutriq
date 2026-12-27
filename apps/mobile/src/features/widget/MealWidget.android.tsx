@@ -18,7 +18,7 @@ const MealWidget = (props: Props, environment: WidgetEnvironment) => {
   const rodoUri = props.art[props.rodo];
   const mealUri = props.art[e.mealArt];
   return (
-    <Column modifiers={[fillMaxSize(), background(dark ? props.colorDark : props.color), cornerRadius(24), paddingAll(12), openURL(e.url)]}>
+    <Box modifiers={[fillMaxSize(), background(dark ? props.colorDark : props.color), cornerRadius(24), paddingAll(12), openURL(e.url)]}>
       <Box contentAlignment="topEnd" modifiers={[fillMaxWidth()]}>
         <Column modifiers={[fillMaxWidth(), padding(4, 0, 72, 0)]}>
           <Text color={ink} maxLines={1} style={{ fontSize: 13, fontWeight: '500' }}>
@@ -31,20 +31,21 @@ const MealWidget = (props: Props, environment: WidgetEnvironment) => {
         </Column>
         {rodoUri ? <Image source={{ uri: rodoUri }} modifiers={[size(66, 66)]} /> : null}
       </Box>
-      <Spacer modifiers={[height(6)]} />
-      <Row verticalAlignment="center" modifiers={[fillMaxWidth(), background(dark ? '#2B1B34' : '#FFFFFF'), cornerRadius(14), padding(10, 6, 10, 6)]}>
-        {mealUri ? <Image source={{ uri: mealUri }} modifiers={[size(36, 36)]} /> : null}
-        <Spacer modifiers={[width(8)]} />
-        <Column>
-          <Text color={dark ? '#C3B3CD' : '#5D4B68'} maxLines={1} style={{ fontSize: 12, fontWeight: '500' }}>
-            {e.mealWhen}
-          </Text>
-          <Text color={dark ? '#F8F3FB' : '#2A1533'} maxLines={1} style={{ fontSize: 15, fontWeight: 'bold' }}>
-            {e.mealName}
-          </Text>
-        </Column>
-      </Row>
-    </Column>
+      <Box contentAlignment="bottomCenter" modifiers={[fillMaxSize()]}>
+        <Row verticalAlignment="center" modifiers={[fillMaxWidth(), background(dark ? '#2B1B34' : '#FFFFFF'), cornerRadius(14), padding(10, 6, 10, 6)]}>
+          {mealUri ? <Image source={{ uri: mealUri }} modifiers={[size(36, 36)]} /> : null}
+          <Spacer modifiers={[width(8)]} />
+          <Column>
+            <Text color={dark ? '#C3B3CD' : '#5D4B68'} maxLines={1} style={{ fontSize: 12, fontWeight: '500' }}>
+              {e.mealWhen}
+            </Text>
+            <Text color={dark ? '#F8F3FB' : '#2A1533'} maxLines={2} style={{ fontSize: 15, fontWeight: 'bold' }}>
+              {e.mealName}
+            </Text>
+          </Column>
+        </Row>
+      </Box>
+    </Box>
   );
 };
 
