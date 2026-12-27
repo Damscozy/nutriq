@@ -24,8 +24,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'nutriq',
-  // The fingerprint keeps an update away from builds it does not fit.
-  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
+  // The fingerprint keeps an update away from builds it does not fit (fingerprint.config.js).
+  updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+    // An app built on a computer has no channel of its own. EAS builds replace this with the one in eas.json.
+    requestHeaders: { 'expo-channel-name': process.env.UPDATE_CHANNEL || 'production' },
+  },
   runtimeVersion: { policy: 'fingerprint' },
   userInterfaceStyle: 'automatic',
   ios: {

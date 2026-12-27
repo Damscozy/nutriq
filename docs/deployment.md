@@ -115,6 +115,17 @@ API_URL=https://staging.example.com/api/v1 API_LOG=/path/to/api.log ./infrastruc
    - Android 13+ asks for notification permission. Exact alarms (`SCHEDULE_EXACT_ALARM`) are declared in `app.config.ts`.
    - Push tokens are registered with the API only when the app runs on a physical device.
 
+### Over-the-air updates
+
+`make ota` sends the current app code and pictures to every installed app on the `production` channel, without a new
+APK. The app looks for it on every start, when someone returns after an hour, and from Profile > App updates. It is used
+after a restart, which the person chooses on Home or in Profile.
+
+- An app receives an update only if both were made from the same native parts. New packages, plugins, app icons and
+  permissions need a new APK or store release. `apps/mobile/fingerprint.config.js` decides this, so commit before you build.
+- `make apk` builds for `production`. To try an update first, install `make apk CHANNEL=preview` and run `make ota-preview`.
+- An APK made before this section was added cannot receive updates. Install a newer one once.
+
 ## Security and privacy checklist
 
 - [ ] HTTPS only. Turn on HSTS at the load balancer.

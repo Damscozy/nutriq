@@ -127,24 +127,25 @@ deploy: ## Deploy the API to Cloudflare (docs/deployment.md)
 	@cd $(API)/cloudflare && npm ci --silent && npm run deploy
 
 # --no-daemon: a reused Gradle process runs out of class memory on the Android build.
-apk: API_URL ?= https://nutriq-api.oainbloom27.workers.dev/api/v1
-apk: ## Build a release APK that uses the live server (API_URL=https://… for another one)
+apk ota ota-preview ota-dev: API_URL ?= https://nutriq-api.oainbloom27.workers.dev/api/v1
+apk: CHANNEL ?= production
+apk: ## Build a release APK that uses the live server (API_URL=https://… for another one, CHANNEL=preview for a test app)
 	@case "$(API_URL)" in https://*) ;; *) echo "set API_URL=https://your-server/api/v1 (Android release builds block http)"; exit 1;; esac
-	@cd $(MOBILE) && npx expo prebuild -p android --no-install
-	@cd $(MOBILE)/android && EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon assembleRelease
+	@cd $(MOBILE) && UPDATE_CHANNEL=$(CHANNEL) npx expo prebuild -p android --no-install
+	@cd $(MOBILE)/android && UPDATE_CHANNEL=$(CHANNEL) EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon assembleRelease
 	@ls -lh "$(APK)"
 
 apk-install: ## Install the built APK on a connected Android device
 	@adb install -r "$(APK)"
 
 ota: ## Publish production OTA update via EAS Update
-	@cd $(MOBILE) && npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
+	@cd $(MOBILE) && UPDATE_CHANNEL=production EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
 
 ota-preview: ## Publish preview OTA update via EAS Update
-	@cd $(MOBILE) && npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
+	@cd $(MOBILE) && UPDATE_CHANNEL=preview EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
 
 ota-dev: ## Publish development OTA update via EAS Update
-	@cd $(MOBILE) && npx eas-cli update --channel development --environment development --message "Development OTA update" --non-interactive
+	@cd $(MOBILE) && UPDATE_CHANNEL=development EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel development --environment development --message "Development OTA update" --non-interactive
 
 eas-build-dev: ## Build development client via EAS Build
 	@cd $(MOBILE) && npx eas-cli build --profile development --non-interactive

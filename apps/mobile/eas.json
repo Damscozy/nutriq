@@ -6,6 +6,7 @@
   "build": {
     "development": {
       "channel": "development",
+      "env": { "UPDATE_CHANNEL": "development" },
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
@@ -14,12 +15,14 @@
     },
     "preview": {
       "channel": "preview",
+      "env": { "UPDATE_CHANNEL": "preview" },
       "distribution": "internal",
       "environment": "preview",
       "android": { "buildType": "apk" }
     },
     "production": {
       "channel": "production",
+      "env": { "UPDATE_CHANNEL": "production" },
       "environment": "production",
       "autoIncrement": true
     }

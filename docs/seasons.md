@@ -27,11 +27,10 @@ The app asks for flags again after 5 minutes. The widget changes the next time t
 | Change | How |
 |---|---|
 | Which season is on, and where | Feature flag |
-| Widget artwork, colours and layout; a new widget-only season | Over-the-air update (`eas update --channel production`) |
+| Widget artwork, colours and layout; a new widget-only season | Over-the-air update (`make ota`) |
 | A new **app icon** | Store release only. iOS and Android read icons from the installed app and cannot download one |
 
-Each EAS build profile has an update channel of the same name. Only builds made with EAS after the project was linked can
-receive updates.
+See [updates](deployment.md#over-the-air-updates) for who receives one.
 
 ## Add a season
 1. Add it to `seasons.json`.

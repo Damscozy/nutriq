@@ -19,6 +19,7 @@ import { WaterCard } from '@/features/hydration/WaterCard';
 import { useDashboard, useMealAction } from '@/features/plans/hooks';
 import { consumedFrom, nextMeal } from '@/features/plans/model';
 import { useOutboxStore } from '@/services/outbox/outbox';
+import { UpdateCard } from '@/services/updates/UpdateCard';
 import { useSessionStore } from '@/stores/session-store';
 import { useTheme } from '@/theme';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -108,6 +109,7 @@ export default function Home() {
           </Text>
         </View>
 
+        <UpdateCard />
         <WelcomeCard firstName={user?.first_name} />
         <SeasonCard />
 

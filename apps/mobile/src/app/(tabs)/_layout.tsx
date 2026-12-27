@@ -8,6 +8,7 @@ import { useReminderSync } from '@/features/reminders/hooks';
 import { useSeasonEnd } from '@/features/seasons/hooks';
 import { useAutoPaywall } from '@/features/subscriptions/hooks/useAutoPaywall';
 import { useWidgetSync } from '@/features/widget/useWidgetSync';
+import { useUpdateOnReturn } from '@/services/updates/ota';
 import { fontFamilies, useTheme, type FieldName } from '@/theme';
 
 const TABS: { name: string; title: string; icon: TabIconName; field: FieldName }[] = [
@@ -28,6 +29,7 @@ export default function TabsLayout() {
   useWidgetSync();
   useAutoPaywall();
   useSeasonEnd();
+  useUpdateOnReturn();
   return (
     <Tabs
       screenOptions={{
