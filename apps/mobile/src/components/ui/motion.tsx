@@ -1,7 +1,7 @@
 /** The app's entrances and style transitions, so everything moves at the same pace. All of it respects "reduce motion". */
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { cubicBezier, Keyframe } from 'react-native-reanimated';
+import Animated, { cubicBezier, Keyframe, type CSSAnimationKeyframes } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -18,9 +18,9 @@ const SPREAD_MS = 520;
 const EASE = cubicBezier(0.22, 0.61, 0.36, 1);
 
 /** Plays keyframes once when the view mounts, then leaves it in its own style. */
-function useEntrance() {
+export function useEntrance() {
   const reduceMotion = useReduceMotion();
-  return (animationName: typeof RISE | typeof POP | typeof SPREAD, ms: number, delay = 0) =>
+  return (animationName: CSSAnimationKeyframes, ms: number, delay = 0) =>
     reduceMotion
       ? undefined
       : { animationName, animationDuration: ms, animationDelay: delay, animationTimingFunction: EASE, animationFillMode: 'backwards' as const };
