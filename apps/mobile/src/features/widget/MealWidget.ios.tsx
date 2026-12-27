@@ -5,7 +5,7 @@ import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import { widgetArt } from './art';
 import { EMPTY_ENTRY, EVERYDAY_LOOK, type WidgetEntry, type WidgetLook } from './entries';
 
-type Props = WidgetEntry & WidgetLook & { rodoUri?: string; mealUri?: string };
+type Props = WidgetEntry & WidgetLook & { rodoUri: string; mealUri: string };
 
 const MealWidget = (props: Props, environment: WidgetEnvironment) => {
   'widget';
@@ -20,7 +20,7 @@ const MealWidget = (props: Props, environment: WidgetEnvironment) => {
         <VStack alignment="leading" spacing={0} modifiers={[padding({ leading: 2 })]}>
           <Text modifiers={[font({ size: small ? 12 : 13, weight: 'semibold', design: 'rounded' }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.7)]}>{props.caloriesLabel}</Text>
           <Text modifiers={[font({ size: small ? 27 : 36, weight: 'heavy', design: 'rounded' }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.5)]}>{props.calories}</Text>
-          {props.eaten !== null && !small ? <ProgressView value={props.eaten} modifiers={[tint(ink), frame({ maxWidth: 150 })]} /> : null}
+          {props.eaten !== undefined && !small ? <ProgressView value={props.eaten} modifiers={[tint(ink), frame({ maxWidth: 150 })]} /> : null}
         </VStack>
         <Spacer minLength={0} />
         {props.rodoUri ? <Image uiImage={props.rodoUri} modifiers={[resizable(), frame({ width: rodo, height: rodo })]} /> : null}
@@ -37,9 +37,9 @@ const MealWidget = (props: Props, environment: WidgetEnvironment) => {
   );
 };
 
-const widget = createWidget<Props>('MealWidget', MealWidget, { ...EMPTY_ENTRY, ...EVERYDAY_LOOK });
+const widget = createWidget<Props>('MealWidget', MealWidget, { ...EMPTY_ENTRY, ...EVERYDAY_LOOK, rodoUri: '', mealUri: '' });
 
 export async function updateMealWidget(entries: WidgetEntry[], look: WidgetLook): Promise<void> {
   const art = await widgetArt();
-  widget.updateTimeline(entries.map((e) => ({ date: new Date(e.at), props: { ...e, ...look, rodoUri: art[look.rodo], mealUri: art[e.mealArt] } })));
+  widget.updateTimeline(entries.map((e) => ({ date: new Date(e.at), props: { ...e, ...look, rodoUri: art[look.rodo] ?? '', mealUri: art[e.mealArt] ?? '' } })));
 }

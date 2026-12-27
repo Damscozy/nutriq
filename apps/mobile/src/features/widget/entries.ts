@@ -15,8 +15,8 @@ export type WidgetEntry = {
   mealName: string;
   /** Which picture goes with the meal (see art.ts). */
   mealArt: string;
-  /** Share of today's calories eaten, 0 to 1; null without a target. */
-  eaten: number | null;
+  /** Share of today's calories eaten, 0 to 1. Left out without a target: iOS cannot store null and the app would crash. */
+  eaten?: number;
   /** Opened when the widget is tapped. */
   url: string;
 };
@@ -41,7 +41,6 @@ export const EMPTY_ENTRY: WidgetEntry = {
   mealWhen: 'Next meal',
   mealName: 'Open the app to see your meals',
   mealArt: 'plate',
-  eaten: null,
   url: 'nutriq://',
 };
 
@@ -64,7 +63,7 @@ function entryAt(meals: Meal[], target: number | null, t: Date): WidgetEntry {
     mealWhen: next ? `${later ? '' : 'Tomorrow · '}${slotLabel(next)} · ${next.scheduled_time.slice(0, 5)}` : 'Next meal',
     mealName: next?.name ?? 'Nothing planned',
     mealArt: next ? SLOT_ART[next.slot].sticker : EMPTY_ENTRY.mealArt,
-    eaten: target ? Math.min(1, eaten / target) : null,
+    ...(target ? { eaten: Math.min(1, eaten / target) } : {}),
     url: next ? `nutriq://meal/${next.id}` : 'nutriq://',
   };
 }

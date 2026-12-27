@@ -1,7 +1,7 @@
 import type { Meal } from '@/types/api';
 
 import { SEASONS } from '@/features/seasons/seasons';
-import { buildWidgetEntries, EVERYDAY_LOOK, widgetLook } from '../entries';
+import { buildWidgetEntries, EMPTY_ENTRY, EVERYDAY_LOOK, widgetLook } from '../entries';
 
 const meal = (id: string, date: string, time: string, over: Partial<Meal> = {}) =>
   ({ id, date, slot: 'lunch', custom_label: null, scheduled_time: time, name: `Meal ${id}`, status: 'planned', totals: { calories: 500, protein_g: 0, carbs_g: 0, fat_g: 0 }, ...over }) as Meal;
@@ -32,8 +32,13 @@ describe('widget entries', () => {
     const now = (target: number | null) => buildWidgetEntries(meals, target, at(9))[0];
     expect(now(520)).toMatchObject({ calories: 'On target' });
     expect(now(400)).toMatchObject({ calories: '100', caloriesLabel: 'Over your guide', eaten: 1 });
-    expect(now(null)).toMatchObject({ calories: 'NutriQ', mealName: 'Meal lunch', eaten: null });
+    expect(now(null)).toMatchObject({ calories: 'NutriQ', mealName: 'Meal lunch' });
     expect(buildWidgetEntries([], 2000, at(9))).toMatchObject([{ calories: '2,000', mealName: 'Nothing planned' }]);
+  });
+
+  it('never holds null or undefined, which iOS cannot store', () => {
+    const values = [EMPTY_ENTRY, ...buildWidgetEntries(meals, null, at(9)), ...buildWidgetEntries([], 2000, at(9))].flatMap((e) => Object.values(e));
+    expect(values.filter((v) => v === null || v === undefined)).toEqual([]);
   });
 
   it('dresses for the season, with text that reads on its colour', () => {

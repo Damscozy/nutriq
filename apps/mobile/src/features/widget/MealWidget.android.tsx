@@ -27,7 +27,7 @@ const MealWidget = (props: Props, environment: WidgetEnvironment) => {
           <Text color={ink} maxLines={1} style={{ fontSize: 28, fontWeight: 'bold' }}>
             {e.calories}
           </Text>
-          {e.eaten !== null ? <LinearProgressIndicator progress={e.eaten} color={ink} trackColor={ink + '33'} modifiers={[fillMaxWidth(), height(5)]} /> : null}
+          {e.eaten !== undefined ? <LinearProgressIndicator progress={e.eaten} color={ink} trackColor={ink + '33'} modifiers={[fillMaxWidth(), height(5)]} /> : null}
         </Column>
         {rodoUri ? <Image source={{ uri: rodoUri }} modifiers={[size(66, 66)]} /> : null}
       </Box>
