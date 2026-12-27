@@ -15,7 +15,7 @@ import {
   stateName,
   WORK_ROUTINES,
 } from '@/constants/profile-options';
-import { formatMoney } from '@/utils/format';
+import { clock12, formatMoney } from '@/utils/format';
 import { formatHeight, formatWeight } from '@/utils/units';
 import type { OnboardingAnswers } from '../types';
 
@@ -95,9 +95,9 @@ export function summarise(a: OnboardingAnswers): Record<'personal' | 'measuremen
       { label: 'Allergies', value: allergies },
     ],
     routine: [
-      { label: 'Meals', value: list(r.meal_slots.filter((s) => s.enabled).map((s) => `${s.label} ${s.time}`)) },
+      { label: 'Meals', value: list(r.meal_slots.filter((s) => s.enabled).map((s) => `${s.label} ${clock12(s.time)}`)) },
       ...(sizes.length ? [{ label: 'Sizes', value: sizes.join(' · ') }] : []),
-      { label: 'Day', value: r.wake_time || r.sleep_time ? `Up ${r.wake_time ?? '—'}, bed ${r.sleep_time ?? '—'}` : 'Not set' },
+      { label: 'Day', value: r.wake_time || r.sleep_time ? `Up ${r.wake_time ? clock12(r.wake_time) : '—'}, bed ${r.sleep_time ? clock12(r.sleep_time) : '—'}` : 'Not set' },
       { label: 'Time zone', value: r.timezone },
     ],
     budget: [{ label: 'Budget', value: budget }],

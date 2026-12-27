@@ -17,13 +17,13 @@ import { SeasonCard } from '@/features/seasons/SeasonCard';
 import { WelcomeCard } from '@/features/home/WelcomeCard';
 import { WaterCard } from '@/features/hydration/WaterCard';
 import { useDashboard, useMealAction } from '@/features/plans/hooks';
-import { consumedFrom, hhmm, nextMeal } from '@/features/plans/model';
+import { consumedFrom, nextMeal } from '@/features/plans/model';
 import { useOutboxStore } from '@/services/outbox/outbox';
 import { useSessionStore } from '@/stores/session-store';
 import { useTheme } from '@/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { contentFrame } from '@/utils/responsive';
-import { formatKcal, greetingFor, todayISO } from '@/utils/format';
+import { formatKcal, greetingFor, hhmm, todayISO } from '@/utils/format';
 
 function MacroRow({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
   const { spacing } = useTheme();

@@ -5,6 +5,7 @@
  */
 import type { Meal, ReminderSettings } from '@/types/api';
 import { slotLabel } from '@/features/plans/model';
+import { clock12 } from '@/utils/format';
 
 export type ReminderKind = 'meal' | 'missed_meal' | 'hydration';
 
@@ -66,7 +67,7 @@ export function buildReminderSchedule(meals: Meal[], s: ReminderSettings, now: D
           at,
           mealId: m.id,
           title: s.lead_minutes > 0 ? `${label} in ${s.lead_minutes === 60 ? '1 hour' : `${s.lead_minutes} minutes`}` : `Time for ${label.toLowerCase()}`,
-          body: `${m.name} at ${m.scheduled_time.slice(0, 5)}.`,
+          body: `${m.name} at ${clock12(m.scheduled_time)}.`,
         });
       }
     }

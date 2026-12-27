@@ -15,7 +15,7 @@ import { todayISO } from '@/utils/format';
 const AMOUNTS = [150, 250, 330, 500, 750];
 
 function time(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
 export default function Hydration() {

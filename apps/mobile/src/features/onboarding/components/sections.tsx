@@ -3,7 +3,7 @@
  * on screen is exactly what is saved.
  */
 import { useMemo, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -12,8 +12,10 @@ import { Dial } from '@/components/ui/Dial';
 import { OptionTile, TileGrid } from '@/components/ui/OptionTile';
 import { SelectionCard } from '@/components/ui/SelectionCard';
 import { StepSlider } from '@/components/ui/StepSlider';
+import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
+import { TimeField } from '@/components/ui/TimeField';
 import {
   ACTIVITY_LEVELS,
   ALLERGENS,
@@ -56,7 +58,7 @@ import { feetInchesToCm, kgToLb, lbToKg, round1 } from '@/utils/units';
 import { defaultSlots, normaliseRoutine } from '../services/steps';
 import type { SectionEditorProps } from '../types';
 import { splitDob } from '../validation/sections';
-import { ChoiceChips, FieldGroup, MultiChips, NumberField, TimeField, Wrap } from './fields';
+import { ChoiceChips, FieldGroup, MultiChips, NumberField, Wrap } from './fields';
 
 function Stack({ children, gap = 'xl' }: { children: React.ReactNode; gap?: 'lg' | 'xl' }) {
   const { spacing } = useTheme();
@@ -121,7 +123,7 @@ export function PersonalSection({ value, onChange, errors }: SectionEditorProps<
       </FieldGroup>
       {value.country_code === 'NG' ? (
         <FieldGroup title="State (optional)" hint={stateName ? `Selected: ${stateName}` : 'Helps us suggest foods available near you.'} error={errors.region}>
-          <TextField label="Search states" value={stateQuery} onChangeText={setStateQuery} placeholder="e.g. Lagos" autoCorrect={false} />
+          <TextField label="Search states" value={stateQuery} onChangeText={setStateQuery} placeholder="e.g. Lagos" autoCapitalize="words" autoCorrect={false} returnKeyType="search" />
           <Wrap>
             {states.map((s) => (
               <Chip key={s.code} label={s.name} selected={value.region === s.code} onPress={() => onChange({ region: value.region === s.code ? null : s.code })} />
@@ -131,6 +133,7 @@ export function PersonalSection({ value, onChange, errors }: SectionEditorProps<
       ) : (
         <TextField
           label="Region or city (optional)"
+          autoCapitalize="words"
           value={value.region ?? ''}
           onChangeText={(t) => onChange({ region: t || null })}
           error={errors.region}
@@ -335,7 +338,7 @@ function AllergyDetails({ allergy, label, onChange }: { allergy: Allergy; label:
   return (
     <Card style={{ gap: spacing.sm }}>
       {allergy.allergen === 'custom' ? (
-        <TextField label="Allergy" placeholder="e.g. sesame, mango" value={allergy.custom_name ?? ''} onChangeText={(t) => onChange({ ...allergy, custom_name: t })} maxLength={60} />
+        <TextField label="Allergy" placeholder="e.g. sesame, mango" autoCapitalize="none" value={allergy.custom_name ?? ''} onChangeText={(t) => onChange({ ...allergy, custom_name: t })} maxLength={60} />
       ) : (
         <Text variant="bodyStrong">{label}</Text>
       )}
@@ -428,7 +431,7 @@ function SlotRow({ slot, onChange, onRemove }: { slot: MealSlotConfig; onChange:
             </View>
           ) : null}
           <View style={{ flex: 1 }}>
-            <TimeField label="Time" value={slot.time} onTime={(time) => onChange({ ...slot, time: time ?? '' })} accessibilityLabel={`${slot.label} time`} />
+            <TimeField label="Time" value={slot.time} onTime={(time) => onChange({ ...slot, time })} accessibilityLabel={`${slot.label} time`} />
           </View>
         </View>
       ) : null}
@@ -452,7 +455,7 @@ export function MealRoutineSection({ value, onChange, errors }: SectionEditorPro
           <Chip label="Custom" selected={value.meal_frequency === null} onPress={() => onChange({ meal_frequency: null })} />
         </Wrap>
       </FieldGroup>
-      <FieldGroup title="Meal times" hint={`24-hour times in ${value.timezone}, from your device.`} error={errors.meal_slots}>
+      <FieldGroup title="Meal times" hint={`Your local time (${value.timezone}), from your phone.`} error={errors.meal_slots}>
         {value.meal_slots.map((s, i) => (
           <SlotRow
             key={`${s.slot}-${i}`}
@@ -483,10 +486,10 @@ export function MealRoutineSection({ value, onChange, errors }: SectionEditorPro
       </FieldGroup>
       <View style={{ flexDirection: tight ? 'column' : 'row', gap: spacing.sm }}>
         <View style={tight ? undefined : { flex: 1 }}>
-          <TimeField label="Usually wake at" placeholder="06:30" value={value.wake_time} onTime={(wake_time) => onChange({ wake_time })} error={errors.wake_time} />
+          <TimeField label="Usually wake at" start="06:30" value={value.wake_time} onTime={(wake_time) => onChange({ wake_time })} error={errors.wake_time} />
         </View>
         <View style={tight ? undefined : { flex: 1 }}>
-          <TimeField label="Usually sleep at" placeholder="22:30" value={value.sleep_time} onTime={(sleep_time) => onChange({ sleep_time })} error={errors.sleep_time} />
+          <TimeField label="Usually sleep at" start="22:30" value={value.sleep_time} onTime={(sleep_time) => onChange({ sleep_time })} error={errors.sleep_time} />
         </View>
       </View>
     </Stack>

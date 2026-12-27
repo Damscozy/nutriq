@@ -28,7 +28,7 @@ describe('reminder schedule', () => {
   it('reminds at the chosen time before the meal', () => {
     const lunch = meal({ scheduled_time: '11:30' });
     const first = (lead: number) => buildReminderSchedule([lunch], settings({ lead_minutes: lead }), at(9))[0];
-    expect(first(30)).toMatchObject({ at: at(11), title: 'Lunch in 30 minutes', body: 'Jollof rice at 11:30.' });
+    expect(first(30)).toMatchObject({ at: at(11), title: 'Lunch in 30 minutes', body: 'Jollof rice at 11:30 AM.' });
     expect(first(60)).toMatchObject({ at: at(10, 30), title: 'Lunch in 1 hour' });
     expect(first(0)).toMatchObject({ at: at(11, 30), title: 'Time for lunch' });
   });

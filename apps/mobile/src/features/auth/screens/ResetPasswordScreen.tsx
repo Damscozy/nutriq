@@ -57,7 +57,7 @@ export function ResetPasswordScreen() {
       stage={<AuthHeader title="Choose a new password" subtitle={`${fromLink ? 'Your reset link is ready.' : 'Paste the reset link from your email.'} Links work once and expire after 30 minutes.`} mood={peek.mood} />}
       footer={<Button title="Set new password" loading={reset.isPending} onPress={() => void onSubmit()} />}>
       <FormError message={formError} />
-      {fromLink ? null : <FormField control={control} name="token" label="Reset link" autoCapitalize="none" autoCorrect={false} />}
+      {fromLink ? null : <FormField control={control} name="token" label="Reset link" keyboardType="url" autoComplete="off" autoCapitalize="none" autoCorrect={false} />}
       <FormField control={control} {...peek.field} name="new_password" label="New password" secureTextEntry secureToggle autoComplete="new-password" textContentType="newPassword" />
       <PasswordRules password={newPassword} policy={policy} />
       <FormField

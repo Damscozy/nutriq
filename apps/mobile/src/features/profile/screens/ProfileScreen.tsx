@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
+import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { exportMyData, pauseMyAccount } from '@/features/account/data';
 import { SecurityCard } from '@/features/auth/components/SecurityCard';
@@ -124,9 +125,10 @@ export function ProfileScreen() {
       <SubscriptionSummary />
       <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">Appearance</Text>
+        <Text tone="secondary">System follows your phone’s own light or dark setting.</Text>
         <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
-          {(['system', 'light', 'dark'] as const).map((t) => (
-            <Chip key={t} label={t === 'system' ? 'Match device' : t === 'light' ? 'Light' : 'Dark'} selected={theme === t} onPress={() => chooseTheme(t)} />
+          {(['light', 'dark', 'system'] as const).map((t) => (
+            <Chip key={t} label={t === 'system' ? 'System' : t === 'light' ? 'Light' : 'Dark'} selected={theme === t} onPress={() => chooseTheme(t)} />
           ))}
         </View>
       </Card>

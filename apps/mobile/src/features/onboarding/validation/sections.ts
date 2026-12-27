@@ -100,10 +100,10 @@ export function validateMealRoutine(s: ProfileMealRoutine): FieldErrors {
   const e: FieldErrors = {};
   const enabled = s.meal_slots.filter((m) => m.enabled);
   if (enabled.length === 0) e.meal_slots = 'Keep at least one meal';
-  else if (s.meal_slots.some((m) => m.enabled && !CLOCK.test(m.time))) e.meal_slots = 'Use 24-hour times like 07:30 or 19:00';
+  else if (s.meal_slots.some((m) => m.enabled && !CLOCK.test(m.time))) e.meal_slots = 'Set a time for every meal';
   else if (s.meal_slots.some((m) => m.enabled && !m.label.trim())) e.meal_slots = 'Give every meal a name';
-  if (s.wake_time && !CLOCK.test(s.wake_time)) e.wake_time = 'Use a 24-hour time like 06:30';
-  if (s.sleep_time && !CLOCK.test(s.sleep_time)) e.sleep_time = 'Use a 24-hour time like 22:30';
+  if (s.wake_time && !CLOCK.test(s.wake_time)) e.wake_time = 'Pick a time';
+  if (s.sleep_time && !CLOCK.test(s.sleep_time)) e.sleep_time = 'Pick a time';
   return e;
 }
 

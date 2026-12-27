@@ -36,3 +36,14 @@ export function deviceTimezone(): string {
     return 'Africa/Lagos';
   }
 }
+
+/** A local time as HH:MM, the form times are stored and compared in. */
+export function hhmm(d = new Date()): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** A stored HH:MM(:SS) time the way people see it: "13:00" is "1:00 PM". */
+export function clock12(time: string): string {
+  const [h = 0, m = 0] = time.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
