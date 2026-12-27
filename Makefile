@@ -121,9 +121,8 @@ deploy: ## Deploy the API to Cloudflare (docs/deployment.md)
 	@cd $(API)/cloudflare && npm ci --silent && npm run deploy
 
 # --no-daemon: a reused Gradle process runs out of class memory on the Android build.
-apk: API_URL ?= https://nutriq-api.oainbloom27.workers.dev/api/v1
-apk: ## Build a release APK that uses the live server (API_URL=https://… for another one)
-	@case "$(API_URL)" in https://*) ;; *) echo "set API_URL=https://your-server/api/v1 (Android release builds block http)"; exit 1;; esac
+apk: ## Build a release APK for testing on phones (API_URL=https://your-server/api/v1)
+	@case "$(API_URL)" in https://*) ;; *) echo "set API_URL=https://nutriq-api.oainbloom27.workers.dev/api/v1 (Android release builds block http)"; exit 1;; esac
 	@cd $(MOBILE) && npx expo prebuild -p android --no-install
 	@cd $(MOBILE)/android && EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon assembleRelease
 	@ls -lh "$(APK)"
