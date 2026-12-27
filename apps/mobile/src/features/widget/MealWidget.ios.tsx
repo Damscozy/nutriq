@@ -20,7 +20,7 @@ const MealWidget = (props: Props, environment: WidgetEnvironment) => {
         <VStack alignment="leading" spacing={0} modifiers={[padding({ leading: 2 })]}>
           <Text modifiers={[font({ size: small ? 12 : 13, weight: 'semibold', design: 'rounded' }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.7)]}>{props.caloriesLabel}</Text>
           <Text modifiers={[font({ size: small ? 27 : 36, weight: 'heavy', design: 'rounded' }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.5)]}>{props.calories}</Text>
-          {props.eaten !== undefined && !small ? <ProgressView value={props.eaten} modifiers={[tint(ink), frame({ maxWidth: 150 })]} /> : null}
+          {props.eaten !== undefined && !small ? <ProgressView value={props.eaten} modifiers={[tint(ink), background(ink + '33', shapes.capsule()), frame({ maxWidth: 150 })]} /> : null}
         </VStack>
         <Spacer minLength={0} />
         {props.rodoUri ? <Image uiImage={props.rodoUri} modifiers={[resizable(), frame({ width: rodo, height: rodo })]} /> : null}
