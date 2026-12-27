@@ -9,7 +9,7 @@ import { passwordRules } from '../validation/schemas';
 export function PasswordRules({ password, policy }: { password: string; policy: PasswordPolicy }) {
   const { colors, spacing } = useTheme();
   return (
-    <View style={{ gap: 2, marginTop: -spacing.xs }} accessibilityLabel="Password requirements">
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, rowGap: 2, marginTop: -spacing.xs }} accessibilityLabel="Password requirements">
       {passwordRules(policy).map((r) => {
         const ok = r.test(password);
         return (

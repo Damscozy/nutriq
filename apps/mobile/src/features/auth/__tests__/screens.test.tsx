@@ -65,10 +65,9 @@ describe('sign in', () => {
     expect(await screen.findByText(/email and password combination didn’t work/)).toBeOnTheScreen();
   });
 
-  it('explains when Google sign-in is not available instead of pretending it works', async () => {
+  it('leaves Google sign-in out when it is not set up', async () => {
     await renderWithProviders(<SignInScreen />);
-    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
-    expect(screen.getByText('Google sign-in is not set up in this build of the app.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
   });
 
   it('shows a network failure as a friendly message', async () => {
@@ -82,11 +81,28 @@ describe('sign in', () => {
 });
 
 describe('create account', () => {
-  it('uses the server password policy and requires terms and matching passwords', async () => {
-    await renderWithProviders(<SignUpScreen />);
-    expect(await screen.findByText('○ At least 10 characters')).toBeOnTheScreen();
+  const press = (name: string) => act(async () => fireEvent.press(screen.getByRole('button', { name })));
+  const fillStepOne = async () => {
     await act(async () => fireEvent.changeText(screen.getByLabelText('Full name'), 'Ada Obi'));
     await act(async () => fireEvent.changeText(screen.getByLabelText('Email'), 'ada@example.com'));
+    await press('Continue');
+  };
+
+  it('checks the name and email before asking for a password, and keeps them on the way back', async () => {
+    await renderWithProviders(<SignUpScreen />);
+    await press('Continue');
+    expect(await screen.findByText('Enter your full name')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    await fillStepOne();
+    expect(await screen.findByLabelText('Password')).toBeOnTheScreen();
+    await press('Back');
+    expect(screen.getByLabelText('Email').props.value).toBe('ada@example.com');
+  });
+
+  it('uses the server password policy and requires terms and matching passwords', async () => {
+    await renderWithProviders(<SignUpScreen />);
+    await fillStepOne();
+    expect(await screen.findByText('○ At least 10 characters')).toBeOnTheScreen();
     await act(async () => fireEvent.changeText(screen.getByLabelText('Password'), 'password12'));
     expect(screen.getByText('✓ At least 10 characters')).toBeOnTheScreen();
     await act(async () => fireEvent.changeText(screen.getByLabelText('Confirm password'), 'password13'));
@@ -96,17 +112,17 @@ describe('create account', () => {
     expect(authApi.register).not.toHaveBeenCalled();
   });
 
-  it('maps a duplicate email error onto the email field', async () => {
-    (authApi.register as jest.Mock).mockRejectedValueOnce(new ApiError({ code: 'EMAIL_TAKEN', status: 409, details: { email: 'is already registered' } }));
+  it('goes back to the email field when the email is already registered', async () => {
+    (authApi.register as jest.Mock).mockRejectedValueOnce(new ApiError({ code: 'EMAIL_TAKEN', status: 409 }));
     await renderWithProviders(<SignUpScreen />);
+    await fillStepOne();
     await screen.findByText('○ At least 10 characters');
-    await act(async () => fireEvent.changeText(screen.getByLabelText('Full name'), 'Ada Obi'));
-    await act(async () => fireEvent.changeText(screen.getByLabelText('Email'), 'ada@example.com'));
     await act(async () => fireEvent.changeText(screen.getByLabelText('Password'), 'password12'));
     await act(async () => fireEvent.changeText(screen.getByLabelText('Confirm password'), 'password12'));
     await act(async () => fireEvent.press(screen.getByRole('checkbox', { name: /Terms of Service/ })));
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Create account' })));
-    expect(await screen.findByText('Is already registered')).toBeOnTheScreen();
+    expect(await screen.findByText(/already exists/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Email')).toBeOnTheScreen();
     expect(authApi.register).toHaveBeenCalledWith({
       full_name: 'Ada Obi',
       email: 'ada@example.com',

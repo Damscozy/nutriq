@@ -8,7 +8,6 @@ import {
 import {
   BackHandler,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   View,
 } from "react-native";
@@ -368,7 +367,7 @@ export function OnboardingScreen() {
         </View>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
         >
           <OfflineBanner />
           <View

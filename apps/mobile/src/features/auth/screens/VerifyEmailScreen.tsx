@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { FormField } from '@/components/forms/FormField';
@@ -9,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { errorMessage } from '@/services/api/errors';
-import { useTheme } from '@/theme';
+import { AuthHeader } from '../components/AuthHeader';
 import { applyServerErrors, useResendVerification, useVerifyEmail } from '../hooks';
 import { useSessionStore } from '../stores/session-store';
 import { codeSchema, type CodeValues } from '../validation/schemas';
@@ -17,7 +16,6 @@ import { codeSchema, type CodeValues } from '../validation/schemas';
 const RESEND_COOLDOWN = 60;
 
 export function VerifyEmailScreen() {
-  const { spacing } = useTheme();
   const user = useSessionStore((s) => s.user);
   const signOut = useSessionStore((s) => s.signOut);
   const verify = useVerifyEmail();
@@ -61,15 +59,10 @@ export function VerifyEmailScreen() {
           />
         </>
       }>
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="h1" accessibilityRole="header">
-          Check your email
-        </Text>
-        <Text tone="secondary">We sent a 6-digit code to {user?.email ?? 'your email'}. Enter it below to confirm your account.</Text>
-      </View>
+      <AuthHeader title="Check your email" subtitle={`We sent a 6-digit code to ${user?.email ?? 'your email'}. If you can’t find it, look in spam.`} />
       <FormError message={formError} />
       {notice ? <Text tone="primary">{notice}</Text> : null}
-      <FormField control={control} name="code" label="Verification code" keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" onSubmitEditing={() => void onSubmit()} />
+      <FormField control={control} name="code" label="Verification code" keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" style={{ fontSize: 28, lineHeight: 36, letterSpacing: 10, textAlign: 'center' }} onSubmitEditing={() => void onSubmit()} />
       <Button title="Use a different account" variant="ghost" size="sm" fullWidth={false} onPress={() => void signOut()} />
     </Screen>
   );

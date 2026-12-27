@@ -24,8 +24,8 @@ export function TermsCheckbox({ checked, onChange, error }: { checked: boolean; 
             height: 24,
             borderRadius: 6,
             borderWidth: 2,
-            borderColor: error ? colors.error : checked ? colors.primary : colors.border,
-            backgroundColor: checked ? colors.primary : 'transparent',
+            borderColor: error ? colors.error : colors.primary,
+            backgroundColor: checked ? colors.primary : colors.surface,
             alignItems: 'center',
             justifyContent: 'center',
           }}>

@@ -8,6 +8,7 @@ import { ApiError } from '@/services/api/errors';
 import { useTheme } from '@/theme';
 import { useAuthConfig, useGoogleSignIn } from '../hooks';
 import { googleUnavailableReason } from '../services/google';
+import { Divider } from './Divider';
 import { TermsCheckbox } from './TermsCheckbox';
 
 function googleErrorMessage(e: unknown): string {
@@ -20,20 +21,16 @@ function googleErrorMessage(e: unknown): string {
 }
 
 /**
- * "Continue with Google". Disabled with an explanation when the server or this build is not configured, so it never
- * looks like it works when it cannot. `acceptTerms` comes from the sign-up form; on sign-in a new Google user is
- * asked to accept the Terms here before the account is created.
+ * "Continue with Google", with the "or" line above it. Shows nothing when the server or this build is not set up for
+ * it. A new Google user is asked to accept the Terms here before the account is created.
  */
-export function GoogleButton({ acceptTerms = false }: { acceptTerms?: boolean }) {
+export function GoogleButton() {
   const { spacing } = useTheme();
-  const { config, loaded } = useAuthConfig();
+  const { config } = useAuthConfig();
   const google = useGoogleSignIn();
   const [pendingToken, setPendingToken] = useState<string | null>(null);
   const [terms, setTerms] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  const appReason = googleUnavailableReason();
-  const reason = appReason ?? (loaded && !config.google_enabled ? 'Google sign-in is not set up on the server yet.' : null);
 
   const run = (accept: boolean, idToken?: string) => {
     setMessage(null);
@@ -53,22 +50,17 @@ export function GoogleButton({ acceptTerms = false }: { acceptTerms?: boolean })
     );
   };
 
+  if (googleUnavailableReason() || !config.google_enabled) return null;
   return (
     <View style={{ gap: spacing.sm }}>
+      <Divider label="or" />
       <Button
         title="Continue with Google"
         variant="secondary"
         icon={<Text variant="bodyStrong">G</Text>}
-        disabled={!!reason}
         loading={google.isPending}
-        accessibilityHint={reason ?? undefined}
-        onPress={() => run(acceptTerms)}
+        onPress={() => run(false)}
       />
-      {reason ? (
-        <Text variant="caption" tone="secondary" align="center">
-          {reason}
-        </Text>
-      ) : null}
       {pendingToken ? (
         <View style={{ gap: spacing.sm }}>
           <Text>This Google account is new to NutriQ. Accept the terms to create your account.</Text>

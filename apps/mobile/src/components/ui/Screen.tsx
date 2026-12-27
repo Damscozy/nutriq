@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useTheme, type FieldName } from '@/theme';
@@ -51,8 +51,9 @@ export function Screen({
   );
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: field ? fields[field] : colors.background }}>
+      {/* Android too: the app draws edge to edge, so the system no longer shrinks the page for the keyboard. */}
       {keyboard ? (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           {inner}
         </KeyboardAvoidingView>
       ) : (
