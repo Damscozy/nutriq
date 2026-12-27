@@ -133,17 +133,20 @@ pods: ## Install iOS CocoaPods dependencies
 # $(1) flavor, $(2) Gradle task, $(3) app environment. --no-daemon: a reused Gradle process runs out of class memory on the Android build.
 define build_apk
 	@case "$(API_URL)" in https://*) ;; *) echo "API_URL must be https:// (Android release builds block http)"; exit 1;; esac
-	@cd $(MOBILE) && APP_FLAVOR=$(1) npx expo prebuild -p android --no-install
+	@# Prebuild recreates android/, so set the built APKs aside: building one flavor must not lose the other.
+	@keep=$$(mktemp -d); [ ! -d $(APK_DIR) ] || mv $(APK_DIR) $$keep/apk; \
+		(cd $(MOBILE) && APP_FLAVOR=$(1) npx expo prebuild -p android --no-install); status=$$?; \
+		[ ! -d $$keep/apk ] || { mkdir -p $(dir $(APK_DIR)) && mv $$keep/apk $(APK_DIR); }; exit $$status
 	@cd $(MOBILE)/android && APP_FLAVOR=$(1) EXPO_PUBLIC_APP_ENV=$(3) EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon $(2)
 endef
 
 apk: ## Build the prod release APK that uses the live server (defaults to PROD_API_URL; override with API_URL=https://...)
 	$(call build_apk,prod,assembleProdRelease,production)
-	@ls -lh "$(APK)"
+	@ls -lh "$(CURDIR)/$(APK)"
 
 apk-dev: ## Build the dev release APK: NutriQ (Dev), com.nutriq.app.dev, installs beside the real app
 	$(call build_apk,dev,assembleDevRelease,development)
-	@ls -lh "$(DEV_APK)"
+	@ls -lh "$(CURDIR)/$(DEV_APK)"
 
 apk-install: ## Install the built prod APK on a connected Android device
 	@adb install -r "$(APK)"
