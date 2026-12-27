@@ -4,6 +4,8 @@ SHELL := /bin/bash
 API := services/api
 MOBILE := apps/mobile
 APK := $(MOBILE)/android/app/build/outputs/apk/release/app-release.apk
+PROD_API_URL := https://nutriq-api.oainbloom27.workers.dev/api/v1
+API_URL ?= $(PROD_API_URL)
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
@@ -97,6 +99,9 @@ contracts: ## Copy OpenAPI spec from packages/api-contracts into the API
 smoke: ## End-to-end smoke test against a running API (set API_URL and API_LOG)
 	@./infrastructure/scripts/smoke.sh
 
+deploy: ## Deploy the API to Cloudflare (docs/deployment.md)
+	@cd $(API)/cloudflare && npm ci --silent && npm run deploy
+
 ##@ Mobile (Expo / iOS / Android / Web)
 
 mobile: ## Start Expo dev server (Metro)
@@ -117,27 +122,35 @@ prebuild: ## Regenerate native ios/ and android/ projects
 pods: ## Install iOS CocoaPods dependencies
 	@cd $(MOBILE) && npx pod-install
 
-deploy: ## Deploy the API to Cloudflare (docs/deployment.md)
-	@cd $(API)/cloudflare && npm ci --silent && npm run deploy
-
 # --no-daemon: a reused Gradle process runs out of class memory on the Android build.
-apk: ## Build a release APK for testing on phones (API_URL=https://your-server/api/v1)
-	@case "$(API_URL)" in https://*) ;; *) echo "set API_URL=https://nutriq-api.oainbloom27.workers.dev/api/v1 (Android release builds block http)"; exit 1;; esac
+apk: ## Build Android release APK (defaults to PROD_API_URL; override with API_URL=https://...)
+	@case "$(API_URL)" in https://*) ;; *) echo "API_URL must be https:// (Android release builds block http)"; exit 1;; esac
 	@cd $(MOBILE) && npx expo prebuild -p android --no-install
-	@cd $(MOBILE)/android && EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon assembleRelease
+	@cd $(MOBILE)/android && \
+		EXPO_PUBLIC_APP_ENV=production \
+		EXPO_PUBLIC_API_URL="$(API_URL)" \
+		./gradlew --no-daemon assembleRelease
 	@ls -lh "$(APK)"
 
 apk-install: ## Install the built APK on a connected Android device
 	@adb install -r "$(APK)"
 
 ota: ## Publish production OTA update via EAS Update
-	@cd $(MOBILE) && npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
+	@cd $(MOBILE) && \
+		EXPO_PUBLIC_APP_ENV=production \
+		EXPO_PUBLIC_API_URL="$(API_URL)" \
+		npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
 
 ota-preview: ## Publish preview OTA update via EAS Update
-	@cd $(MOBILE) && npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
+	@cd $(MOBILE) && \
+		EXPO_PUBLIC_APP_ENV=preview \
+		EXPO_PUBLIC_API_URL="$(API_URL)" \
+		npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
 
 ota-dev: ## Publish development OTA update via EAS Update
-	@cd $(MOBILE) && npx eas-cli update --channel development --environment development --message "Development OTA update" --non-interactive
+	@cd $(MOBILE) && \
+		EXPO_PUBLIC_APP_ENV=development \
+		npx eas-cli update --channel development --environment development --message "Development OTA update" --non-interactive
 
 eas-build-dev: ## Build development client via EAS Build
 	@cd $(MOBILE) && npx eas-cli build --profile development --non-interactive
