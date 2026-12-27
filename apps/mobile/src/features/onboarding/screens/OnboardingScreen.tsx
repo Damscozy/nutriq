@@ -11,11 +11,13 @@ import {
   ScrollView,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FormError } from "@/components/forms/FormError";
 import { Button } from "@/components/ui/Button";
 import { Mascot } from "@/components/ui/Mascot";
+import { Appear, Pop, useGlide, type AppearFrom } from "@/components/ui/motion";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { Sticker, type StickerName } from "@/components/ui/Sticker";
 import { Text } from "@/components/ui/Text";
@@ -230,6 +232,8 @@ export function OnboardingScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [returnToReview, setReturnToReview] = useState(false);
+  const [from, setFrom] = useState<AppearFrom>("below");
+  const glide = useGlide("backgroundColor");
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const goTo = useCallback(
@@ -242,6 +246,7 @@ export function OnboardingScreen() {
       )
         setReturnToReview(true);
       if (s === REVIEW_STEP) setReturnToReview(false);
+      setFrom(s < useOnboardingStore.getState().step ? "left" : "right");
       setStep(Math.min(TOTAL_STEPS, Math.max(1, s)));
       scroll.current?.scrollTo({ y: 0, animated: false });
     },
@@ -284,7 +289,9 @@ export function OnboardingScreen() {
             >
               Stay focused, eat well and enjoy the journey.
             </Text>
-            <PlanSummary result={result} onContinue={() => enterApp(result)} />
+            <Appear order={2}>
+              <PlanSummary result={result} onContinue={() => enterApp(result)} />
+            </Appear>
             </View>
           </ScrollView>
         </SafeAreaView>
@@ -360,7 +367,7 @@ export function OnboardingScreen() {
   const waitingToSync = pendingCount > 0;
   const pill = { borderRadius: radii.pill };
   return (
-    <View style={{ flex: 1, backgroundColor: fields[art.field] }}>
+    <Animated.View style={[glide, { flex: 1, backgroundColor: fields[art.field] }]}>
       <SafeAreaView style={{ flex: 1 }} edges={["bottom", "left", "right"]}>
         <View>
           <SafeAreaView edges={["top"]} />
@@ -418,10 +425,11 @@ export function OnboardingScreen() {
             >
               <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "flex-end" }}>
                 <Mascot size={116} reactTo={JSON.stringify(answers)} />
-                <View style={{ marginLeft: -14 }}>
+                <Pop key={step} style={{ marginLeft: -14 }}>
                   <Sticker name={art.sticker} size={76} tilt={8} />
-                </View>
+                </Pop>
               </View>
+              <Appear key={step} from={from} style={{ gap: spacing.lg }}>
               <View style={{ gap: spacing.xs, marginBottom: spacing.sm }}>
                 <Text
                   variant="h1"
@@ -447,6 +455,7 @@ export function OnboardingScreen() {
                 errors={errors}
                 goTo={goTo}
               />
+              </Appear>
             </View>
           </ScrollView>
           <View
@@ -526,6 +535,6 @@ export function OnboardingScreen() {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </View>
+    </Animated.View>
   );
 }

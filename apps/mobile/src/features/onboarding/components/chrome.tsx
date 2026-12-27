@@ -1,7 +1,9 @@
 /** Visual frame for onboarding: round back button and the step dots. */
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
+import { useGlide } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 
@@ -17,6 +19,7 @@ export function BackButton({ onPress }: { onPress: () => void }) {
 /** Segmented dots: the current step is a long pill. */
 export const OnboardingProgress = memo(function OnboardingProgress({ step, total }: { step: number; total: number }) {
   const { colors, radii } = useTheme();
+  const glide = useGlide('width', 'opacity', 'backgroundColor');
   const current = Math.min(Math.max(step, 1), total);
   const pct = Math.round((current / total) * 100);
   return (
@@ -29,15 +32,15 @@ export const OnboardingProgress = memo(function OnboardingProgress({ step, total
         const active = i + 1 === current;
         const done = i + 1 < current;
         return (
-          <View
+          <Animated.View
             key={i}
-            style={{
+            style={[glide, {
               width: active ? 28 : 8,
               height: 8,
               borderRadius: radii.pill,
               backgroundColor: active ? colors.primary : done ? colors.primary : colors.surface,
               opacity: done ? 0.55 : 1,
-            }}
+            }]}
           />
         );
       })}

@@ -80,6 +80,7 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "resolver": "react-native-reanimated/jest/resolver.js",
     "setupFiles": [
       "<rootDir>/jest.setup.ts"
     ],

@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { Pop } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 import type { PasswordPolicy } from '@/types/api';
@@ -13,13 +14,14 @@ export function PasswordRules({ password, policy }: { password: string; policy: 
       {passwordRules(policy).map((r) => {
         const ok = r.test(password);
         return (
+          <Pop key={`${r.id}${ok}`}>
           <Text
-            key={r.id}
             variant="caption"
             accessibilityLabel={`${r.label}: ${ok ? 'met' : 'not met'}`}
             style={{ color: ok ? colors.success : colors.textSecondary }}>
             {ok ? '✓' : '○'} {r.label}
           </Text>
+          </Pop>
         );
       })}
     </View>

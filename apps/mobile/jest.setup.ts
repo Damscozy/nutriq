@@ -15,6 +15,8 @@ jest.mock('expo-local-authentication', () => ({
   supportedAuthenticationTypesAsync: jest.fn(async () => []),
   authenticateAsync: jest.fn(async () => ({ success: true })),
 }));
+// Reanimated runs on a native thread; its own mock renders animated views in their final place.
+jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(async () => undefined) }));
 let mockUuidCounter = 0;
 jest.mock('expo-crypto', () => ({

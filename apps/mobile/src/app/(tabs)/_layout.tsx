@@ -1,7 +1,9 @@
 import { Tabs } from 'expo-router';
+import { PlatformPressable } from 'expo-router/react-navigation';
 import { View } from 'react-native';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useReminderSync } from '@/features/reminders/hooks';
 import { useSeasonEnd } from '@/features/seasons/hooks';
 import { useAutoPaywall } from '@/features/subscriptions/hooks/useAutoPaywall';
@@ -18,6 +20,7 @@ const TABS: { name: string; title: string; icon: TabIconName; field: FieldName }
 
 export default function TabsLayout() {
   const { colors, fields, radii } = useTheme();
+  const reduceMotion = useReduceMotion();
   // Signed-in and onboarded: keep local meal/water reminders in step with the plan and settings.
   useReminderSync();
   useWidgetSync();
@@ -27,6 +30,9 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // The coloured pill already answers the tap; Android's grey circle would cover it.
+        tabBarButton: (p) => <PlatformPressable {...p} android_ripple={{ color: 'transparent' }} />,
+        animation: reduceMotion ? 'none' : 'shift',
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, elevation: 0 },

@@ -56,6 +56,7 @@ function RootNavigator() {
         <Stack
           screenOptions={{
             headerShown: false,
+            animation: 'slide_from_right',
             contentStyle: { backgroundColor: theme.colors.background },
             // Headers sit on the page, without a bar of their own.
             headerStyle: { backgroundColor: theme.colors.background },
@@ -65,17 +66,17 @@ function RootNavigator() {
           }}>
           {/* Unauthenticated */}
           <Stack.Protected guard={route === 'auth'}>
-            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
           </Stack.Protected>
           <Stack.Protected guard={route === 'verify-email'}>
-            <Stack.Screen name="verify-email" />
+            <Stack.Screen name="verify-email" options={{ animation: 'fade' }} />
           </Stack.Protected>
           {/* The dashboard is never shown before onboarding is complete. */}
           <Stack.Protected guard={route === 'onboarding'}>
-            <Stack.Screen name="(onboarding)" />
+            <Stack.Screen name="(onboarding)" options={{ animation: 'fade' }} />
           </Stack.Protected>
           <Stack.Protected guard={route === 'app'}>
-            <Stack.Screen name="(tabs)" options={{ title: 'Back' }} />
+            <Stack.Screen name="(tabs)" options={{ title: 'Back', animation: 'fade' }} />
             <Stack.Screen name="plan/generate" options={{ presentation: 'modal' }} />
             <Stack.Screen name="plan/[id]" />
             <Stack.Screen name="meal/[id]" />

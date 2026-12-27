@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ export function Screen({
   contentStyle,
   keyboard = false,
   field,
+  page,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -23,8 +24,12 @@ export function Screen({
   keyboard?: boolean;
   /** Fills the page with a flat colour. For first-run screens; pages inside the app stay near white. */
   field?: FieldName;
+  /** For pages with steps: the current step. Changing it goes back to the top. */
+  page?: number;
 }) {
   const { colors, fields, spacing, sizes } = useTheme();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => scroller.current?.scrollTo({ y: 0, animated: false }), [page]);
   // On short windows (phone landscape, split screen) a pinned footer would eat most of the height, so it scrolls with
   // the content instead.
   const { height } = useWindowDimensions();
@@ -33,6 +38,7 @@ export function Screen({
   const padding = { paddingHorizontal: spacing.xl, paddingVertical: spacing.lg, gap: spacing.lg, width: '100%' as const, maxWidth: sizes.maxContentWidth, alignSelf: 'center' as const };
   const body = scroll ? (
     <ScrollView
+      ref={scroller}
       contentContainerStyle={[padding, { flexGrow: 1 }, contentStyle]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}>

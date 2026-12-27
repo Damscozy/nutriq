@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } fr
 import { errorMessage } from '@/services/api/errors';
 import { useTheme } from '@/theme';
 import { Button } from './Button';
+import { Pop } from './motion';
 import { Sticker, type StickerName } from './Sticker';
 import { Text } from './Text';
 
@@ -18,7 +19,9 @@ export function EmptyState({ title, message, actionLabel, onAction, sticker = 'p
   const { spacing } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl }}>
-      <Sticker name={sticker} size={112} tilt={-6} />
+      <Pop>
+        <Sticker name={sticker} size={112} tilt={-6} />
+      </Pop>
       <Text variant="h2" align="center">
         {title}
       </Text>

@@ -48,6 +48,8 @@ export async function offerBiometricSignIn(user: User): Promise<void> {
   const label = await biometricLabel();
   if (!label) return;
   prefs.setSecurity({ biometricOfferedTo: user.id });
+  // Let the next page finish arriving: a dialog that opens mid-change leaves a blank page behind it on Android.
+  await new Promise((r) => setTimeout(r, 700));
   Alert.alert(`Use ${label} next time?`, 'Sign in to NutriQ without typing your password. You can change this in Profile.', [
     { text: 'Not now', style: 'cancel' },
     { text: 'Turn on', onPress: () => void enableBiometricSignIn(user) },

@@ -7,6 +7,7 @@ import { BackHandler, View, type TextInput } from 'react-native';
 import { FormError } from '@/components/forms/FormError';
 import { FormField } from '@/components/forms/FormField';
 import { Button } from '@/components/ui/Button';
+import { Appear, type AppearFrom } from '@/components/ui/motion';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { OnboardingProgress } from '@/features/onboarding/components/chrome';
@@ -28,7 +29,8 @@ export function SignUpScreen() {
   const policy = config.password_policy;
   const schema = useMemo(() => makeRegisterSchema(policy), [policy]);
   const register = useRegister();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [{ step, from }, setPage] = useState<{ step: 1 | 2; from: AppearFrom }>({ step: 1, from: 'below' });
+  const setStep = (s: 1 | 2) => setPage({ step: s, from: s === 2 ? 'right' : 'left' });
   const [onPassword, setOnPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const emailInput = useRef<ComponentRef<typeof TextInput>>(null);
@@ -43,7 +45,7 @@ export function SignUpScreen() {
   useEffect(() => {
     if (step === 1) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStep(1);
+      setPage({ step: 1, from: 'left' });
       return true;
     });
     return () => sub.remove();
@@ -72,7 +74,7 @@ export function SignUpScreen() {
 
   return (
     <Screen
-      key={step}
+      page={step}
       field="yolk"
       keyboard
       footer={
@@ -88,6 +90,7 @@ export function SignUpScreen() {
         <Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={back} />
         <OnboardingProgress step={step} total={2} />
       </View>
+      <Appear key={step} from={from} style={{ gap: spacing.lg }}>
       {step === 1 ? (
         <>
           <AuthHeader title="Create your account" subtitle="We’ll send a 6-digit code to confirm your email." />
@@ -162,6 +165,7 @@ export function SignUpScreen() {
           </Text>
         </>
       )}
+      </Appear>
     </Screen>
   );
 }

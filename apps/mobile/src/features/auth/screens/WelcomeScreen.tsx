@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Mascot } from '@/components/ui/Mascot';
+import { Appear, Pop } from '@/components/ui/motion';
 import { Screen } from '@/components/ui/Screen';
 import { Sticker, type StickerName } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
@@ -32,12 +33,14 @@ function Crowd() {
   const scale = Math.min(1, (useResponsive().width - 40) / STAGE.width);
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: STAGE.width * scale, height: STAGE.height * scale, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }}>
-      {CROWD.map((c) => (
-        <View key={c.name} style={{ position: 'absolute', left: (STAGE.width / 2 + c.x - c.size / 2) * scale, top: (STAGE.height / 2 + c.y - c.size / 2) * scale }}>
+      {CROWD.map((c, i) => (
+        <Pop order={i + 2} key={c.name} style={{ position: 'absolute', left: (STAGE.width / 2 + c.x - c.size / 2) * scale, top: (STAGE.height / 2 + c.y - c.size / 2) * scale }}>
           <Sticker name={c.name} size={c.size * scale} tilt={c.tilt} />
-        </View>
+        </Pop>
       ))}
-      <Mascot size={168 * scale} />
+      <Pop>
+        <Mascot size={168 * scale} />
+      </Pop>
     </View>
   );
 }
@@ -59,20 +62,22 @@ export function WelcomeScreen() {
           NutriQ
         </Text>
         <Crowd />
+        <Appear order={2} style={{ gap: spacing.sm }}>
         <Text variant="display" align="center" accessibilityRole="header">
           Eat well, your way.
         </Text>
         <Text align="center">NutriQ is your personal nutrition assistant. It builds practical meal programmes around the foods you already enjoy.</Text>
+        </Appear>
       </View>
       <View style={{ gap: spacing.md, marginTop: spacing.lg }}>
-        {POINTS.map((p) => (
-          <View key={p.title} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radii.xl, backgroundColor: colors.surface }}>
+        {POINTS.map((p, i) => (
+          <Appear order={i + 4} key={p.title} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radii.xl, backgroundColor: colors.surface }}>
             <Sticker name={p.sticker} size={64} tilt={-6} />
             <View style={{ flex: 1, gap: spacing.xxs }}>
               <Text variant="h2">{p.title}</Text>
               <Text>{p.body}</Text>
             </View>
-          </View>
+          </Appear>
         ))}
       </View>
       <Text variant="caption" tone="secondary" align="center">

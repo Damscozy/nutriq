@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Mascot } from '@/components/ui/Mascot';
+import { Appear } from '@/components/ui/motion';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
@@ -122,14 +123,14 @@ export default function Home() {
             ) : null}
 
             {hasTargets ? (
-              <>
+              <Appear style={{ gap: spacing.lg }}>
                 <CaloriesHero eaten={consumed.calories} target={t.calories} />
                 <Card style={{ gap: spacing.md }}>
                   <MacroRow label="Protein" value={consumed.protein_g} target={t.protein_g} color={colors.protein} />
                   <MacroRow label="Carbs" value={consumed.carbs_g} target={t.carbs_g} color={colors.carbs} />
                   <MacroRow label="Fat" value={consumed.fat_g} target={t.fat_g} color={colors.fat} />
                 </Card>
-              </>
+              </Appear>
             ) : (
               <Card style={{ gap: spacing.sm }}>
                 <Text variant="h2">Today’s nutrition</Text>
@@ -137,6 +138,7 @@ export default function Home() {
               </Card>
             )}
 
+            <Appear order={1} style={{ gap: spacing.lg }}>
             {d.active_plan ? (
               <>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs }}>
@@ -174,7 +176,9 @@ export default function Home() {
                 />
               </Card>
             )}
+            </Appear>
 
+            <Appear order={2} style={{ gap: spacing.lg }}>
             <StatTiles
               tiles={[
                 { icon: 'search', label: 'Foods', color: fields.leaf, onPress: () => router.push('/foods'), hint: 'Search the food catalogue and check nutrition' },
@@ -184,6 +188,7 @@ export default function Home() {
             />
 
             <WaterCard date={date} totalMl={d.hydration.total_ml} targetMl={d.hydration.target_ml} />
+            </Appear>
 
             {d.week.days.some((x) => x.planned > 0) ? (
               <Card style={{ gap: spacing.sm }}>
