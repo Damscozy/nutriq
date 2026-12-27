@@ -36,7 +36,7 @@ export default function DeleteAccount() {
     ]);
 
   return (
-    <Screen keyboard>
+    <Screen keyboard edges={['bottom']}>
       <Stack.Screen options={{ headerShown: true, title: 'Delete account' }} />
       <Card style={{ gap: spacing.sm }}>
         <Text variant="h2">This can’t be undone</Text>

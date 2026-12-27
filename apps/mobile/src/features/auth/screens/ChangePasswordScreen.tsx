@@ -33,7 +33,7 @@ export function ChangePasswordScreen() {
 
   if (change.isSuccess) {
     return (
-      <Screen footer={<Button title="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}>
+      <Screen edges={['bottom']} footer={<Button title="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}>
         {header}
         <Card tone="secondary">
           <Text variant="h2" accessibilityRole="header">
@@ -45,7 +45,7 @@ export function ChangePasswordScreen() {
     );
   }
   return (
-    <Screen keyboard footer={<Button title="Change password" loading={change.isPending} onPress={() => void onSubmit()} />}>
+    <Screen keyboard edges={['bottom']} footer={<Button title="Change password" loading={change.isPending} onPress={() => void onSubmit()} />}>
       {header}
       <FormError message={formError} />
       <FormField control={control} name="current_password" label="Current password" secureTextEntry secureToggle autoComplete="current-password" textContentType="password" />
