@@ -14,4 +14,5 @@ export { CardSkeleton, EmptyState, ErrorState, Skeleton } from './States';
 export { Switch } from './Switch';
 export { Text } from './Text';
 export { TextField } from './TextField';
+export { toast } from './Toast';
 export { TimeField } from './TimeField';

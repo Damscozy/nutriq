@@ -11,7 +11,7 @@ import { Text } from './Text';
 // Entrances are style animations, not Reanimated's `entering`: a dropped `entering` leaves its first frame, an invisible
 // title or button, on screen. A dropped style animation leaves the finished page.
 const RISE = { from: { opacity: 0, transform: [{ translateY: 25 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } };
-const DROP = { from: { opacity: 0, transform: [{ translateY: -25 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } };
+export const DROP = { from: { opacity: 0, transform: [{ translateY: -25 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } };
 const POP = { '0%': { transform: [{ scale: 0 }] }, '55%': { transform: [{ scale: 1.1 }] }, '100%': { transform: [{ scale: 1 }] } };
 const SPREAD = { from: { transform: [{ scale: 0 }] }, to: { transform: [{ scale: 1 }] } };
 const SPREAD_MS = 520;

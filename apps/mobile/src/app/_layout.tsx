@@ -10,12 +10,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLock } from '@/features/auth/components/AppLock';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
+import { ToastHost } from '@/components/ui/Toast';
 import { AuthLoading } from '@/features/auth/components/AuthLoading';
 import { startTokenRefresh } from '@/features/auth/services/token-refresh';
 import { SubscriptionLifecycle } from '@/features/subscriptions/hooks/useSubscriptionLifecycle';
 import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
 import { useAnalyticsSession } from '@/services/analytics/hooks';
+import { useUpdateNotice } from '@/services/updates/ota';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { routeFor, useSessionStore } from '@/stores/session-store';
 import { AppThemeProvider, fontFamilies, useTheme } from '@/theme';
@@ -28,6 +30,7 @@ function RootNavigator() {
   const user = useSessionStore((s) => s.user);
   const route = routeFor(status, user);
   useAnalyticsSession(route === 'app' || route === 'onboarding' || route === 'verify-email');
+  useUpdateNotice();
   const navTheme = useMemo(() => {
     const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
     return {
@@ -105,6 +108,7 @@ function RootNavigator() {
           </Stack.Protected>
         </Stack>
         <ConfirmSheet />
+        <ToastHost />
       </AppLock>
     </ThemeProvider>
   );
