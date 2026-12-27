@@ -1,5 +1,5 @@
 import { Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { background, containerBackground, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, shapes, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { background, containerBackground, fixedSize, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, shapes, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import { EMPTY_ENTRY, type WidgetEntry } from './entries';
@@ -22,7 +22,7 @@ const MealWidget = (props: WidgetEntry, environment: WidgetEnvironment) => {
         spacing={2}
         modifiers={[padding({ horizontal: 10, vertical: 8 }), frame({ maxWidth: Infinity, alignment: 'leading' }), background(dark ? '#2B1B34' : '#FFFFFF', shapes.roundedRectangle({ cornerRadius: 14 }))]}>
         <Text modifiers={[font({ size: 11, weight: 'semibold', design: 'rounded' }), foregroundStyle(dark ? '#C3B3CD' : '#5D4B68'), lineLimit(1), minimumScaleFactor(0.7)]}>{props.mealWhen}</Text>
-        <Text modifiers={[font({ size: small ? 13 : 16, weight: 'bold', design: 'rounded' }), foregroundStyle(ink), lineLimit(small ? 2 : 1), minimumScaleFactor(0.8)]}>{props.mealName}</Text>
+        <Text modifiers={[font({ size: small ? 13 : 16, weight: 'bold', design: 'rounded' }), foregroundStyle(ink), lineLimit(small ? 2 : 1), fixedSize({ horizontal: false, vertical: true })]}>{props.mealName}</Text>
       </VStack>
     </VStack>
   );
