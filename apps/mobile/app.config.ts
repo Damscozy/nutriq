@@ -27,9 +27,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.nutriq.app',
     adaptiveIcon: {
-      backgroundColor: '#DFF3E9',
+      backgroundColor: '#FFC933',
       foregroundImage: './assets/images/android-icon-foreground.png',
-      backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
@@ -44,10 +43,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#F8FAF7',
+        backgroundColor: '#FAF9FC',
         image: './assets/images/splash-icon.png',
         imageWidth: 96,
-        dark: { backgroundColor: '#101A16', image: './assets/images/splash-icon.png' },
+        dark: { backgroundColor: '#1C1023', image: './assets/images/splash-icon.png' },
       },
     ],
     'expo-secure-store',
@@ -57,7 +56,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-notifications',
       {
-        color: '#176B53',
+        // Android draws only the outline of this image, so it must be the one-colour icon.
+        icon: './assets/images/android-icon-monochrome.png',
+        color: '#076336',
       },
     ],
     './plugins/withWidgetRefresh',

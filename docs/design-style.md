@@ -33,6 +33,10 @@ Every drawing here is original to NutriQ. No artwork or code was copied. Wobbo i
 
 Flat shapes on a 100 x 100 grid, with a white die-cut edge drawn for you. To add one, add its list of shapes. Use two to four colours from `stickerColors`, one highlight at the upper left, and check that it reads at 40 pt. Stickers are decorative, so the words beside them must say everything.
 
+## App icon
+
+Rodo, smiling, as a white-edged sticker on Home's yolk (`#FFC933`). The files in `apps/mobile/assets/images` use the same shapes as `Mascot.tsx`; if Rodo changes there, redraw them. The Android themed icon and notification icon share a one-colour version.
+
 ## Small screens and large text
 
 - `useResponsive().tight` is true on a 320 pt phone, and on larger phones once the system text size is raised. Rows that hold two things side by side stack when it is true.
