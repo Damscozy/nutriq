@@ -152,31 +152,27 @@ func NewRestrictions(src Source) Restrictions {
 // LoadRestrictions reads a user's restrictions from the backend tables.
 func LoadRestrictions(ctx context.Context, q *db.Queries, userID uuid.UUID) (Restrictions, error) {
 	src := Source{AllergyStatus: "unknown"}
-	if p, err := q.GetProfile(ctx, userID); err == nil {
-		src.AllergyStatus = p.AllergyStatus
-	} else if !database.IsNotFound(err) {
-		return Restrictions{}, err
-	}
-	rs, err := q.ListDietaryRestrictions(ctx, userID)
+	var profile db.Profile
+	var hasProfile, hasPrefs bool
+	var dietary []db.UserDietaryRestriction
+	var allergies []db.UserAllergy
+	err := database.Together(q,
+		database.IntoFound(&profile, &hasProfile, func() (db.Profile, error) { return q.GetProfile(ctx, userID) }),
+		database.Into(&dietary, func() ([]db.UserDietaryRestriction, error) { return q.ListDietaryRestrictions(ctx, userID) }),
+		database.Into(&allergies, func() ([]db.UserAllergy, error) { return q.ListAllergies(ctx, userID) }),
+		database.IntoFound(&src.Prefs, &hasPrefs, func() (db.Preference, error) { return q.GetPreferences(ctx, userID) }),
+		database.Into(&src.Favourites, func() ([]uuid.UUID, error) { return q.ListFavouriteFoodIDs(ctx, userID) }))
 	if err != nil {
 		return Restrictions{}, err
 	}
-	for _, x := range rs {
+	if hasProfile {
+		src.AllergyStatus = profile.AllergyStatus
+	}
+	for _, x := range dietary {
 		src.Dietary = append(src.Dietary, x.Restriction)
 	}
-	as, err := q.ListAllergies(ctx, userID)
-	if err != nil {
-		return Restrictions{}, err
-	}
-	for _, a := range as {
+	for _, a := range allergies {
 		src.Allergies = append(src.Allergies, AllergySource{Allergen: a.Allergen, CustomName: a.CustomName, Severity: a.Severity})
-	}
-	src.Prefs, err = q.GetPreferences(ctx, userID)
-	if err != nil && !database.IsNotFound(err) {
-		return Restrictions{}, err
-	}
-	if src.Favourites, err = q.ListFavouriteFoodIDs(ctx, userID); err != nil {
-		return Restrictions{}, err
 	}
 	return NewRestrictions(src), nil
 }

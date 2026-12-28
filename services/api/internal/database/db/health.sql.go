@@ -10,66 +10,6 @@ import (
 	"time"
 )
 
-const addHealthFailure = `-- name: AddHealthFailure :exec
-INSERT INTO health_failures (kind, name, reason, request_id, at) VALUES ($1, $2, $3, $4, $5)
-`
-
-type AddHealthFailureParams struct {
-	Kind      string
-	Name      string
-	Reason    string
-	RequestID *string
-	At        time.Time
-}
-
-func (q *Queries) AddHealthFailure(ctx context.Context, arg AddHealthFailureParams) error {
-	_, err := q.db.Exec(ctx, addHealthFailure,
-		arg.Kind,
-		arg.Name,
-		arg.Reason,
-		arg.RequestID,
-		arg.At,
-	)
-	return err
-}
-
-const addHealthMinute = `-- name: AddHealthMinute :exec
-INSERT INTO health_minutes AS h (kind, name, minute, calls, failures, refused, total_ms, max_ms, last_ok_at, last_failure_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-ON CONFLICT (kind, name, minute) DO UPDATE SET calls = h.calls + EXCLUDED.calls, failures = h.failures + EXCLUDED.failures,
-    refused = h.refused + EXCLUDED.refused, total_ms = h.total_ms + EXCLUDED.total_ms, max_ms = greatest(h.max_ms, EXCLUDED.max_ms),
-    last_ok_at = greatest(h.last_ok_at, EXCLUDED.last_ok_at), last_failure_at = greatest(h.last_failure_at, EXCLUDED.last_failure_at)
-`
-
-type AddHealthMinuteParams struct {
-	Kind          string
-	Name          string
-	Minute        time.Time
-	Calls         int32
-	Failures      int32
-	Refused       int32
-	TotalMs       int64
-	MaxMs         int32
-	LastOkAt      *time.Time
-	LastFailureAt *time.Time
-}
-
-func (q *Queries) AddHealthMinute(ctx context.Context, arg AddHealthMinuteParams) error {
-	_, err := q.db.Exec(ctx, addHealthMinute,
-		arg.Kind,
-		arg.Name,
-		arg.Minute,
-		arg.Calls,
-		arg.Failures,
-		arg.Refused,
-		arg.TotalMs,
-		arg.MaxMs,
-		arg.LastOkAt,
-		arg.LastFailureAt,
-	)
-	return err
-}
-
 const deleteHealthBefore = `-- name: DeleteHealthBefore :execrows
 WITH f AS (DELETE FROM health_failures WHERE at < $1)
 DELETE FROM health_minutes WHERE minute < $1

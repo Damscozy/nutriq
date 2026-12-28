@@ -22,10 +22,13 @@ const maxRangeDays = 62
 func (s Service) mealsDTO(ctx context.Context, q *db.Queries, userID uuid.UUID, rows []db.Meal) ([]Meal, error) {
 	items := map[uuid.UUID][]db.MealItem{}
 	fs := map[uuid.UUID]db.Food{}
-	if err := loadItems(ctx, q, rows, items, fs); err != nil {
+	var cur string
+	err := database.Together(q,
+		func() error { return loadItems(ctx, q, rows, items, fs) },
+		func() error { cur = s.currency(ctx, q, userID); return nil })
+	if err != nil {
 		return nil, err
 	}
-	cur := s.currency(ctx, q, userID)
 	out := make([]Meal, len(rows))
 	for i, m := range rows {
 		out[i] = BuildMeal(m, items[m.ID], fs, cur)

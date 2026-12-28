@@ -57,7 +57,11 @@ type Screens struct {
 // Screens reports where people are now, which screens they use and where their visits end.
 func (s Service) Screens(ctx context.Context, r Range) (Screens, error) {
 	now := s.now().UTC()
-	out := Screens{From: day(r.From), To: day(r.To), NowMinutes: int(nowWindow.Minutes()), Now: []ScreenNow{}, Screens: []ScreenStat{}, Onboarding: []StepReach{}}
+	out, err := reuse(ctx, s.Reports, "screens", r, func(ctx context.Context) (Screens, error) { return s.screenUse(ctx, r, now) })
+	if err != nil {
+		return out, err
+	}
+	out.NowMinutes, out.Now = int(nowWindow.Minutes()), []ScreenNow{}
 	open, err := s.Q.ScreensNow(ctx, now.Add(-nowWindow))
 	if err != nil {
 		return out, err
@@ -65,6 +69,11 @@ func (s Service) Screens(ctx context.Context, r Range) (Screens, error) {
 	for _, x := range open {
 		out.Now = append(out.Now, ScreenNow(x))
 	}
+	return out, nil
+}
+
+func (s Service) screenUse(ctx context.Context, r Range, now time.Time) (Screens, error) {
+	out := Screens{From: day(r.From), To: day(r.To), Screens: []ScreenStat{}, Onboarding: []StepReach{}}
 	stats, err := s.Q.ScreenStats(ctx, db.ScreenStatsParams{FromTs: r.From, ToTs: r.endExclusive(), EndedBefore: now.Add(-visitGap)})
 	if err != nil {
 		return out, err

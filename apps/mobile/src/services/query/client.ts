@@ -1,6 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
+import { defaultShouldDehydrateQuery, focusManager, onlineManager, QueryClient, type Query } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 
 import { ApiError } from '@/core/domain/errors';
@@ -17,7 +17,9 @@ export const queryClient = new QueryClient({
       gcTime: 7 * DAY, // ADR-005: cached data survives a week offline
       networkMode: 'offlineFirst',
       retry: (count, error) => {
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+        // The API client has already tried twice more after a timeout or a busy server. Trying again on top of that would
+        // send nine requests for one, just when the server has the most to do.
+        if (error instanceof ApiError && error.code !== 'OFFLINE') return error.status === 500 && count < 1;
         return count < 2;
       },
     },
@@ -25,11 +27,25 @@ export const queryClient = new QueryClient({
   },
 });
 
-export const queryPersister = createAsyncStoragePersister({
+const queryPersister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: StorageKeys.queryCache,
   throttleTime: 2_000,
 });
+
+/**
+ * Food lists and searches are not saved to the device. The whole cache is written as one string each time something
+ * changes, so a week of searches would make every write slower, and Android can't read back a string over 2 MB.
+ */
+const isFoodList = ({ queryKey: [root, what] }: Pick<Query, 'queryKey'>) => root === 'foods' && typeof what === 'object';
+
+/** Change `buster` whenever the shape of cached data changes: an app update then starts with an empty cache. */
+export const persistOptions = {
+  persister: queryPersister,
+  maxAge: 7 * DAY,
+  buster: 'v2',
+  dehydrateOptions: { shouldDehydrateQuery: (query: Query) => defaultShouldDehydrateQuery(query) && !isFoodList(query) },
+};
 
 /** Wire TanStack Query and the network store to NetInfo/AppState. Returns an unsubscribe function. */
 export function startQueryEnvironment(): () => void {

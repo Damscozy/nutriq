@@ -3,6 +3,7 @@ package productanalytics
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -23,6 +24,8 @@ type Service struct {
 	Tx    database.TxRunner
 	Tiers TierSource
 	Now   func() time.Time
+	// Reports keeps slow dashboard reports for a while. Optional.
+	Reports *Reports
 }
 
 func (s Service) now() time.Time {
@@ -66,7 +69,22 @@ func (s Service) Ingest(ctx context.Context, uid uuid.UUID, events []EventInput)
 	if len(events) == 0 || len(events) > MaxBatch {
 		return res, httpx.Validation(map[string]string{"events": "must contain 1 to 50 events"})
 	}
-	subj, err := s.Q.EnsureAnalyticsSubject(ctx, uid)
+	var subj db.AnalyticsSubject
+	var profile db.Profile
+	var known, hasProfile bool
+	var country, tier *string
+	reads := []func() error{
+		database.IntoFound(&subj, &known, func() (db.AnalyticsSubject, error) { return s.Q.GetAnalyticsSubject(ctx, uid) }),
+		database.IntoFound(&profile, &hasProfile, func() (db.Profile, error) { return s.Q.GetProfile(ctx, uid) }),
+	}
+	if s.Tiers != nil {
+		tier = new(string)
+		reads = append(reads, database.Into(tier, func() (string, error) { return s.Tiers.Tier(ctx, uid) }))
+	}
+	err := database.Together(s.Q, reads...)
+	if err == nil && !known {
+		subj, err = s.Q.EnsureAnalyticsSubject(ctx, uid)
+	}
 	if err != nil {
 		return res, err
 	}
@@ -74,60 +92,57 @@ func (s Service) Ingest(ctx context.Context, uid uuid.UUID, events []EventInput)
 		res.OptedOut = true
 		return res, nil
 	}
-	var country, tier *string
-	if p, err := s.Q.GetProfile(ctx, uid); err == nil {
-		country = &p.CountryCode
-	} else if !database.IsNotFound(err) {
-		return res, err
-	}
-	if s.Tiers != nil {
-		t, err := s.Tiers.Tier(ctx, uid)
-		if err != nil {
-			return res, err
-		}
-		tier = &t
+	if hasProfile {
+		country = &profile.CountryCode
 	}
 	now := s.now().UTC()
-	perDay := map[time.Time]int32{}
-	var first *time.Time
+	rows := db.InsertAnalyticsEventsParams{SubjectID: subj.SubjectID, CountryCode: country, Tier: tier}
+	for i, e := range events {
+		props, verr := ValidateEvent(e.Name, e.Properties)
+		if verr == nil && e.ID == uuid.Nil {
+			verr = errString("id is required")
+		}
+		if verr == nil && !platforms[e.Platform] {
+			verr = errString("platform must be ios, android or web")
+		}
+		if verr == nil && e.AppVersion != nil && !reToken.MatchString(*e.AppVersion) {
+			verr = errString("app_version must be a short identifier")
+		}
+		if verr != nil {
+			res.Rejected = append(res.Rejected, Rejected{Index: i, Reason: verr.Error()})
+			continue
+		}
+		at := e.OccurredAt.UTC()
+		if at.IsZero() || at.After(now.Add(5*time.Minute)) || at.Before(now.Add(-7*24*time.Hour)) {
+			at = now
+		}
+		version := ""
+		if e.AppVersion != nil {
+			version = *e.AppVersion
+		}
+		b, _ := json.Marshal(props)
+		rows.Ids = append(rows.Ids, e.ID)
+		rows.Names = append(rows.Names, e.Name)
+		rows.Properties = append(rows.Properties, string(b))
+		rows.Platforms = append(rows.Platforms, e.Platform)
+		rows.AppVersions = append(rows.AppVersions, version)
+		rows.OccurredAt = append(rows.OccurredAt, at)
+	}
+	if len(rows.Ids) == 0 {
+		return res, nil
+	}
 	err = s.Tx.InTx(ctx, func(q *db.Queries) error {
-		for i, e := range events {
-			props, verr := ValidateEvent(e.Name, e.Properties)
-			if verr == nil && e.ID == uuid.Nil {
-				verr = errString("id is required")
-			}
-			if verr == nil && !platforms[e.Platform] {
-				verr = errString("platform must be ios, android or web")
-			}
-			if verr == nil && e.AppVersion != nil && !reToken.MatchString(*e.AppVersion) {
-				verr = errString("app_version must be a short identifier")
-			}
-			if verr != nil {
-				res.Rejected = append(res.Rejected, Rejected{Index: i, Reason: verr.Error()})
-				continue
-			}
-			at := e.OccurredAt.UTC()
-			if at.IsZero() || at.After(now.Add(5*time.Minute)) || at.Before(now.Add(-7*24*time.Hour)) {
-				at = now
-			}
-			b, _ := json.Marshal(props)
-			n, err := q.InsertAnalyticsEvent(ctx, db.InsertAnalyticsEventParams{SubjectID: subj.SubjectID, ClientEventID: e.ID,
-				EventName: e.Name, Properties: b, Platform: e.Platform, AppVersion: e.AppVersion, CountryCode: country, Tier: tier,
-				OccurredAt: at})
-			if err != nil {
-				return err
-			}
-			if n == 0 {
-				res.Duplicates++
-				continue
-			}
-			res.Accepted++
-			day := time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC)
-			perDay[day]++
-			if first == nil || at.Before(*first) {
-				a := at
-				first = &a
-			}
+		stored, err := q.InsertAnalyticsEvents(ctx, rows)
+		if err != nil {
+			return err
+		}
+		res.Accepted, res.Duplicates = len(stored), len(rows.Ids)-len(stored)
+		if len(stored) == 0 {
+			return nil
+		}
+		perDay := map[time.Time]int32{}
+		for _, at := range stored {
+			perDay[at.UTC().Truncate(24*time.Hour)]++
 		}
 		for day, n := range perDay {
 			if err := q.UpsertDailyActive(ctx, db.UpsertDailyActiveParams{Day: day, SubjectID: subj.SubjectID, CountryCode: country,
@@ -135,10 +150,11 @@ func (s Service) Ingest(ctx context.Context, uid uuid.UUID, events []EventInput)
 				return err
 			}
 		}
-		if first != nil {
-			return q.MarkSubjectSeen(ctx, db.MarkSubjectSeenParams{SubjectID: subj.SubjectID, FirstSeenAt: first})
+		first := slices.MinFunc(stored, time.Time.Compare).UTC()
+		if subj.FirstSeenAt != nil && !first.Before(*subj.FirstSeenAt) {
+			return nil
 		}
-		return nil
+		return q.MarkSubjectSeen(ctx, db.MarkSubjectSeenParams{SubjectID: subj.SubjectID, FirstSeenAt: &first})
 	})
 	return res, err
 }

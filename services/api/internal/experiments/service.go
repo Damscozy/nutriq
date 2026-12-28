@@ -48,18 +48,17 @@ var (
 
 func (s Service) subject(ctx context.Context, uid uuid.UUID) (Subject, error) {
 	sub := Subject{UserID: uid, Env: s.Env, Country: "NG", Tier: "free"}
-	p, err := s.Q.GetProfile(ctx, uid)
-	if err == nil {
-		sub.Country = p.CountryCode
-	} else if !database.IsNotFound(err) {
+	var p db.Profile
+	var hasProfile bool
+	reads := []func() error{database.IntoFound(&p, &hasProfile, func() (db.Profile, error) { return s.Q.GetProfile(ctx, uid) })}
+	if s.Tiers != nil {
+		reads = append(reads, database.Into(&sub.Tier, func() (string, error) { return s.Tiers.Tier(ctx, uid) }))
+	}
+	if err := database.Together(s.Q, reads...); err != nil {
 		return sub, err
 	}
-	if s.Tiers != nil {
-		t, err := s.Tiers.Tier(ctx, uid)
-		if err != nil {
-			return sub, err
-		}
-		sub.Tier = t
+	if hasProfile {
+		sub.Country = p.CountryCode
 	}
 	return sub, nil
 }
@@ -80,21 +79,19 @@ type Evaluation struct {
 // Evaluate returns every flag and live experiment for the user. A running experiment enrols eligible users on
 // first evaluation and stores the assignment, so it never changes for them afterwards.
 func (s Service) Evaluate(ctx context.Context, uid uuid.UUID) (Evaluation, error) {
-	sub, err := s.subject(ctx, uid)
+	var sub Subject
+	var flags []db.FeatureFlag
+	var exps []db.Experiment
+	err := database.Together(s.Q,
+		database.Into(&sub, func() (Subject, error) { return s.subject(ctx, uid) }),
+		database.Into(&flags, func() ([]db.FeatureFlag, error) { return s.Q.ListFeatureFlags(ctx) }),
+		database.Into(&exps, func() ([]db.Experiment, error) { return s.Q.ListLiveExperiments(ctx) }))
 	if err != nil {
 		return Evaluation{}, err
 	}
 	out := Evaluation{Flags: map[string]bool{}, Experiments: map[string]Assignment{}}
-	flags, err := s.Q.ListFeatureFlags(ctx)
-	if err != nil {
-		return out, err
-	}
 	for _, f := range flags {
 		out.Flags[f.Key] = EvaluateFlag(f, sub)
-	}
-	exps, err := s.Q.ListLiveExperiments(ctx)
-	if err != nil {
-		return out, err
 	}
 	for _, e := range exps {
 		a, err := s.assign(ctx, s.Q, e, sub)
@@ -202,18 +199,16 @@ func (s Service) RecordConversion(ctx context.Context, uid uuid.UUID, key string
 
 // IsEnabled is for server-side checks of a flag. Unknown flags are off.
 func (s Service) IsEnabled(ctx context.Context, uid uuid.UUID, key string) (bool, error) {
-	f, err := s.Q.GetFeatureFlag(ctx, key)
-	if database.IsNotFound(err) {
-		return false, nil
-	}
+	var f db.FeatureFlag
+	var exists bool
+	var sub Subject
+	err := database.Together(s.Q,
+		database.IntoFound(&f, &exists, func() (db.FeatureFlag, error) { return s.Q.GetFeatureFlag(ctx, key) }),
+		database.Into(&sub, func() (Subject, error) { return s.subject(ctx, uid) }))
 	if err != nil {
 		return false, err
 	}
-	sub, err := s.subject(ctx, uid)
-	if err != nil {
-		return false, err
-	}
-	return EvaluateFlag(f, sub), nil
+	return exists && EvaluateFlag(f, sub), nil
 }
 
 // ---------- shared validation ----------

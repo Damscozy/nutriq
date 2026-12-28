@@ -243,10 +243,8 @@ func (s Service) persistPlan(ctx context.Context, userID uuid.UUID, period strin
 			return err
 		}
 		planID = plan.ID
-		for _, m := range meals {
-			if err := insertMeal(ctx, q, userID, plan.ID, m, "pending"); err != nil {
-				return err
-			}
+		if err := insertMeals(ctx, q, userID, plan.ID, meals); err != nil {
+			return err
 		}
 		_, err = s.refreshValidation(ctx, q, userID, plan, uc)
 		return err

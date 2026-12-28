@@ -1,11 +1,11 @@
--- name: AddHealthMinute :exec
+-- name: AddHealthMinutes :batchexec
 INSERT INTO health_minutes AS h (kind, name, minute, calls, failures, refused, total_ms, max_ms, last_ok_at, last_failure_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 ON CONFLICT (kind, name, minute) DO UPDATE SET calls = h.calls + EXCLUDED.calls, failures = h.failures + EXCLUDED.failures,
     refused = h.refused + EXCLUDED.refused, total_ms = h.total_ms + EXCLUDED.total_ms, max_ms = greatest(h.max_ms, EXCLUDED.max_ms),
     last_ok_at = greatest(h.last_ok_at, EXCLUDED.last_ok_at), last_failure_at = greatest(h.last_failure_at, EXCLUDED.last_failure_at);
 
--- name: AddHealthFailure :exec
+-- name: AddHealthFailures :batchexec
 INSERT INTO health_failures (kind, name, reason, request_id, at) VALUES ($1, $2, $3, $4, $5);
 
 -- name: HealthTotals :many

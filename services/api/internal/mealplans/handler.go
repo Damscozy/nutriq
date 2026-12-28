@@ -297,6 +297,6 @@ func (h Handler) putSchedule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) dashboard(w http.ResponseWriter, r *http.Request) {
-	v, err := h.S.Dashboard(r.Context(), h.Profiles, middleware.MustUserID(r.Context()), r.URL.Query().Get("date"))
+	v, err := h.S.Dashboard(r.Context(), middleware.MustUserID(r.Context()), r.URL.Query().Get("date"))
 	reply(w, r, http.StatusOK, v, err)
 }

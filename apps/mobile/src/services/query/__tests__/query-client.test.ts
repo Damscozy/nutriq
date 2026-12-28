@@ -1,5 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
-import { focusManager, onlineManager } from '@tanstack/react-query';
+import { dehydrate, focusManager, onlineManager } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
 import { ApiError } from '@/core/domain/errors';
@@ -7,13 +7,17 @@ import { announceSignOut } from '@/core/domain/sign-out';
 import { expireSession, setSessionExpiredHandler } from '@/services/api/instance';
 import { tokenManager } from '@/services/api/token-manager';
 import { AsyncStorage, StorageKeys } from '@/services/storage/async';
-import { queryClient, queryKeys, startQueryEnvironment } from '../client';
+import { persistOptions, queryClient, queryKeys, startQueryEnvironment } from '../client';
 
 describe('queryClient & environment', () => {
-  it('configures retry to skip 4xx ApiError and retry transient errors up to 2 times', () => {
+  it('does not try again after the API client gave up on a busy server', () => {
     const retry = queryClient.getDefaultOptions().queries?.retry as (count: number, err: unknown) => boolean;
     expect(retry(0, new ApiError({ status: 404, code: 'NOT_FOUND', message: 'missing' }))).toBe(false);
     expect(retry(0, new ApiError({ status: 500, code: 'INTERNAL', message: 'boom' }))).toBe(true);
+    expect(retry(1, new ApiError({ status: 500, code: 'INTERNAL', message: 'boom' }))).toBe(false);
+    expect(retry(0, new ApiError({ status: 503, code: 'INTERNAL' }))).toBe(false);
+    expect(retry(0, new ApiError({ status: 0, code: 'TIMEOUT' }))).toBe(false);
+    expect(retry(0, new ApiError({ status: 0, code: 'OFFLINE' }))).toBe(true);
     expect(retry(2, new Error('network'))).toBe(false);
   });
 
@@ -52,6 +56,15 @@ describe('queryClient & environment', () => {
     stop();
     expect(netUnsub).toHaveBeenCalled();
     expect(appRemove).toHaveBeenCalled();
+  });
+
+  it('saves plans and foods to the device, but no food lists or searches', () => {
+    queryClient.setQueryData(queryKeys.activePlan, { id: 'p1' });
+    queryClient.setQueryData(queryKeys.food('f1'), { id: 'f1' });
+    queryClient.setQueryData(queryKeys.foods({ q: 'rice', mode: 'search' }), { pages: [], pageParams: [] });
+    const saved = dehydrate(queryClient, persistOptions.dehydrateOptions).queries.map((q) => q.queryKey);
+    queryClient.clear();
+    expect(saved).toEqual([queryKeys.activePlan, queryKeys.food('f1')]);
   });
 
   it('builds deterministic query keys', () => {

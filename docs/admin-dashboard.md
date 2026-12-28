@@ -117,7 +117,7 @@ Where people are on the app now, how far new accounts and onboarding get, and on
 counted: docs/product-analytics.md.
 
 ## Live health
-The page asks the server every 5 seconds. `internal/health` counts each answered request by route pattern, and each call to
+The page asks the server every 5 seconds, or every minute for a day or a week. `internal/health` counts each answered request by route pattern, and each call to
 RevenueCat, Ensend, Google and OpenAI, per minute. Counts are written to `health_minutes` and `health_failures` every
 5 seconds and kept for 30 days. The database and Redis are asked at that moment, and failed queries are counted as well.
 

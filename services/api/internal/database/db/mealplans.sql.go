@@ -23,71 +23,6 @@ func (q *Queries) ArchiveActivePlans(ctx context.Context, userID uuid.UUID) erro
 	return err
 }
 
-const createMeal = `-- name: CreateMeal :one
-INSERT INTO meals (plan_id, user_id, date, slot, custom_label, scheduled_time, name, description, image_url, instructions,
-                   prep_minutes, review_status, recommendation_reason)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-RETURNING id, plan_id, user_id, date, slot, custom_label, scheduled_time, name, description, image_url, instructions, prep_minutes, status, status_changed_at, completed_at, review_status, recommendation_reason, is_favourite, created_at, updated_at
-`
-
-type CreateMealParams struct {
-	PlanID               uuid.UUID
-	UserID               uuid.UUID
-	Date                 time.Time
-	Slot                 string
-	CustomLabel          *string
-	ScheduledTime        string
-	Name                 string
-	Description          string
-	ImageUrl             *string
-	Instructions         []string
-	PrepMinutes          *int32
-	ReviewStatus         string
-	RecommendationReason *string
-}
-
-func (q *Queries) CreateMeal(ctx context.Context, arg CreateMealParams) (Meal, error) {
-	row := q.db.QueryRow(ctx, createMeal,
-		arg.PlanID,
-		arg.UserID,
-		arg.Date,
-		arg.Slot,
-		arg.CustomLabel,
-		arg.ScheduledTime,
-		arg.Name,
-		arg.Description,
-		arg.ImageUrl,
-		arg.Instructions,
-		arg.PrepMinutes,
-		arg.ReviewStatus,
-		arg.RecommendationReason,
-	)
-	var i Meal
-	err := row.Scan(
-		&i.ID,
-		&i.PlanID,
-		&i.UserID,
-		&i.Date,
-		&i.Slot,
-		&i.CustomLabel,
-		&i.ScheduledTime,
-		&i.Name,
-		&i.Description,
-		&i.ImageUrl,
-		&i.Instructions,
-		&i.PrepMinutes,
-		&i.Status,
-		&i.StatusChangedAt,
-		&i.CompletedAt,
-		&i.ReviewStatus,
-		&i.RecommendationReason,
-		&i.IsFavourite,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const createMealAction = `-- name: CreateMealAction :exec
 INSERT INTO meal_actions (user_id, client_id, meal_id, action, occurred_at) VALUES ($1, $2, $3, $4, $5)
 `
@@ -109,40 +44,6 @@ func (q *Queries) CreateMealAction(ctx context.Context, arg CreateMealActionPara
 		arg.OccurredAt,
 	)
 	return err
-}
-
-const createMealItem = `-- name: CreateMealItem :one
-INSERT INTO meal_items (meal_id, food_id, position, grams, household_measure)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, meal_id, food_id, position, grams, household_measure
-`
-
-type CreateMealItemParams struct {
-	MealID           uuid.UUID
-	FoodID           uuid.UUID
-	Position         int32
-	Grams            float64
-	HouseholdMeasure *string
-}
-
-func (q *Queries) CreateMealItem(ctx context.Context, arg CreateMealItemParams) (MealItem, error) {
-	row := q.db.QueryRow(ctx, createMealItem,
-		arg.MealID,
-		arg.FoodID,
-		arg.Position,
-		arg.Grams,
-		arg.HouseholdMeasure,
-	)
-	var i MealItem
-	err := row.Scan(
-		&i.ID,
-		&i.MealID,
-		&i.FoodID,
-		&i.Position,
-		&i.Grams,
-		&i.HouseholdMeasure,
-	)
-	return i, err
 }
 
 const createMealPlan = `-- name: CreateMealPlan :one

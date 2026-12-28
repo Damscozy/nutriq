@@ -15,14 +15,18 @@ WITH moves AS (
            max(occurred_at) OVER (PARTITION BY subject_id, visit) AS ended_at
     FROM numbered WHERE screen IS NOT NULL
     WINDOW w AS (PARTITION BY subject_id, visit ORDER BY occurred_at, id)
+), per_visit AS (
+    -- Coming back to the app shows the same screen again, which is not a new view.
+    SELECT subject_id, screen, count(*) FILTER (WHERE previous IS DISTINCT FROM screen) AS views,
+           count(*) FILTER (WHERE following IS NULL) AS exits, max(ended_at) < sqlc.arg(ended_before)::timestamptz AS ended
+    FROM views GROUP BY subject_id, visit, screen
+), per_person AS (
+    SELECT screen, sum(views) AS views, count(*) FILTER (WHERE ended) AS visits, sum(exits) FILTER (WHERE ended) AS exits
+    FROM per_visit GROUP BY subject_id, screen
 )
-SELECT screen::text AS screen,
-       count(DISTINCT subject_id)::bigint AS people,
-       -- Coming back to the app shows the same screen again, which is not a new view.
-       count(*) FILTER (WHERE previous IS DISTINCT FROM screen)::bigint AS views,
-       count(DISTINCT (subject_id, visit)) FILTER (WHERE ended_at < sqlc.arg(ended_before)::timestamptz)::bigint AS visits,
-       count(*) FILTER (WHERE following IS NULL AND ended_at < sqlc.arg(ended_before)::timestamptz)::bigint AS exits
-FROM views GROUP BY screen ORDER BY people DESC, views DESC, screen;
+SELECT screen::text AS screen, count(*)::bigint AS people, sum(views)::bigint AS views, sum(visits)::bigint AS visits,
+       coalesce(sum(exits), 0)::bigint AS exits
+FROM per_person GROUP BY screen ORDER BY people DESC, views DESC, screen;
 
 -- name: ScreensNow :many
 -- The screen each person has open: their latest move reached the server a moment ago, and they have not left since.

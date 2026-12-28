@@ -173,41 +173,34 @@ func (s Service) Get(ctx context.Context, userID uuid.UUID) (Profile, error) {
 }
 
 func load(ctx context.Context, q *db.Queries, userID uuid.UUID) (Profile, error) {
-	u, err := q.GetUserByID(ctx, userID)
+	var u db.User
+	var row db.Profile
+	var hasUser, hasProfile bool
+	var rs []db.UserDietaryRestriction
+	var as []db.UserAllergy
+	var fps []db.UserFoodPreference
+	err := database.Together(q,
+		database.IntoFound(&u, &hasUser, func() (db.User, error) { return q.GetUserByID(ctx, userID) }),
+		database.IntoFound(&row, &hasProfile, func() (db.Profile, error) { return q.GetProfile(ctx, userID) }),
+		database.Into(&rs, func() ([]db.UserDietaryRestriction, error) { return q.ListDietaryRestrictions(ctx, userID) }),
+		database.Into(&as, func() ([]db.UserAllergy, error) { return q.ListAllergies(ctx, userID) }),
+		database.Into(&fps, func() ([]db.UserFoodPreference, error) { return q.ListFoodPreferences(ctx, userID) }))
 	if err != nil {
-		if database.IsNotFound(err) {
-			return Profile{}, httpx.ErrUnauthenticated
-		}
 		return Profile{}, err
 	}
-	var p Profile
-	row, err := q.GetProfile(ctx, userID)
-	switch {
-	case err == nil:
+	if !hasUser {
+		return Profile{}, httpx.ErrUnauthenticated
+	}
+	p := Default(u.FullName)
+	p.UpdatedAt = u.UpdatedAt.UTC()
+	if hasProfile {
 		p = FromRow(row, u.FullName)
-	case database.IsNotFound(err):
-		p = Default(u.FullName)
-		p.UpdatedAt = u.UpdatedAt.UTC()
-	default:
-		return Profile{}, err
-	}
-	rs, err := q.ListDietaryRestrictions(ctx, userID)
-	if err != nil {
-		return Profile{}, err
 	}
 	for _, r := range rs {
 		p.DietaryRestrictions.DietaryRestrictions = append(p.DietaryRestrictions.DietaryRestrictions, DietaryRestriction{Restriction: r.Restriction, Details: r.Details})
 	}
-	as, err := q.ListAllergies(ctx, userID)
-	if err != nil {
-		return Profile{}, err
-	}
 	for _, a := range as {
 		p.Allergies.Allergies = append(p.Allergies.Allergies, Allergy{Allergen: a.Allergen, CustomName: a.CustomName, Severity: a.Severity, Notes: a.Notes})
-	}
-	fps, err := q.ListFoodPreferences(ctx, userID)
-	if err != nil {
-		return Profile{}, err
 	}
 	for _, f := range fps {
 		if f.PreferenceType == "category" {

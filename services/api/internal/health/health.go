@@ -82,7 +82,7 @@ type Recorder struct {
 	mu       sync.Mutex
 	writing  sync.Mutex
 	minutes  map[key]*minute
-	failures []db.AddHealthFailureParams
+	failures []db.AddHealthFailuresParams
 }
 
 func New() *Recorder { return &Recorder{minutes: map[key]*minute{}} }
@@ -114,7 +114,7 @@ func (r *Recorder) record(kind, name string, took time.Duration, o outcome, reas
 	defer r.mu.Unlock()
 	r.merge(key{kind, name, now.Truncate(time.Minute)}, m)
 	if o == failed && len(r.failures) < maxFailures {
-		f := db.AddHealthFailureParams{Kind: kind, Name: name, Reason: reason, At: now}
+		f := db.AddHealthFailuresParams{Kind: kind, Name: name, Reason: reason, At: now}
 		if requestID != "" {
 			f.RequestID = &requestID
 		}
@@ -315,18 +315,15 @@ func (r *Recorder) Flush(ctx context.Context, tx database.TxRunner) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	err := tx.InTx(ctx, func(q *db.Queries) error {
+		rows := make([]db.AddHealthMinutesParams, 0, len(minutes))
 		for k, m := range minutes {
-			if err := q.AddHealthMinute(ctx, db.AddHealthMinuteParams{Kind: k.kind, Name: k.name, Minute: k.minute, Calls: m.calls,
-				Failures: m.failures, Refused: m.refused, TotalMs: m.totalMS, MaxMs: m.maxMS, LastOkAt: m.lastOK, LastFailureAt: m.lastFailure}); err != nil {
-				return err
-			}
+			rows = append(rows, db.AddHealthMinutesParams{Kind: k.kind, Name: k.name, Minute: k.minute, Calls: m.calls,
+				Failures: m.failures, Refused: m.refused, TotalMs: m.totalMS, MaxMs: m.maxMS, LastOkAt: m.lastOK, LastFailureAt: m.lastFailure})
 		}
-		for _, f := range failures {
-			if err := q.AddHealthFailure(ctx, f); err != nil {
-				return err
-			}
+		if err := database.All(q.AddHealthMinutes(ctx, rows).Exec); err != nil || len(failures) == 0 {
+			return err
 		}
-		return nil
+		return database.All(q.AddHealthFailures(ctx, failures).Exec)
 	})
 	if err != nil {
 		r.mu.Lock()

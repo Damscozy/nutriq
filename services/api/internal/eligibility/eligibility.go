@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/mealplans"
@@ -181,23 +182,21 @@ func (c Checker) Check(ctx context.Context, userID uuid.UUID, fs []db.Food) (map
 	if len(fs) == 0 {
 		return out, nil
 	}
-	r, err := mealplans.LoadRestrictions(ctx, c.Q, userID)
-	if err != nil {
-		return nil, err
-	}
 	ids := make([]uuid.UUID, len(fs))
 	for i, f := range fs {
 		ids[i] = f.ID
 	}
-	allergens, err := c.Q.ListEffectiveAllergens(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	attrs, err := c.Q.ListFoodDietaryAttributes(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	sodium, err := c.Q.ListNutrientAmounts(ctx, db.ListNutrientAmountsParams{FoodIds: ids, NutrientCode: "sodium"})
+	var r mealplans.Restrictions
+	var allergens []db.ListEffectiveAllergensRow
+	var attrs []db.FoodDietaryAttribute
+	var sodium []db.ListNutrientAmountsRow
+	err := database.Together(c.Q,
+		database.Into(&r, func() (mealplans.Restrictions, error) { return mealplans.LoadRestrictions(ctx, c.Q, userID) }),
+		database.Into(&allergens, func() ([]db.ListEffectiveAllergensRow, error) { return c.Q.ListEffectiveAllergens(ctx, ids) }),
+		database.Into(&attrs, func() ([]db.FoodDietaryAttribute, error) { return c.Q.ListFoodDietaryAttributes(ctx, ids) }),
+		database.Into(&sodium, func() ([]db.ListNutrientAmountsRow, error) {
+			return c.Q.ListNutrientAmounts(ctx, db.ListNutrientAmountsParams{FoodIds: ids, NutrientCode: "sodium"})
+		}))
 	if err != nil {
 		return nil, err
 	}
