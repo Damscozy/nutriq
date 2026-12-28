@@ -33,7 +33,7 @@ Every drawing here is original to NutriQ. No artwork or code was copied. Wobbo i
 
 Flat shapes on a 100 x 100 grid, with a white die-cut edge drawn for you. To add one, add its list of shapes. Use two to four colours from `stickerColors`, one highlight at the upper left, and check that it reads at 40 pt. Stickers are decorative, so the words beside them must say everything.
 
-The shapes live in `components/ui/stickerShapes.ts`. The admin dashboard draws its stickers and Rodo from the same file, so it may only import plain values.
+The shapes live in `components/ui/stickerShapes.ts`. The admin dashboard and the landing page draw their stickers and Rodo from the same file, so it may only import plain values.
 
 ## Input fields
 

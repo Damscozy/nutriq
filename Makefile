@@ -4,6 +4,7 @@ SHELL := /bin/bash
 API := services/api
 MOBILE := apps/mobile
 ADMIN := apps/admin
+LANDING := apps/landing
 APK_DIR := $(MOBILE)/android/app/build/outputs/apk
 APK := $(APK_DIR)/prod/release/app-prod-release.apk
 DEV_APK := $(APK_DIR)/dev/release/app-dev-release.apk
@@ -12,7 +13,7 @@ API_URL ?= $(PROD_API_URL)
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
-	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke email-samples admin admin-build test-admin \
+	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke email-samples admin admin-build test-admin landing landing-build test-landing \
 	mobile ios android web deploy prebuild pods apk apk-dev apk-install apk-dev-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
@@ -122,7 +123,21 @@ admin-build: $(ADMIN)/node_modules ## Build the admin dashboard into the files t
 test-admin: $(ADMIN)/node_modules ## Typecheck and test the admin dashboard
 	@cd $(ADMIN) && npm run typecheck && npm test
 
-deploy: admin-build ## Deploy the API and the admin dashboard to Cloudflare (docs/deployment.md)
+##@ Landing page (docs/landing-page.md)
+
+$(LANDING)/node_modules: $(LANDING)/package-lock.json
+	@cd $(LANDING) && npm ci && touch node_modules
+
+landing: $(LANDING)/node_modules ## Start the landing page on http://localhost:5175
+	@cd $(LANDING) && npm run dev
+
+landing-build: $(LANDING)/node_modules ## Build the landing page into the files the Worker serves
+	@cd $(LANDING) && npm run build
+
+test-landing: $(LANDING)/node_modules ## Typecheck and test the landing page
+	@cd $(LANDING) && npm run typecheck && npm test
+
+deploy: admin-build landing-build ## Deploy the API, the admin dashboard and the landing page to Cloudflare (docs/deployment.md)
 	@cd $(API)/cloudflare && npm ci --silent && npm run deploy
 
 ##@ Mobile (Expo / iOS / Android / Web)
@@ -198,7 +213,7 @@ mobile-verify: ## Run mobile typecheck, lint, and Jest tests
 
 ##@ All
 
-test: test-api test-mobile test-admin ## Run unit tests for API, mobile and the admin dashboard
+test: test-api test-mobile test-admin test-landing ## Run unit tests for API, mobile, the admin dashboard and the landing page
 
 lint: ## Run go vet, gofmt check, TypeScript typecheck, and ESLint
 	@cd $(API) && go vet ./...
