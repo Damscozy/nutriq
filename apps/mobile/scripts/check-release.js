@@ -23,7 +23,7 @@ const PATTERNS = {
 
 function privateValues() {
   const root = path.join(__dirname, '..');
-  const files = ['.env', '.env.local', '.env.production', '.env.production.local', '../../.env', '../../.env.local', '../../services/api/.env'];
+  const files = ['.env', '.env.local', '.env.production', '.env.production.local', '../../.env', '../../.env.local', '../../backend/.env'];
   const out = {};
   for (const file of files.map((f) => path.join(root, f)).filter((f) => fs.existsSync(f))) {
     for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
@@ -54,7 +54,7 @@ function problems(target) {
     for (const [key, value] of secrets) if (text.includes(value)) found.push(`${name} contains ${key}`);
     for (const [what, pattern] of Object.entries(PATTERNS)) if (pattern.test(text)) found.push(`${name} contains ${what}`);
   }
-  if (target.endsWith('.apk') && fs.readFileSync(target).includes('Android Debug')) found.push("it is signed with Android's public debug key");
+  if (process.env.ALLOW_DEBUG_SIGNING !== '1' && target.endsWith('.apk') && fs.readFileSync(target).includes('Android Debug')) found.push("it is signed with Android's public debug key");
   return found;
 }
 

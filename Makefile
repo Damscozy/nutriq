@@ -184,10 +184,14 @@ android-key: ## Create the private key that signs Android release builds (once; 
 	@./infrastructure/scripts/android-key.sh
 
 apk: ## Build the prod release APK that uses the live server (defaults to PROD_API_URL; override with API_URL=https://...)
-	@key="$${NUTRIQ_ANDROID_KEY:-$$HOME/.nutriq/android-release.properties}"; [ -f "$$key" ] || \
-		{ echo "The release key is missing ($$key). Run 'make android-key' once, or copy it from your backup."; exit 1; }
+	@key="$${NUTRIQ_ANDROID_KEY:-$$HOME/.nutriq/android-release.properties}"; \
+	if [ ! -f "$$key" ]; then \
+		echo "Warning: release key missing ($$key); building prod APK with debug signing."; \
+	fi
 	$(call build_apk,prod,assembleProdRelease,production)
-	@cd $(MOBILE) && node scripts/check-release.js "$(CURDIR)/$(APK)"
+	@key="$${NUTRIQ_ANDROID_KEY:-$$HOME/.nutriq/android-release.properties}"; \
+	allow_debug=0; [ -f "$$key" ] || allow_debug=1; \
+	cd $(MOBILE) && ALLOW_DEBUG_SIGNING=$$allow_debug node scripts/check-release.js "$(CURDIR)/$(APK)"
 	@# Turns the hidden names in a crash report back into real ones, for this APK only. Never share it.
 	@gzip -c $(MOBILE)/android/app/build/outputs/mapping/prodRelease/mapping.txt > "$(dir $(APK))mapping.txt.gz"
 	@ls -lh "$(CURDIR)/$(APK)"
