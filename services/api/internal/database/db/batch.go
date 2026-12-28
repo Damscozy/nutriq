@@ -272,3 +272,57 @@ func (b *CreateMealsBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
+
+const saveDelivery = `-- name: SaveDelivery :batchexec
+UPDATE message_deliveries SET status = $1, ticket_id = $2, error = $3, updated_at = now()
+WHERE id = $4
+`
+
+type SaveDeliveryBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type SaveDeliveryParams struct {
+	Status   string
+	TicketID *string
+	Error    *string
+	ID       uuid.UUID
+}
+
+func (q *Queries) SaveDelivery(ctx context.Context, arg []SaveDeliveryParams) *SaveDeliveryBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.Status,
+			a.TicketID,
+			a.Error,
+			a.ID,
+		}
+		batch.Queue(saveDelivery, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &SaveDeliveryBatchResults{br, len(arg), false}
+}
+
+func (b *SaveDeliveryBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *SaveDeliveryBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}

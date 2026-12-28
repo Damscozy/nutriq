@@ -3,6 +3,7 @@ package email
 import (
 	"fmt"
 	"html/template"
+	"strings"
 	"time"
 )
 
@@ -238,11 +239,24 @@ func HouseholdJoined(name, member, household string) Email {
 		Button: "See my household", ButtonURL: inApp("household")}
 }
 
-// ---- News. Only for people who asked for it: unsubscribe is required. shortcut: not sent yet, see above. ----
+// ---- News. Only for people who asked for it: unsubscribe is required. shortcut: only Newsletter is sent, see above. ----
 
-func Newsletter(subject, title, intro string, stories []Section, unsubscribe string) Email {
-	return Email{Subject: subject, Preheader: intro, Sticker: "rice", Tint: yolk, Title: title,
-		Intro: []string{intro}, Sections: stories, Button: "Open NutriQ", ButtonURL: inApp(""), Unsubscribe: template.URL(unsubscribe)}
+// UnsubscribeURL opens the page that turns newsletters off (cloudflare/public/unsubscribe.html). The part after # is not
+// sent to the server until the person presses the button, so a mail scanner that opens links unsubscribes nobody.
+func UnsubscribeURL(token string) string { return host + "/unsubscribe#" + token }
+
+// Newsletter is written by staff in the dashboard (internal/messages). A blank line in intro starts a new paragraph, and
+// screen is what the button opens in the app.
+func Newsletter(subject, title, intro string, stories []Section, screen, unsubscribe string) Email {
+	var paragraphs []string
+	for _, p := range strings.Split(intro, "\n\n") {
+		if p = strings.TrimSpace(p); p != "" {
+			paragraphs = append(paragraphs, p)
+		}
+	}
+	preheader := []rune(strings.Join(strings.Fields(intro), " "))
+	return Email{Subject: subject, Preheader: string(preheader[:min(len(preheader), 140)]), Sticker: "rice", Tint: yolk, Title: title,
+		Intro: paragraphs, Sections: stories, Button: "Open NutriQ", ButtonURL: inApp(screen), Unsubscribe: template.URL(unsubscribe)}
 }
 
 func ProductUpdate(title, intro string, changes []Section, unsubscribe string) Email {

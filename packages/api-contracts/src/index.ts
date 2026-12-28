@@ -938,6 +938,7 @@ export interface DataExport {
   hydration_entries: unknown[];
   body_measurements: unknown[];
   consents: unknown[];
+  message_preferences: Omit<MessagePreferences, 'asked'> | null;
   profile_changes: unknown[];
   conversations: unknown[];
   exported_at: string;
@@ -1058,6 +1059,15 @@ export interface AnalyticsIngestResult {
 }
 export interface AnalyticsConsent {
   enabled: boolean;
+}
+
+// ---- News from NutriQ: what a person agreed to receive ----
+
+export interface MessagePreferences {
+  news_push: boolean;
+  news_email: boolean;
+  /** False until the person has answered once. */
+  asked: boolean;
 }
 
 // ---- Feedback and food corrections (Phase 11) ----

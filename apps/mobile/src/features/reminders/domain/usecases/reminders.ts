@@ -22,6 +22,8 @@ export function createReminderUseCases(settings: ReminderSettingsRepository, not
     },
     /** The timezone or permission may have changed while the app was away. */
     resync: () => notifier.resync(),
+    /** Stops messages to this phone. Needs the session, so call it before sign-out ends it. */
+    forgetDevice: () => notifier.unregisterDevice(),
     clear: () => notifier.clear(),
 
     permission: () => notifier.permission(),

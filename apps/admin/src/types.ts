@@ -362,3 +362,24 @@ export interface HealthReport {
   providers: HealthItem[];
   failures: { kind: 'endpoint' | 'provider'; name: string; reason: string; request_id: string | null; at: string }[];
 }
+
+export interface MessageInput {
+  id: string;
+  channel: 'push' | 'email';
+  kind: 'news' | 'service';
+  content: { subject: string; title: string; body: string; screen: string; stories: { title: string; body: string }[] };
+  audience: { tiers: string[]; countries: string[] };
+}
+export interface Message extends Omit<MessageInput, 'content'> {
+  content: Partial<MessageInput['content']> & { title: string; body: string };
+  status: 'sending' | 'sent' | 'cancelled';
+  sent_by: string | null;
+  created_at: string;
+  finished_at: string | null;
+  counts: Partial<Record<'queued' | 'sending' | 'accepted' | 'sent' | 'failed' | 'skipped', number>>;
+  errors: Record<string, number>;
+}
+export interface Reach {
+  people: number;
+  phones: number;
+}

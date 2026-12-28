@@ -12,6 +12,8 @@ export interface ReminderHandlers {
   onEaten(mealId: string): void;
   onOpenMeal(mealId: string): void;
   onOpenHome(): void;
+  /** A message from the dashboard; `screen` is what it wants to open. */
+  onOpenMessage(screen: string): void;
 }
 
 /** The phone's own notifications. */
@@ -29,5 +31,6 @@ export interface ReminderNotifier {
   clear(): Promise<void>;
   listen(handlers: ReminderHandlers): () => void;
   registerDevice(): Promise<string | null>;
+  unregisterDevice(): Promise<void>;
   speak(text: string, voice: ReminderSettings['voice']): void;
 }

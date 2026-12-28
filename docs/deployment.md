@@ -72,7 +72,7 @@ Set these as secrets in your platform (never in the image or the repository):
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Your transactional email provider. Quote `MAIL_FROM` in `.env` files: `MAIL_FROM="NutriQ <no-reply@yourdomain>"` |
 | `OPENAI_API_KEY` | Optional. Without it, the assistant, AI planning and AI insights return `503 AI_NOT_CONFIGURED`. |
 | `OPENAI_MODEL`, `OPENAI_BASE_URL` | defaults `gpt-4.1-mini`, `https://api.openai.com/v1` |
-| `EXPO_PUSH_ACCESS_TOKEN` | Reserved for server push (see [Known gaps](#known-gaps)) |
+| `EXPO_PUSH_ACCESS_TOKEN` | Only if "enhanced push security" is on in the Expo account (see [messages.md](messages.md)) |
 
 ## 3. First release
 
@@ -117,6 +117,7 @@ API_URL=https://staging.example.com/api/v1 API_LOG=/path/to/api.log ./infrastruc
 4. Notifications:
    - Meal and water reminders are scheduled **on the device**, so they need no server setup.
    - Android 13+ asks for notification permission. Exact alarms (`SCHEDULE_EXACT_ALARM`) are declared in `app.config.ts`.
+   - Messages from the dashboard need Firebase (Android) and an Apple key (iPhone): see [messages.md](messages.md).
    - Push tokens are registered with the API only when the app runs on a physical device.
 
 ### Over-the-air updates
@@ -148,6 +149,6 @@ after a restart, which the person chooses on Home or in Profile.
 
 ## Known gaps
 
-- **Server push sending is not built yet.** Devices register push tokens (`POST /devices`), but the worker does not send pushes yet. ADR-006 describes the planned uses: plan flagged for review and a weekly summary. Local reminders don't depend on it.
+- **Automatic pushes are not built yet**, such as a plan flagged for review or a weekly summary (ADR-006). The dashboard sends notifications by hand ([messages.md](messages.md)). Local reminders don't depend on either.
 - **Nutrition data** in the seed catalogue is unverified (see step 3).
 - **OpenAI** behaviour has been tested only with a scripted model. Test against your key in staging before launch.

@@ -16,7 +16,8 @@ const STATES: Record<HealthState, [Tone, string]> = {
 
 const PROVIDERS: Record<string, [string, string]> = {
   database: ['Database', 'Keeps everything'],
-  email: ['Email', 'Codes, password resets and invites'],
+  email: ['Email', 'Codes, password resets, invites and newsletters'],
+  push: ['Notifications', 'Expo, which passes them to Firebase and Apple'],
   revenuecat_purchases: ['RevenueCat purchases', 'Checks what a customer has paid for'],
   revenuecat_prices: ['RevenueCat prices', 'Reads and changes store prices'],
   google: ['Google sign-in', 'Checks people who sign in with Google'],

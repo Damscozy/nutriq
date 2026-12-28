@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
-import { onSignOut } from '@/core/domain/sign-out';
+import { beforeSignOut, onSignOut } from '@/core/domain/sign-out';
 import { useMealAction, useUpcomingMeals } from '@/features/plans/presentation/queries';
 import { useToday } from '@/hooks/useToday';
 
+import { messageScreen } from '../../domain/usecases/message-screen';
 import { reminderUseCases } from '../../di';
 import { useReminderSettings } from '../queries';
 
@@ -34,11 +35,14 @@ export function useReminderSync(): void {
       onEaten: (id) => void latestAct.current(id, 'complete'),
       onOpenMeal: (id) => router.push({ pathname: '/meal/[id]', params: { id } }),
       onOpenHome: () => router.navigate('/'),
+      onOpenMessage: (screen) => router.navigate(messageScreen(screen)),
     });
+    const unsubBefore = beforeSignOut(() => reminderUseCases.forgetDevice());
     const unsub = onSignOut(() => void reminderUseCases.clear());
     return () => {
       stop();
       unsub();
+      unsubBefore();
     };
   }, []);
 

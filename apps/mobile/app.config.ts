@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import seasons from './src/features/seasons/domain/seasons.json';
@@ -11,6 +14,22 @@ const EAS_PROJECT_ID = '4f0e3a93-c8bb-46e1-9fba-41f0b3d04549';
 
 /** `dev` is a second app that installs beside the real one on Android (plugins/withFlavors.js). */
 const isDev = process.env.APP_FLAVOR === 'dev';
+
+/**
+ * Firebase delivers push notifications on Android (docs/messages.md). Without its file, or when the file does not list
+ * this app, the build still works and the app just gets no messages. The file is public, not a secret.
+ */
+const FIREBASE_FILE = './google-services.json';
+const ANDROID_PACKAGE = 'com.nutriq.app';
+function firebaseFile(): string | undefined {
+  const file = path.join(__dirname, FIREBASE_FILE);
+  if (!fs.existsSync(file)) return undefined;
+  const { client } = JSON.parse(fs.readFileSync(file, 'utf8')) as { client: { client_info: { android_client_info: { package_name: string } } }[] };
+  const app = isDev ? `${ANDROID_PACKAGE}.dev` : ANDROID_PACKAGE;
+  if (client.some((c) => c.client_info.android_client_info.package_name === app)) return FIREBASE_FILE;
+  console.warn(`google-services.json has no app ${app}: this build gets no push notifications.`);
+  return undefined;
+}
 
 /** Shown by iOS the first time Face ID is used. Both plugins write the same Info.plist key. */
 const FACE_ID_REASON = 'NutriQ uses Face ID to sign you in and to unlock the app.';
@@ -43,7 +62,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
   },
   android: {
-    package: 'com.nutriq.app',
+    package: ANDROID_PACKAGE,
+    googleServicesFile: firebaseFile(),
     adaptiveIcon: {
       backgroundColor: '#FFC933',
       foregroundImage: './assets/images/android-icon-foreground.png',

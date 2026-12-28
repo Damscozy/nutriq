@@ -585,6 +585,38 @@ type MealPlan struct {
 	UpdatedAt      time.Time
 }
 
+type Message struct {
+	ID         uuid.UUID
+	Channel    string
+	Kind       string
+	Status     string
+	Content    json.RawMessage
+	Audience   json.RawMessage
+	CreatedBy  *uuid.UUID
+	CreatedAt  time.Time
+	FinishedAt *time.Time
+}
+
+type MessageDelivery struct {
+	ID        uuid.UUID
+	MessageID uuid.UUID
+	UserID    uuid.UUID
+	PushToken *string
+	Status    string
+	Attempts  int32
+	TicketID  *string
+	Error     *string
+	UpdatedAt time.Time
+}
+
+type MessagePreference struct {
+	UserID           uuid.UUID
+	NewsPush         bool
+	NewsEmail        bool
+	UnsubscribeToken uuid.UUID
+	UpdatedAt        time.Time
+}
+
 type Nutrient struct {
 	Code          string
 	Name          string

@@ -1372,3 +1372,74 @@ td small.beside {
     transition: none !important;
   }
 }
+
+/* Messages: the form, with what people will see beside it. */
+.compose {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.compose > * {
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .compose {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .preview {
+    position: sticky;
+    top: 16px;
+  }
+}
+.story {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.story > .field {
+  width: 100%;
+}
+.preview {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.preview figcaption {
+  color: var(--soft);
+  font-weight: 600;
+}
+.note-card,
+.letter {
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.note-card {
+  display: grid;
+  gap: 2px;
+  padding: 14px 18px;
+}
+.note-card small {
+  color: var(--soft);
+}
+.letter-top {
+  padding: 18px 22px;
+  font-weight: 800;
+}
+.letter-body {
+  display: grid;
+  gap: 12px;
+  padding: 22px;
+}
+.letter-body h3,
+.letter-body h4 {
+  margin: 0;
+}
+.letter-body p {
+  color: var(--soft);
+}
+.letter-body .button {
+  justify-self: center;
+  pointer-events: none;
+}

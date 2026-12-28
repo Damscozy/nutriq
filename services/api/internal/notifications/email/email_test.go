@@ -31,7 +31,7 @@ func samples() map[string]Email {
 		"18-support-reply":      SupportReply("Ada", "My lunch reminder came late.", "Thank you for telling us. Turn on exact alarms in Notifications and it will come on time."),
 		"19-plan-ready":         PlanReady("Ada", 7), "20-weekly-summary": WeeklySummary("Ada", Week{17, 21, 1980, 5}, stop),
 		"21-household-invite": HouseholdInvite("Ada", "Obi family", "KX7P2M"), "22-household-joined": HouseholdJoined("Ada", "Tobi", "Obi family"),
-		"23-newsletter":     Newsletter("Eat well in January", "Eat well in January", "Three ideas for the new year.", []Section{{"Shop once a week", long}, {"Cook beans in bulk", long}}, stop),
+		"23-newsletter":     Newsletter("Eat well in January", "Eat well in January", "Three ideas for the new year.", []Section{{"Shop once a week", long}, {"Cook beans in bulk", long}}, "", stop),
 		"24-product-update": ProductUpdate("Reminders before meals", "Choose how long before each meal you hear from us.", []Section{{"How it works", long}}, stop),
 		"25-miss-you":       MissYou("Ada", stop),
 		"26-staff-invite":   StaffInvite("Ada", "Tobi Ade", "Admin", "ada@example.com", "Abcd-2345-efgh", host+"/admin/", soon),

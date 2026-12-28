@@ -33,6 +33,7 @@ const (
 const (
 	Database  = "database"
 	Email     = "email"
+	Push      = "push"
 	Purchases = "revenuecat_purchases"
 	Prices    = "revenuecat_prices"
 	Google    = "google"

@@ -47,6 +47,7 @@ import type {
   HydrationEntry,
   HydrationHistoryPoint,
   HydrationRecommendation,
+  MessagePreferences,
   Meal,
   MealPlan,
   MealPlanSummary,
@@ -290,6 +291,11 @@ export const analyticsApi = {
   send: (events: AnalyticsEventInput[]) => api.post<AnalyticsIngestResult>('/analytics/events', { events }, { retries: 0 }),
   consent: (o?: Opts) => api.get<AnalyticsConsent>('/analytics/consent', o),
   setConsent: (enabled: boolean) => api.put<AnalyticsConsent>('/analytics/consent', { enabled }),
+};
+
+export const messagesApi = {
+  preferences: (o?: Opts) => api.get<MessagePreferences>('/me/message-preferences', o),
+  setPreferences: (body: Omit<MessagePreferences, 'asked'>) => api.put<MessagePreferences>('/me/message-preferences', body),
 };
 
 export const feedbackApi = {

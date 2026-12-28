@@ -64,6 +64,7 @@ type Export struct {
 	HydrationEntries json.RawMessage         `json:"hydration_entries"`
 	BodyMeasurements json.RawMessage         `json:"body_measurements"`
 	Consents         json.RawMessage         `json:"consents"`
+	MessagePrefs     json.RawMessage         `json:"message_preferences"`
 	ProfileChanges   json.RawMessage         `json:"profile_changes"`
 	Conversations    json.RawMessage         `json:"conversations"`
 	Feedback         json.RawMessage         `json:"feedback"`
@@ -95,6 +96,7 @@ func (s Service) Export(ctx context.Context, userID uuid.UUID) (Export, error) {
 		HydrationEntries json.RawMessage `json:"hydration_entries"`
 		BodyMeasurements json.RawMessage `json:"body_measurements"`
 		Consents         json.RawMessage `json:"consents"`
+		MessagePrefs     json.RawMessage `json:"message_preferences"`
 		ProfileChanges   json.RawMessage `json:"profile_changes"`
 		Conversations    json.RawMessage `json:"conversations"`
 		Feedback         json.RawMessage `json:"feedback"`
@@ -107,7 +109,7 @@ func (s Service) Export(ctx context.Context, userID uuid.UUID) (Export, error) {
 	}
 	s.Auth.SendEmail(ctx, u.Email, email.DataExported(u.FirstName))
 	return Export{User: u, Profile: p, Preferences: pr, MealPlans: parts.MealPlans, HydrationEntries: parts.HydrationEntries,
-		BodyMeasurements: parts.BodyMeasurements, Consents: parts.Consents, ProfileChanges: parts.ProfileChanges, Conversations: parts.Conversations,
+		BodyMeasurements: parts.BodyMeasurements, Consents: parts.Consents, MessagePrefs: parts.MessagePrefs, ProfileChanges: parts.ProfileChanges, Conversations: parts.Conversations,
 		Feedback: parts.Feedback, RecFeedback: parts.RecFeedback, InferredPrefs: parts.InferredPrefs, Household: parts.Household, ExportedAt: time.Now().UTC()}, nil
 }
 

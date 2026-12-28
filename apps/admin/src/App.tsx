@@ -11,6 +11,7 @@ import { Experiments } from './pages/Experiments';
 import { Features } from './pages/Features';
 import { Feedback } from './pages/Feedback';
 import { Foods } from './pages/Foods';
+import { Messages } from './pages/Messages';
 import { Overview } from './pages/Overview';
 import { People } from './pages/People';
 import { Plans } from './pages/Plans';
@@ -57,6 +58,7 @@ const NAV: { group: string; items: Item[] }[] = [
     group: 'People',
     items: [
       { path: 'users', title: 'Users', field: 'peach', sticker: 'person', roles: ADMIN, page: (me, id) => <People me={me} id={id} /> },
+      { path: 'messages', title: 'Messages', field: 'leaf', sticker: 'bell', roles: ADMIN, page: (me) => <Messages me={me} /> },
       { path: 'feedback', title: 'Feedback', field: 'lilac', sticker: 'chat', roles: ['admin', 'nutrition_data_manager'], page: (_, id) => <Feedback id={id} /> },
       { path: 'analytics', title: 'Analytics', field: 'sky', sticker: 'search', roles: ['admin', 'analyst'], page: () => <Analytics /> },
       { path: 'screens', title: 'Screens', field: 'peach', sticker: 'flame', roles: ['admin', 'analyst'], page: () => <Screens /> },

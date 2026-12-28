@@ -189,7 +189,7 @@ endpoints return `403 EMAIL_NOT_VERIFIED`.
 ### Account
 - `GET /me` → `User`
 - `DELETE /me` body `{password}` (or `{confirm:"DELETE"}` for accounts without a password) → `204` hard-deletes user and all owned rows (cascade).
-- `GET /me/export` → `200 { user, profile, preferences, meal_plans, hydration_entries, body_measurements, consents, profile_changes, conversations, exported_at }` (NDPA data portability).
+- `GET /me/export` → `200 { user, profile, preferences, meal_plans, hydration_entries, body_measurements, consents, message_preferences, profile_changes, conversations, exported_at }` (NDPA data portability).
 
 ### Onboarding
 Nine steps: 1 personal, 2 measurements (optional), 3 goals, 4 activity, 5 food preferences, 6 restrictions + allergies,
@@ -456,6 +456,17 @@ user's country and tier added on the server. Health, diet, allergy, weight, amou
   `GET /admin/analytics/events?from&to`, `GET /admin/analytics/funnel?steps=a,b,c&from&to&window_hours`,
   `GET /admin/analytics/retention?weeks` (weekly cohorts), `GET /admin/analytics/export.csv?from&to` (daily aggregates),
   `GET /admin/analytics/screens?from&to` (screens open now, use and exits per screen, sign-up and onboarding steps).
+
+### Messages from the dashboard
+docs/messages.md. Nobody gets news without saying yes.
+- `GET /me/message-preferences` → `{ news_push, news_email, asked }`; `PUT` `{ news_push, news_email }` (both required).
+- `POST /unsubscribe` `{ token }` (no sign-in, 30/min per IP) → `204`; `404` for an unknown token.
+- Admin (role `admin`): `POST /admin/messages` `{ id, channel: push|email, kind: news|service, content: { subject?, title,
+  body, stories?, screen }, audience: { tiers, countries } }` queues it and answers with the message. The client makes `id`;
+  the same `id` again sends nothing. `409` when nobody can receive it. `POST /admin/messages/test` (same body, only to the
+  caller) → `204`; `GET /admin/messages/reach?channel&kind&tiers&countries` → `{ people, phones }`;
+  `GET /admin/messages?before` → `{ items, next_before }`; `POST /admin/messages/{id}/cancel`.
+- A notification carries `{ kind: "message", screen }`. The app opens only screens it knows, otherwise Home.
 
 ### Live health
 - `GET /admin/health?minutes=60` (role `admin`, 1–10080) → `{ as_of, minutes, endpoints, providers, failures }`. An endpoint

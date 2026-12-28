@@ -16,6 +16,8 @@ import type { Meal, ReminderSettings } from '@/types/api';
 import { deviceTimezone } from '@/utils/format';
 
 const CHANNEL = 'reminders';
+/** For messages from the dashboard. The server names it too (services/api/internal/notifications/push). */
+const NEWS_CHANNEL = 'news';
 const MEAL_CATEGORY = 'meal_reminder';
 export const ACTION_DONE = 'mark_eaten';
 export const ACTION_SNOOZE = 'snooze';
@@ -25,6 +27,7 @@ let currentSettings: ReminderSettings | null = null;
 let currentMeals: Meal[] | null = null;
 let syncing: Promise<unknown> = Promise.resolve();
 let asked = false;
+let pushToken: string | null = null;
 
 /** One-time setup: foreground presentation, the Android channel and the meal action buttons. */
 export async function configureNotifications(): Promise<void> {
@@ -38,6 +41,11 @@ export async function configureNotifications(): Promise<void> {
       name: 'Meal and water reminders',
       // eslint-disable-next-line import/namespace -- re-exported via `export *`, which the lint resolver misses
       importance: Notifications.AndroidImportance.HIGH,
+    });
+    await Notifications.setNotificationChannelAsync(NEWS_CHANNEL, {
+      name: 'Messages from NutriQ',
+      // eslint-disable-next-line import/namespace -- as above
+      importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
   await Notifications.setNotificationCategoryAsync(MEAL_CATEGORY, [
@@ -55,7 +63,10 @@ export async function notificationPermission(): Promise<NotificationPermission> 
 export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   const p = await Notifications.requestPermissionsAsync();
-  if (p.granted) await resyncReminders();
+  if (p.granted) {
+    void registerPushDevice().catch(() => undefined);
+    await resyncReminders();
+  }
   return p.granted;
 }
 
@@ -151,7 +162,8 @@ export function startReminderListeners(handlers: ReminderHandlers): () => void {
   const received = Notifications.addNotificationReceivedListener((n) => {
     const s = currentSettings;
     if (!s?.voice.enabled) return;
-    const { title, body } = n.request.content;
+    const { title, body, data } = n.request.content;
+    if (data?.kind === 'message') return;
     speak([title, body].filter(Boolean).join('. '), s.voice);
   });
   const response = Notifications.addNotificationResponseReceivedListener((res) => {
@@ -165,7 +177,7 @@ export function startReminderListeners(handlers: ReminderHandlers): () => void {
 
 export async function handleResponse(handlers: ReminderHandlers, res: Notifications.NotificationResponse): Promise<void> {
   const req = res.notification.request;
-  const data = req.content.data as { kind?: string; meal_id?: string | null };
+  const data = req.content.data as { kind?: string; meal_id?: string | null; screen?: string };
   const mealId = data.meal_id ?? undefined;
   await Notifications.dismissNotificationAsync(req.identifier).catch(() => undefined);
   if (res.actionIdentifier === ACTION_SNOOZE) {
@@ -183,13 +195,14 @@ export async function handleResponse(handlers: ReminderHandlers, res: Notificati
   }
   if (res.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
     if (mealId) handlers.onOpenMeal(mealId);
+    else if (data.kind === 'message') handlers.onOpenMessage(data.screen ?? '');
     else if (data.kind === 'hydration') handlers.onOpenHome();
   }
 }
 
 /**
- * Registers this device for server-side pushes (plan flagged for review, AI plan ready). Needs an EAS project id
- * (`EAS_PROJECT_ID`) and a physical device; otherwise it does nothing and local reminders still work.
+ * Registers this phone for messages from the dashboard. Android needs Firebase in the build (docs/messages.md), and both
+ * need a real phone; otherwise it does nothing and local reminders still work.
  */
 export async function registerPushDevice(): Promise<string | null> {
   const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
@@ -197,7 +210,16 @@ export async function registerPushDevice(): Promise<string | null> {
   if ((await notificationPermission()) !== 'granted') return null;
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
   await remindersApi.registerDevice({ push_token: token, platform: Platform.OS === 'ios' ? 'ios' : 'android', timezone: deviceTimezone() });
+  pushToken = token;
   return token;
+}
+
+/** Before sign-out, so that this phone gets nothing meant for the person who left. */
+export async function unregisterPushDevice(): Promise<void> {
+  if (!pushToken) return;
+  const token = pushToken;
+  pushToken = null;
+  await remindersApi.unregisterDevice(token);
 }
 
 export const reminderNotifier: ReminderNotifier = {
@@ -212,5 +234,6 @@ export const reminderNotifier: ReminderNotifier = {
   clear: clearReminders,
   listen: startReminderListeners,
   registerDevice: registerPushDevice,
+  unregisterDevice: unregisterPushDevice,
   speak,
 };

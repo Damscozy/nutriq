@@ -18,6 +18,7 @@ const AREAS: Record<string, string> = {
   food: 'Food',
   feedback: 'Feedback',
   webhook: 'Purchase event',
+  message: 'Message',
 };
 
 export function Activity() {

@@ -14,6 +14,8 @@ SELECT json_build_object(
         FROM body_measurements w WHERE w.user_id = $1), '[]'::json),
     'consents', COALESCE((SELECT json_agg(json_build_object('document', c.document, 'version', c.version, 'source', c.source,
         'accepted_at', c.accepted_at) ORDER BY c.accepted_at) FROM user_consents c WHERE c.user_id = $1), '[]'::json),
+    'message_preferences', (SELECT json_build_object('news_push', mp.news_push, 'news_email', mp.news_email, 'updated_at', mp.updated_at)
+        FROM message_preferences mp WHERE mp.user_id = $1),
     'profile_changes', COALESCE((SELECT json_agg(json_build_object('section', l.section, 'fields', l.fields, 'source', l.source,
         'changed_at', l.changed_at) ORDER BY l.changed_at) FROM profile_change_log l WHERE l.user_id = $1), '[]'::json),
     'conversations', COALESCE((SELECT json_agg(json_build_object('id', c.id, 'title', c.title, 'created_at', c.created_at,
