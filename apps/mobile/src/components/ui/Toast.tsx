@@ -7,7 +7,6 @@ import { create } from 'zustand';
 
 import { shadows, sizes, useTheme, type FieldName } from '@/theme';
 import { SheetsHidden } from './BottomSheet';
-import { Button } from './Button';
 import { DROP, useEntrance } from './motion';
 import { Sticker, type StickerName } from './Sticker';
 import { Text } from './Text';
@@ -50,40 +49,76 @@ function Banner({ notice: n }: { notice: Notice }) {
   }, [n]);
 
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', top: top + spacing.sm, left: spacing.lg, right: spacing.lg, alignItems: 'center' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: top + spacing.sm, left: spacing.md, right: spacing.md, alignItems: 'center' }}>
       <Animated.View
         accessibilityRole="alert"
         style={[
-          { width: '100%', maxWidth: sizes.maxContentWidth, padding: spacing.md, gap: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+          {
+            width: '100%',
+            maxWidth: sizes.maxContentWidth,
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingVertical: spacing.sm + 2,
+            paddingLeft: roomy ? spacing.sm + 2 : spacing.md,
+            paddingRight: spacing.sm + 2,
+            gap: spacing.sm + 2,
+            borderRadius: roomy ? radii.full : radii.lg,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+          },
           shadows.lg,
           enter(DROP, 320),
         ]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          {roomy ? (
-            <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: fields[n.field] }}>
-              <Sticker name={n.icon} size={30} />
-            </View>
-          ) : null}
-          <View style={{ flex: 1 }}>
-            <Text variant="bodyStrong">{n.title}</Text>
-            <Text variant="caption" tone="secondary">
-              {n.message}
-            </Text>
+        {roomy ? (
+          <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: fields[n.field] }}>
+            <Sticker name={n.icon} size={22} />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={spacing.md} style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}>
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.textSecondary} strokeWidth={2.5} strokeLinecap="round">
-              <Path d="M6 6l12 12M18 6L6 18" />
-            </Svg>
-          </Pressable>
+        ) : null}
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {n.title}
+          </Text>
+          <Text variant="caption" tone="secondary" numberOfLines={2}>
+            {n.message}
+          </Text>
         </View>
-        <Button
-          title={n.action}
-          size="sm"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={n.action}
           onPress={() => {
             close();
             n.onAction();
           }}
-        />
+          style={({ pressed }) => ({
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.xs + 3,
+            borderRadius: radii.full,
+            backgroundColor: colors.primary,
+            opacity: pressed ? 0.85 : 1,
+          })}>
+          <Text variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>
+            {n.action}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          onPress={close}
+          hitSlop={spacing.sm}
+          style={({ pressed }) => ({
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.surfaceMuted,
+            opacity: pressed ? 0.6 : 1,
+          })}>
+          <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={colors.textSecondary} strokeWidth={2.5} strokeLinecap="round">
+            <Path d="M6 6l12 12M18 6L6 18" />
+          </Svg>
+        </Pressable>
       </Animated.View>
     </View>
   );
