@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import catalogue from '../../../services/api/internal/foods/seeddata/foods.json';
 import { FOODS, total } from './foods';
@@ -52,11 +52,13 @@ describe('the page’s script', () => {
       observe() {}
     } as unknown as typeof IntersectionObserver;
     HTMLMediaElement.prototype.play = async () => {};
+    globalThis.fetch = async () => new Response('clip');
+    URL.createObjectURL = () => 'blob:clip';
     await import('./main');
   });
-  it('jumps to a part of the demo', () => {
+  it('jumps to a part of the demo', async () => {
     $('[data-at="7.7"]').click();
-    expect($<HTMLVideoElement>('video').currentTime).toBe(7.7);
+    await vi.waitFor(() => expect($<HTMLVideoElement>('video').currentTime).toBe(7.7));
   });
   it('takes suya off and blocks it for a peanut allergy', () => {
     const suya = $<HTMLButtonElement>('[data-food=beef-suya]');

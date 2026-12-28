@@ -34,8 +34,26 @@ video.controls = false;
 video.muted = true; // browsers only start silent videos by themselves
 play.hidden = false;
 
-// A browser may refuse to start it, for example in low power mode. The button then still says "Play".
-const start = () => video.play()?.catch(() => {});
+// Cloudflare's static files don't answer range requests, which Safari needs to play a video and every browser needs
+// to jump within one. So the whole clip (under 1 MB) is fetched the first time it is wanted.
+let clip: Promise<void> | undefined;
+const load = () =>
+  (clip ??= fetch(video.src)
+    .then(async (r) => {
+      if (!r.ok) throw new Error(`demo: ${r.status}`);
+      video.src = URL.createObjectURL(await r.blob());
+    })
+    .catch(() => {
+      clip = undefined; // try again next time
+    }));
+
+let onScreen = false;
+async function start(at?: number) {
+  await load();
+  if (at !== undefined) video.currentTime = at;
+  // A browser may refuse, for example in low power mode. The button then still says "Play".
+  if (wanted && onScreen) await video.play().catch(() => {});
+}
 const label = () => (play.textContent = video.paused ? 'Play the demo' : 'Pause the demo');
 video.addEventListener('play', label);
 video.addEventListener('pause', label);
@@ -62,14 +80,14 @@ play.addEventListener('click', () => {
 });
 for (const b of parts)
   b.addEventListener('click', () => {
-    video.currentTime = Number(b.dataset.at);
     wanted = true;
-    void start();
+    void start(Number(b.dataset.at));
   });
 new IntersectionObserver(([seen]) => {
-  if (!seen!.isIntersecting) video.pause();
+  onScreen = seen!.isIntersecting;
+  if (!onScreen) video.pause();
   else if (wanted) void start();
-}, { threshold: 0.35 }).observe(video);
+}, { threshold: 0.1 }).observe(document.querySelector('.demo')!);
 
 // Build a plate.
 const plate = new Set(START);
