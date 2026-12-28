@@ -15,12 +15,15 @@ import { Overview } from './pages/Overview';
 import { People } from './pages/People';
 import { Plans } from './pages/Plans';
 import { Prices } from './pages/Prices';
+import { Health } from './pages/Health';
 import { Regions } from './pages/Regions';
 import { Revenue } from './pages/Revenue';
+import { Screens } from './pages/Screens';
 import { ResetPassword, SignIn } from './pages/SignIn';
 import { Rodo, Scene, Stage, Sticker } from './Rodo';
 import type { Me, Role } from './types';
-import { Badge } from './ui';
+import { setDark, useDark } from './theme';
+import { Badge, Switch } from './ui';
 
 type Item = Look & { path: string; title: string; roles: Role[]; page: (me: Me, id?: string) => ReactNode };
 
@@ -28,7 +31,10 @@ const ADMIN: Role[] = ['admin'];
 const NAV: { group: string; items: Item[] }[] = [
   {
     group: '',
-    items: [{ path: 'overview', title: 'Overview', field: 'yolk', sticker: 'house', roles: ADMIN, page: (me) => <Overview me={me} /> }],
+    items: [
+      { path: 'overview', title: 'Overview', field: 'yolk', sticker: 'house', roles: ADMIN, page: (me) => <Overview me={me} /> },
+      { path: 'health', title: 'Live health', field: 'leaf', sticker: 'heart', roles: ADMIN, page: () => <Health /> },
+    ],
   },
   {
     group: 'The app',
@@ -53,6 +59,7 @@ const NAV: { group: string; items: Item[] }[] = [
       { path: 'users', title: 'Users', field: 'peach', sticker: 'person', roles: ADMIN, page: (me, id) => <People me={me} id={id} /> },
       { path: 'feedback', title: 'Feedback', field: 'lilac', sticker: 'chat', roles: ['admin', 'nutrition_data_manager'], page: (_, id) => <Feedback id={id} /> },
       { path: 'analytics', title: 'Analytics', field: 'sky', sticker: 'search', roles: ['admin', 'analyst'], page: () => <Analytics /> },
+      { path: 'screens', title: 'Screens', field: 'peach', sticker: 'flame', roles: ['admin', 'analyst'], page: () => <Screens /> },
       { path: 'activity', title: 'Activity log', field: 'yolk', sticker: 'clock', roles: ADMIN, page: () => <Activity /> },
     ],
   },
@@ -192,6 +199,7 @@ function Shell() {
 
 /** Every page this role may open. Beside the page on a wide screen, in a sheet on a phone. */
 function Nav({ groups, current, me, onPick }: { groups: { group: string; items: Item[] }[]; current: Item; me: Me; onPick: () => void }) {
+  const dark = useDark();
   return (
     <nav aria-label="Pages">
       {groups.map((g) => (
@@ -205,6 +213,10 @@ function Nav({ groups, current, me, onPick }: { groups: { group: string; items: 
           ))}
         </div>
       ))}
+      <div className="dark-mode">
+        <span aria-hidden="true">Dark mode</span>
+        <Switch label="Dark mode" checked={dark} onChange={setDark} />
+      </div>
       <div className="who">
         <span>{me.email}</span>
         <small>

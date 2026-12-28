@@ -132,7 +132,7 @@ func TestRequestIDRecovererAccessLogSecurityAndHelpers(t *testing.T) {
 
 	// AccessLog + statusWriter + SecurityHeaders
 	r := chi.NewRouter()
-	r.Use(SecurityHeaders, AccessLog)
+	r.Use(SecurityHeaders, AccessLog(nil))
 	r.Get("/ping", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusAccepted)
 		if fl, ok := w.(http.Flusher); ok {

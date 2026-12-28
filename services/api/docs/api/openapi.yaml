@@ -2069,6 +2069,26 @@ paths:
       responses:
         "200": { description: "{ steps: [{ event, users, step_conversion }], window_hours, overall_conversion }" }
         "422": { $ref: "#/components/responses/Error" }
+  /admin/analytics/screens:
+    get:
+      summary: Screens open now, use and exits per screen, and how far new accounts and onboarding get
+      tags: [admin, analytics]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: "{ from, to, now_minutes, now: [{ screen, people }], screens: [{ screen, people, views, visits, exits }], accounts: { created, verified, onboarded, planned }, onboarding: [{ step, people }], onboarding_finished }" }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/health:
+    get:
+      summary: How the endpoints and outside services are doing (role admin)
+      tags: [admin]
+      parameters:
+        - { name: minutes, in: query, schema: { type: integer, minimum: 1, maximum: 10080, default: 60 } }
+      responses:
+        "200": { description: "{ as_of, minutes, endpoints: [Item], providers: [Item], failures: [{ kind, name, reason, request_id, at }] }. Item is { name, state: failing|unsteady|working|no_calls|not_set_up, calls, failures, refused, average_ms, slowest_ms, last_ok_at, last_failure_at }" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /admin/analytics/retention:
     get:
       summary: Weekly cohorts by first active week

@@ -111,3 +111,26 @@ make test-admin   # typecheck and tests
 job in CI build the dashboard into `services/api/cloudflare/public/admin`, which is not committed.
 
 What isn't tested: price changes have only run against a stand-in for RevenueCat, never the real API.
+
+## Screens
+Where people are on the app now, how far new accounts and onboarding get, and on which screens visits end. How it is
+counted: docs/product-analytics.md.
+
+## Live health
+The page asks the server every 5 seconds. `internal/health` counts each answered request by route pattern, and each call to
+RevenueCat, Ensend, Google and OpenAI, per minute. Counts are written to `health_minutes` and `health_failures` every
+5 seconds and kept for 30 days. The database and Redis are asked at that moment, and failed queries are counted as well.
+
+- Failing: the latest call failed. Unsteady: earlier calls failed, but the latest one worked.
+- For a provider, 401, 402, 403, 408, 429, any 5xx, or no answer is a failure. Other 4xx answers are about one request.
+- Nothing about a person is stored: no user, address with ids, query or body. The request number leads to the server's log.
+- It cannot see a request that never reaches the server, such as a phone without internet or a container that will not
+  start. The dashboard then says that it could not refresh.
+- An assistant answer that breaks off halfway still counts as answered.
+
+A new outside service needs a name in `internal/health/health.go`, `rec.Client(name, httpClient)` where its client is made,
+a line in the `Providers` map in `internal/app/app.go`, and its words in `apps/admin/src/pages/Health.tsx`.
+
+## Light and dark
+The Dark mode switch is under the list of pages. Until someone uses it, the dashboard follows the device. The choice is
+kept in that browser. Colours are `light-dark(light, dark)` pairs at the top of `styles.css`.

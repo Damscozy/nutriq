@@ -9,6 +9,7 @@
 
 export type AnalyticsEvent =
   | 'app_opened'
+  | 'app_left'
   | 'screen_viewed'
   | 'signup_completed'
   | 'onboarding_started'

@@ -5,6 +5,7 @@ import { DayChart } from '../chart';
 import { dateTime, number, percentChange, storeName, words } from '../format';
 import type { Me, Overview as Data } from '../types';
 import { Badge, Load, Notice, Page, Section, Stat } from '../ui';
+import { useHealth } from './Health';
 
 const PAYING = ['active', 'trialing', 'grace_period', 'billing_issue', 'cancelled'];
 
@@ -32,6 +33,8 @@ function Setup({ me }: { me: Me }) {
 
 export function Overview({ me }: { me: Me }) {
   const q = useQuery({ queryKey: ['overview'], queryFn: () => api.get<Data>('/admin/overview'), refetchInterval: 60_000 });
+  const health = useHealth(60, 60_000);
+  const failing = [...(health.data?.providers ?? []), ...(health.data?.endpoints ?? [])].filter((i) => i.state === 'failing').length;
   return (
     <Page title="Overview" lead={{ label: 'accounts', value: q.data ? number(q.data.users.total) : '–' }}>
       <Load query={q}>
@@ -44,6 +47,11 @@ export function Overview({ me }: { me: Me }) {
           const failed = d.webhooks_30d.find((w) => w.status === 'failed');
           return (
             <>
+              {failing ? (
+                <Notice tone="bad" title={failing === 1 ? 'Something is failing' : `${number(failing)} things are failing`}>
+                  An endpoint or a provider did not work the last time it was called. <a href="#/health">See which</a>
+                </Notice>
+              ) : null}
               {d.open_price_change ? (
                 <Notice tone="warn" title="A price change is open">
                   {storeName(d.open_price_change.store)}: {words(d.open_price_change.status)}. <a href="#/prices">Review it</a>

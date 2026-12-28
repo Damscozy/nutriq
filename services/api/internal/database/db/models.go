@@ -439,6 +439,28 @@ type FoodTranslation struct {
 	UpdatedAt        time.Time
 }
 
+type HealthFailure struct {
+	ID        int64
+	Kind      string
+	Name      string
+	Reason    string
+	RequestID *string
+	At        time.Time
+}
+
+type HealthMinute struct {
+	Kind          string
+	Name          string
+	Minute        time.Time
+	Calls         int32
+	Failures      int32
+	Refused       int32
+	TotalMs       int64
+	MaxMs         int32
+	LastOkAt      *time.Time
+	LastFailureAt *time.Time
+}
+
 type Household struct {
 	ID        uuid.UUID
 	Name      string

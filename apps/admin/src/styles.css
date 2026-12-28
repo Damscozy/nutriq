@@ -1,62 +1,40 @@
 :root {
   color-scheme: light dark;
-  --bg: #faf9fc;
-  --card: #fff;
-  --muted: #eae7f0;
-  --ink: #2a1533;
-  --soft: #5d4b68;
-  --line: #d9d3e0;
-  --edge: #8a7a95;
-  --go: #076336;
-  --on-go: #fff;
-  --good: #ddf3d3;
-  --good-ink: #08522f;
-  --warn: #ffefc2;
-  --warn-ink: #7a4100;
-  --bad: #ffe1da;
-  --bad-ink: #a3200f;
-  --mark: #16894f;
-  --yolk: #ffc933;
-  --leaf: #bde8b0;
-  --lilac: #d9c8ff;
-  --sky: #bfe3ff;
-  --peach: #ffc7b3;
-  --halo: rgb(255 255 255 / 0.32);
-  --shadow: 0 6px 36px rgb(42 21 51 / 0.07);
-  --shade: rgb(42 21 51 / 0.5);
+  --bg: light-dark(#faf9fc, #1c1023);
+  --card: light-dark(#fff, #2b1b34);
+  --muted: light-dark(#eae7f0, #3a2845);
+  --ink: light-dark(#2a1533, #f8f3fb);
+  --soft: light-dark(#5d4b68, #c3b3cd);
+  --line: light-dark(#d9d3e0, #4b3757);
+  --edge: light-dark(#8a7a95, #947fa2);
+  --go: light-dark(#076336, #7bdc8f);
+  --on-go: light-dark(#fff, #1c1023);
+  --good: light-dark(#ddf3d3, #244a34);
+  --good-ink: light-dark(#08522f, #c8f5cf);
+  --warn: light-dark(#ffefc2, #4a3512);
+  --warn-ink: light-dark(#7a4100, #ffd68a);
+  --bad: light-dark(#ffe1da, #4d231f);
+  --bad-ink: light-dark(#a3200f, #ffa08f);
+  --mark: light-dark(#16894f, #3f9e5c);
+  --yolk: light-dark(#ffc933, #663c0e);
+  --leaf: light-dark(#bde8b0, #1f4a33);
+  --lilac: light-dark(#d9c8ff, #443067);
+  --sky: light-dark(#bfe3ff, #1c4260);
+  --peach: light-dark(#ffc7b3, #61302a);
+  --halo: light-dark(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.08));
+  --shadow: 0 6px 36px light-dark(rgb(42 21 51 / 0.07), transparent);
+  --shade: light-dark(rgb(42 21 51 / 0.5), rgb(0 0 0 / 0.6));
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --spring: cubic-bezier(0.3, 1.8, 0.5, 1);
   font: 15px/1.5 'Inter Variable', system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1023;
-    --card: #2b1b34;
-    --muted: #3a2845;
-    --ink: #f8f3fb;
-    --soft: #c3b3cd;
-    --line: #4b3757;
-    --edge: #947fa2;
-    --go: #7bdc8f;
-    --on-go: #1c1023;
-    --good: #244a34;
-    --good-ink: #c8f5cf;
-    --warn: #4a3512;
-    --warn-ink: #ffd68a;
-    --bad: #4d231f;
-    --bad-ink: #ffa08f;
-    --mark: #3f9e5c;
-    --yolk: #663c0e;
-    --leaf: #1f4a33;
-    --lilac: #443067;
-    --sky: #1c4260;
-    --peach: #61302a;
-    --halo: rgb(255 255 255 / 0.08);
-    --shadow: none;
-    --shade: rgb(0 0 0 / 0.6);
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -648,6 +626,10 @@ td small,
 .flags li + li {
   border-top: 1px solid var(--line);
 }
+.checks li > span:not(.badge) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .checks .badge {
   min-width: 88px;
   text-align: center;
@@ -975,6 +957,102 @@ input:is([type='checkbox'], [type='radio']):focus-visible {
   border-color: var(--ink);
   color: var(--bg);
   font-weight: 600;
+}
+.tabs button {
+  white-space: nowrap;
+}
+
+/* Dark mode, under the pages */
+.dark-mode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  font-weight: 500;
+}
+
+/* Counts as bars, one after another */
+.bars {
+  list-style: none;
+  margin: 0;
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+.bars li {
+  display: grid;
+  gap: 6px;
+}
+.bars li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.bars strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bars small {
+  color: var(--soft);
+  font-weight: 400;
+}
+.bar {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--muted);
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mark);
+  transition: width 280ms var(--ease);
+}
+td > .bar {
+  width: 120px;
+  height: 6px;
+  margin-top: 4px;
+}
+td.nowrap {
+  white-space: nowrap;
+}
+td small.beside {
+  display: inline;
+}
+.footnote {
+  max-width: 68ch;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+/* Live health */
+.live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.dot-on,
+.dot-off {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.dot-off {
+  background: var(--edge);
+}
+.speed {
+  margin-left: auto;
+  color: var(--soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The bottom sheet */

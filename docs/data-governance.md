@@ -8,6 +8,7 @@ How NutriQ keeps personal, health and business data apart (Phase 11). Applies to
 | Health and nutrition records | profile measurements, allergies, restrictions, meals, water, weight, plans, AI chats | core tables keyed by `user_id` | the user (own records only); support tooling only with a legal basis |
 | Account and billing | email, name, subscription state, store transactions | `users`, `subscriptions*` | the user; admins for support |
 | Product analytics | usage events, daily activity | `analytics_*`, keyed by pseudonymous `subject_id` | `admin`, `analyst` (aggregates only) |
+| Server health | counts per endpoint and outside service, failure codes, request numbers | `health_*`, no link to a person, kept 30 days | `admin` |
 | Configuration | regions, currencies, flags, experiments | config tables, audited | `admin` |
 
 ## Rules

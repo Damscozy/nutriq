@@ -21,6 +21,7 @@ import (
 	"github.com/nutriq/backend/internal/experiments"
 	"github.com/nutriq/backend/internal/feedback"
 	"github.com/nutriq/backend/internal/foods"
+	"github.com/nutriq/backend/internal/health"
 	"github.com/nutriq/backend/internal/households"
 	"github.com/nutriq/backend/internal/httpx"
 	"github.com/nutriq/backend/internal/integrations/google"
@@ -58,6 +59,8 @@ type Deps struct {
 	// Prices overrides the RevenueCat v2 client behind the admin dashboard's prices (tests use a fake). When nil, a real
 	// client is created only if REVENUECAT_V2_API_KEY and REVENUECAT_PROJECT_ID are configured.
 	Prices adminpanel.Pricer
+	// Health records what the endpoints and outside services do. When nil, one is created for this App.
+	Health *health.Recorder
 }
 
 type App struct {
@@ -69,10 +72,15 @@ func New(d Deps) *App {
 	q := db.New(d.Pool)
 	tx := database.PoolTx{Pool: d.Pool}
 	cfg := d.Config
+	rec := d.Health
+	if rec == nil {
+		rec = health.New()
+	}
 	issuer := auth.TokenIssuer{Secret: cfg.JWTSecret, TTL: cfg.AccessTokenTTL}
 	gv := d.Google
 	if gv == nil {
 		gv = google.NewVerifier(cfg.GoogleClientIDs)
+		rec.Client(health.Google, gv.HTTP)
 	}
 	authSvc := auth.NewService(q, tx, issuer, d.Mailer, auth.Options{
 		RefreshTTL: cfg.RefreshTokenTTL, ReuseGrace: cfg.RefreshReuseGrace, BcryptCost: cfg.BcryptCost, Password: cfg.Password, ResetTTL: cfg.PasswordResetTTL,
@@ -85,12 +93,14 @@ func New(d Deps) *App {
 
 	llm := d.LLM
 	if llm == nil && cfg.AIConfigured() {
-		llm = openai.New(cfg.OpenAIAPIKey, cfg.OpenAIModel, cfg.OpenAIBaseURL)
+		ai := openai.New(cfg.OpenAIAPIKey, cfg.OpenAIModel, cfg.OpenAIBaseURL)
+		rec.Client(health.OpenAI, ai.HTTP)
+		llm = ai
 	}
 	subSvc := &subscriptions.Service{Q: q, Tx: tx, WebhookConfigured: cfg.RevenueCat.WebhookConfigured(),
 		AcceptSandbox: cfg.RevenueCat.AcceptSandbox, Customers: d.RevenueCat, AIEnabled: llm != nil, Mailer: d.Mailer}
 	if subSvc.Customers == nil && cfg.RevenueCat.APIConfigured() {
-		subSvc.Customers = subscriptions.NewRevenueCatClient(cfg.RevenueCat.APIURL, cfg.RevenueCat.SecretAPIKey)
+		subSvc.Customers = purchases(cfg, rec)
 	}
 	gate := subscriptions.Gate{Q: q, AIEnabled: llm != nil}
 	expSvc := experiments.Service{Q: q, Tx: tx, Tiers: gate, Env: cfg.Env}
@@ -108,14 +118,21 @@ func New(d Deps) *App {
 
 	prices := d.Prices
 	if prices == nil && cfg.RevenueCat.PricingConfigured() {
-		prices = revenuecat.New(cfg.RevenueCat.V2APIURL, cfg.RevenueCat.V2APIKey, cfg.RevenueCat.ProjectID)
+		rc := revenuecat.New(cfg.RevenueCat.V2APIURL, cfg.RevenueCat.V2APIKey, cfg.RevenueCat.ProjectID)
+		rec.Client(health.Prices, rc.HTTP)
+		prices = rc
 	}
 	adminH := adminpanel.Handler{S: &adminpanel.Service{Q: q, Tx: tx, Subs: subSvc, Auth: authSvc, AdminURL: cfg.AdminURL, Store: prices, Setup: adminpanel.Setup{
 		Environment: cfg.Env, AI: llm != nil, PurchaseSync: subSvc.Customers != nil, PurchaseWebhook: subSvc.WebhookConfigured,
 		Pricing: prices != nil, AcceptsSandbox: cfg.RevenueCat.AcceptSandbox, RevenueCatProject: cfg.RevenueCat.ProjectID}}}
 
+	healthSvc := health.Service{Q: q, Tx: tx, Rec: rec, Redis: d.Redis, Ping: d.Pool.Ping, Providers: map[string]bool{
+		health.Email: cfg.MailDriver != "log", health.Purchases: subSvc.Customers != nil, health.Prices: prices != nil,
+		health.Google: len(cfg.GoogleClientIDs) > 0, health.OpenAI: llm != nil}}
+
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, middleware.Recoverer, middleware.SecurityHeaders, middleware.CORS(cfg.CORSAllowedOrigins), middleware.AccessLog)
+	// Recoverer comes last, so that a crash is logged and counted as the 500 it becomes.
+	r.Use(middleware.RequestID, middleware.SecurityHeaders, middleware.CORS(cfg.CORSAllowedOrigins), middleware.AccessLog(rec.Observe), middleware.Recoverer)
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, httpx.ErrNotFound) })
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, httpx.NewError(http.StatusMethodNotAllowed, httpx.CodeValidation, "Method not allowed."))
@@ -191,6 +208,7 @@ func New(d Deps) *App {
 					regions.Handler{S: regionSvc}.AdminRoutes(r)
 					experiments.Handler{S: expSvc}.AdminRoutes(r)
 					adminH.AdminRoutes(r)
+					healthSvc.AdminRoutes(r)
 					r.Group(func(r chi.Router) {
 						// Each call sends an email.
 						r.Use(middleware.RateLimitByUser(d.Limiter, "admin_invites", 30, time.Hour))

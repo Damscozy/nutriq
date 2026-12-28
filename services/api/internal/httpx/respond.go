@@ -45,6 +45,9 @@ func Fail(w http.ResponseWriter, r *http.Request, err error) {
 	if e.Status >= 500 {
 		slog.ErrorContext(r.Context(), "request failed", "code", e.Code, "err", err, "request_id", RequestID(r.Context()))
 	}
+	if n, ok := w.(interface{ NoteError(code string) }); ok {
+		n.NoteError(e.Code)
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(e.Status)
 	_ = json.NewEncoder(w).Encode(map[string]any{"error": errorBody{

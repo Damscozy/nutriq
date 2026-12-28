@@ -333,3 +333,32 @@ export interface AuditEntry {
   actor_email: string | null;
   created_at: string;
 }
+
+export interface ScreensReport {
+  now_minutes: number;
+  now: { screen: string; people: number }[];
+  screens: { screen: string; people: number; views: number; visits: number; exits: number }[];
+  accounts: { created: number; verified: number; onboarded: number; planned: number };
+  onboarding: { step: number; people: number }[];
+  onboarding_finished: number;
+}
+
+export type HealthState = 'failing' | 'unsteady' | 'working' | 'no_calls' | 'not_set_up';
+export interface HealthItem {
+  name: string;
+  state: HealthState;
+  calls: number;
+  failures: number;
+  refused: number;
+  average_ms: number;
+  slowest_ms: number;
+  last_ok_at: string | null;
+  last_failure_at: string | null;
+}
+export interface HealthReport {
+  as_of: string;
+  minutes: number;
+  endpoints: HealthItem[];
+  providers: HealthItem[];
+  failures: { kind: 'endpoint' | 'provider'; name: string; reason: string; request_id: string | null; at: string }[];
+}

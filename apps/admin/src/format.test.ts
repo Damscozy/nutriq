@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
 
 import { niceMax } from './chart';
-import { daysFromNow, firstAppStoreDate, micros, minor, percentChange, plainAmount } from './format';
+import { ago, daysFromNow, firstAppStoreDate, micros, minor, percent, percentChange, plainAmount } from './format';
+import { reason } from './pages/Health';
+import { screenName } from './screens';
 import { list } from './targets';
 
 it('shows money in its own currency', () => {
@@ -28,4 +30,19 @@ it('rounds the chart axis up to a clean, even number', () => {
 
 it('splits typed lists', () => {
   expect(list(' NG, GH\nKE ')).toEqual(['NG', 'GH', 'KE']);
+});
+
+it('never rounds a share to none or all', () => {
+  expect([percent(1, 1000), percent(999, 1000), percent(0, 5), percent(5, 5), percent(3, 0)]).toEqual(['1%', '99%', '0%', '100%', '']);
+});
+
+it('says how long ago something was', () => {
+  const now = Date.parse('2026-12-28T12:00:00Z');
+  expect(['11:59:48', '11:55:00', '09:10:00'].map((t) => ago(`2026-12-28T${t}Z`, now))).toEqual(['12 sec ago', '5 min ago', '2 h ago']);
+  expect(ago('2026-12-27T11:00:00Z', now)).toBe('1 day ago');
+});
+
+it('names screens and failures in plain words', () => {
+  expect([screenName('foods.id'), screenName('new-place')]).toEqual(['One food', 'New place']);
+  expect([reason('status_503'), reason('sql_53300'), reason('AI_OUTPUT_ODD')]).toEqual(['It had a server error (503)', 'The database refused (53300)', 'Ai output odd']);
 });

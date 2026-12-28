@@ -13,6 +13,7 @@ import (
 	"github.com/nutriq/backend/internal/app"
 	"github.com/nutriq/backend/internal/config"
 	"github.com/nutriq/backend/internal/database"
+	"github.com/nutriq/backend/internal/health"
 	"github.com/nutriq/backend/internal/jobs"
 	"github.com/nutriq/backend/internal/logging"
 )
@@ -26,7 +27,8 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	pool, err := database.Connect(ctx, cfg.DatabaseURL)
+	rec := health.New()
+	pool, err := database.Connect(ctx, cfg.DatabaseURL, rec)
 	if err != nil {
 		slog.Error("database connection failed", "err", err)
 		os.Exit(1)
@@ -41,8 +43,13 @@ func main() {
 	defer rdb.Close()
 
 	slog.Info("worker started")
-	m := app.Mailer(cfg)
-	jobs.Runner{Redis: rdb, Jobs: app.Jobs(cfg, pool, m)}.Start(ctx)
+	tx := database.PoolTx{Pool: pool}
+	go rec.Run(ctx, tx)
+	m := app.Mailer(cfg, rec)
+	jobs.Runner{Redis: rdb, Jobs: app.Jobs(cfg, pool, m, rec)}.Start(ctx)
 	m.Wait()
+	if err := rec.Flush(context.Background(), tx); err != nil {
+		slog.Warn("last health counts not written", "err", err)
+	}
 	slog.Info("worker stopped")
 }

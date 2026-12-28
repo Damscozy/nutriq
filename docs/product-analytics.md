@@ -24,7 +24,7 @@ batch once, then drops it. Nothing is written to disk. Collection starts only af
 not opted out, and stops on sign-out.
 
 ## Catalogue
-Lifecycle: `app_opened`, `screen_viewed`, `signup_completed`, `onboarding_started`, `onboarding_step_completed`,
+Lifecycle: `app_opened`, `app_left`, `screen_viewed`, `signup_completed`, `onboarding_started`, `onboarding_step_completed`,
 `onboarding_completed`. Usage: `meal_plan_generated`, `meal_logged`, `water_logged`, `food_searched`, `food_viewed`,
 `assistant_message_sent`, `progress_viewed`, `notification_opened`, `region_changed`. Subscriptions (Phase 12):
 `paywall_viewed` … `subscription_management_opened`.
@@ -40,13 +40,25 @@ Adding an event or property is a code change in both files and must pass a priva
 | `/admin/analytics/overview` | DAU series, WAU and MAU ending on `to`, active users in range, signups, paid starts and churn (from `subscription_history`), paid subscribers now, active users by country (groups under 5 shown as suppressed) |
 | `/admin/analytics/events` | Events and unique users per event |
 | `/admin/analytics/funnel?steps=a,b,c` | Ordered funnel; later steps must happen within `window_hours` of step 1 |
+| `/admin/analytics/screens` | Screens open now, people, views and exits per screen, and how far new accounts and onboarding get |
 | `/admin/analytics/retention?weeks=8` | Weekly cohorts by first active week |
 | `/admin/analytics/export.csv` | Daily aggregates only |
 
 Grant the read-only role with `go run ./cmd/admin grant-role -email … -role analyst`.
 
+## Screens
+`apps/mobile/src/services/analytics/screens.ts` sends `screen_viewed` each time a screen opens, named by its route and
+never by what it shows: every food is `foods.id`. Onboarding adds its `step`. `app_left` is sent when the app goes to the
+background, and the open screen is sent again when the person comes back. Screens before sign-in are not recorded, because
+nobody there has been able to choose yet; the accounts themselves show how many people stop before confirming their email.
+
+In the report a visit ends when nothing is opened for 30 minutes, and its last screen is where the person left. "Now" is
+each person's latest screen if it arrived in the last 10 minutes and no `app_left` followed. A new screen needs a name in
+`apps/admin/src/screens.ts`.
+
+Privacy review, 2026-12-28: the Privacy Policy already says that we record which screens are used, under a random ID, and
+the existing switch in Profile turns it off and deletes it. No change to the policy was needed.
+
 ## Not done yet
-- Call sites: only the subscription events (Phase 12) and `app_opened` are emitted today. Screen and feature events
-  are added as each screen is touched.
-- An admin web dashboard (roadmap Phase 9) on top of these endpoints.
+- Call sites: feature events such as `meal_logged` are not emitted yet.
 - Experiment exposures are tracked separately (docs/experimentation.md) and are not yet joined into funnels.
