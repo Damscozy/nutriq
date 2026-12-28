@@ -70,7 +70,7 @@
   "scripts": {
     "start": "expo start",
     "android": "APP_FLAVOR=dev expo prebuild -p android --no-install && APP_FLAVOR=dev expo run:android --variant devDebug --app-id com.nutriq.app.dev",
-    "ios": "expo run:ios",
+    "ios": "APP_FLAVOR=dev expo prebuild -p ios --no-install && APP_FLAVOR=dev expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",

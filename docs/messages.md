@@ -23,24 +23,36 @@ Code: `services/api/internal/messages` (what to send and to whom), `internal/not
 - Signing out removes the phone. If the phone is offline at that moment, it stays registered until someone else signs in on
   it or the app is removed.
 
-## Set up Firebase (Android)
+## Firebase
 
-Without this the app works, but Android phones never appear in the dashboard's count.
+The real app and the dev app have separate Firebase projects, so nothing done in dev can reach real users.
 
-1. Open the [Firebase console](https://console.firebase.google.com) and create a project. Google Analytics isn't needed.
-2. Add an Android app with package name `com.nutriq.app`. For the dev app, add a second one: `com.nutriq.app.dev`.
-3. Download `google-services.json` (it lists both apps) to `apps/mobile/google-services.json` and commit it. It is not secret:
-   the same values are inside every APK.
-4. Firebase → Project settings → Service accounts → **Generate new private key**. This file **is** secret. Never commit or
-   share it.
-5. [expo.dev](https://expo.dev) → the nutriq project → Credentials → Android → `com.nutriq.app` → **FCM V1 service account
-   key** → upload that file. Do the same for `com.nutriq.app.dev`.
-6. Build and install a new APK (`make apk`). An over-the-air update can't add Firebase.
-7. Sign in on the phone with your admin account, allow notifications, then use **Send me a test** on the Messages page.
+| App | Firebase project | App id (Android and iPhone) | Settings files |
+|---|---|---|---|
+| NutriQ | `nutriq-diet` | `com.nutriq.app` | `apps/mobile/firebase/prod` |
+| NutriQ (Dev) | `nutriq-diet-dev` | `com.nutriq.app.dev` | `apps/mobile/firebase/dev` |
+
+`APP_FLAVOR` picks the folder (`app.config.ts`). The files are not secret: the same values are inside every app. From the
+command line, `firebase use prod` and `firebase use dev` switch project (`.firebaserc`).
+
+### Turn on Android notifications
+
+Do this once for each app. Without it, that app's phones fail with an error on the Messages page.
+
+1. Firebase → the project from the table → Project settings → Service accounts → **Generate new private key**. This file
+   **is** secret. Never commit or share it.
+2. [expo.dev](https://expo.dev) → the nutriq project → Credentials → Android → the app id from the table → **FCM V1 service
+   account key** → upload that file. Both apps are in the same Expo project, so check that each key goes to its own app id.
+3. Build and install a new APK (`make apk`, or `make apk-dev`). An over-the-air update can't add Firebase.
+4. Sign in on the phone with your admin account, allow notifications, then use **Send me a test** on the Messages page.
 
 The server needs no Firebase key. If "enhanced push security" is on in the Expo account, set `EXPO_PUSH_ACCESS_TOKEN` on it.
 
-**iPhone** needs a paid Apple developer account and a push key, which `eas credentials` creates and stores in Expo.
+### iPhone
+
+Notifications go from Expo straight to Apple, not through Firebase. They need a paid Apple developer account and a push key,
+which `eas credentials` creates and stores in Expo. The `GoogleService-Info.plist` files are built into the app for Firebase
+features added later; nothing uses them yet.
 
 ## Set up newsletters (Ensend)
 
@@ -64,8 +76,8 @@ than 5,000 emails a day.
 
 | Error on the page | What to do |
 |---|---|
-| the Firebase or Apple key is missing or wrong in Expo | Repeat step 5 |
-| the Firebase key in Expo belongs to another project | Upload the key of the project that `google-services.json` came from |
+| the Firebase or Apple key is missing or wrong in Expo | Repeat steps 1 and 2 for that app |
+| the Firebase key in Expo belongs to another project | The keys of the two apps are swapped, or belong to an older project: repeat steps 1 and 2 |
 | the email service refused it | Check the domain, limit and key in Ensend |
 
 ## Not tested yet
