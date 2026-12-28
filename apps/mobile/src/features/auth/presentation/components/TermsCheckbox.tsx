@@ -1,11 +1,10 @@
 import { Linking, Pressable, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
+import { legalUrls } from '@/config/legal';
 import { MIN_TOUCH, useTheme } from '@/theme';
 
-/** Where the Terms and Privacy Policy are published. Configure per environment; never hard-code a production URL. */
-const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL || null;
-const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL || null;
+const { terms: TERMS_URL, privacy: PRIVACY_URL } = legalUrls;
 
 export function TermsCheckbox({ checked, onChange, error }: { checked: boolean; onChange: (v: boolean) => void; error?: string }) {
   const { colors, spacing } = useTheme();

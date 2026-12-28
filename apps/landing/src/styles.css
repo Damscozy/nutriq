@@ -729,6 +729,96 @@ footer::after {
   padding-block: 26px;
 }
 
+/* Terms and Privacy */
+.hero.small {
+  background: var(--field);
+}
+.small.lilac {
+  --field: var(--lilac);
+}
+.small.sky {
+  --field: var(--sky);
+}
+.head {
+  display: grid;
+  grid-template-columns: 1fr minmax(110px, 260px);
+  align-items: end;
+  gap: 24px;
+}
+.head > div {
+  padding-block: clamp(20px, 4vw, 56px) calc(var(--round) + 40px);
+}
+.head h1 {
+  font-size: clamp(42px, 6.4vw, 80px);
+}
+.head p {
+  max-width: 32em;
+  margin-top: 18px;
+  font-size: clamp(18px, 1.6vw, 21px);
+}
+.head .date {
+  font-size: 15px;
+}
+.head .rodo {
+  position: relative;
+  z-index: 1;
+}
+.legal {
+  display: grid;
+  grid-template-columns: 1fr 2.4fr;
+  align-items: start;
+  gap: clamp(24px, 6vw, 88px);
+  padding-block: 28px 72px;
+}
+.legal nav {
+  position: sticky;
+  top: 20px;
+  display: grid;
+}
+.legal nav a {
+  padding: 8px 0;
+}
+.legal > div {
+  max-width: 44em;
+}
+.legal h2 {
+  font-size: clamp(26px, 2.8vw, 34px);
+}
+.legal section {
+  padding-top: 48px;
+  scroll-margin-top: -20px;
+}
+.legal :is(p, ul, ol, dl) {
+  margin: 14px 0 0;
+}
+.legal :is(ul, ol) {
+  padding-left: 24px;
+}
+.legal li + li {
+  margin-top: 8px;
+}
+.legal :is(li::marker, nav a:hover) {
+  color: var(--go);
+}
+.legal dl > div {
+  display: grid;
+  grid-template-columns: 1fr 2.4fr;
+  gap: 4px 20px;
+  padding-block: 14px;
+  border-bottom: 2px solid var(--line);
+}
+.legal dt {
+  font-weight: 700;
+}
+.legal dd {
+  margin: 0;
+}
+.short {
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: var(--round);
+  background: var(--good);
+}
+
 /* Motion: things arrive once, then only move when touched. */
 @media (prefers-reduced-motion: no-preference) {
   .word {
@@ -808,8 +898,21 @@ footer::after {
 }
 
 @media (max-width: 900px) {
-  nav {
+  .top nav {
     display: none;
+  }
+  .legal {
+    grid-template-columns: 1fr;
+  }
+  /* The contents would push the text off the first screen here; the short version leads instead. */
+  .legal nav {
+    position: static;
+    order: 1;
+    columns: 2;
+    display: block;
+  }
+  .legal nav a {
+    display: block;
   }
   .stage,
   .builder,
@@ -849,6 +952,19 @@ footer::after {
   }
 }
 @media (max-width: 640px) {
+  .legal dl > div {
+    grid-template-columns: 1fr;
+  }
+  .head {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .head > div {
+    padding-bottom: calc(var(--round) + 24px);
+  }
+  .head .rodo {
+    display: none;
+  }
   .demo {
     grid-template-columns: 1fr;
     padding-inline: 18px;

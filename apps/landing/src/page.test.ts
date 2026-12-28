@@ -2,8 +2,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import config from '../../../services/api/internal/config/config.go?raw';
 import catalogue from '../../../services/api/internal/foods/seeddata/foods.json';
 import { FOODS, total } from './foods';
+import { Legal, LEGAL_VERSION } from './Legal';
 import { Page } from './Page';
 import { site } from './site';
 
@@ -26,6 +28,26 @@ describe('store buttons', () => {
     render({ ...site, appStoreUrl: '', playStoreUrl: '' });
     expect(document.querySelectorAll('a.store')).toHaveLength(0);
     expect($('.stores').textContent).toContain('Coming soon to the App Store');
+  });
+});
+
+describe('Terms and Privacy', () => {
+  const show = (doc: 'privacy' | 'terms', s = site) => {
+    document.body.innerHTML = renderToStaticMarkup(createElement(Legal, { doc, site: s }));
+  };
+  it('carry the version the server records at sign-up', () => {
+    for (const name of ['TERMS_VERSION', 'PRIVACY_VERSION']) expect(config).toContain(`get("${name}", "${LEGAL_VERSION}")`);
+  });
+  it.each(['privacy', 'terms'] as const)('%s: every contents link has its section', (doc) => {
+    show(doc);
+    const links = [...document.querySelectorAll('.legal nav a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual([...document.querySelectorAll('.legal section')].map((s) => `#${s.id}`));
+  });
+  it('show the contact address only once there is one', () => {
+    show('privacy', { ...site, contactEmail: '' });
+    expect(document.querySelectorAll('[href^="mailto:"]')).toHaveLength(0);
+    show('privacy', { ...site, contactEmail: 'help@example.com' });
+    expect(document.querySelectorAll('[href^="mailto:help@example.com"]')).toHaveLength(2);
   });
 });
 
