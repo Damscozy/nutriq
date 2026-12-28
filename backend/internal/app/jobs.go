@@ -39,9 +39,26 @@ func purchases(cfg config.Config, rec *health.Recorder) *subscriptions.RevenueCa
 	return c
 }
 
-// Push is Expo's push service, which hands notifications to Firebase (Android) and Apple (iPhone).
+// Push sends native FCM tokens directly through Firebase when configured, and Expo tokens through Expo.
 func Push(cfg config.Config, rec *health.Recorder) push.Service {
-	return push.Expo{Token: cfg.ExpoPushAccessToken, HTTP: rec.Client(health.Push, &http.Client{})}
+	client := rec.Client(health.Push, &http.Client{})
+	var fcm push.Service
+	if cfg.FirebaseServiceAccountJSON != "" {
+		s, err := push.NewFCM(push.FCMConfig{
+			ProjectID:          cfg.FirebaseProjectID,
+			ServiceAccountJSON: cfg.FirebaseServiceAccountJSON,
+			HTTP:               client,
+		})
+		if err != nil {
+			slog.Error("fcm push disabled: invalid FIREBASE_SERVICE_ACCOUNT_JSON", "err", err)
+		} else {
+			fcm = s
+		}
+	}
+	return push.Router{
+		FCM:  fcm,
+		Expo: push.Expo{Token: cfg.ExpoPushAccessToken, HTTP: client},
+	}
 }
 
 // Jobs are the background jobs. cmd/worker runs them, or cmd/api itself when there is no Redis (REDIS_URL=none).

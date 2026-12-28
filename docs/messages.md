@@ -37,16 +37,19 @@ command line, `firebase use prod` and `firebase use dev` switch project (`.fireb
 
 ### Turn on Android notifications
 
-Do this once for each app. Without it, that app's phones fail with an error on the Messages page.
+Android notifications are sent directly from the backend through Firebase Cloud Messaging HTTP v1 (without Expo's push service).
 
 1. Firebase → the project from the table → Project settings → Service accounts → **Generate new private key**. This file
    **is** secret. Never commit or share it.
-2. [expo.dev](https://expo.dev) → the nutriq project → Credentials → Android → the app id from the table → **FCM V1 service
-   account key** → upload that file. Both apps are in the same Expo project, so check that each key goes to its own app id.
-3. Build and install a new APK (`make apk`, or `make apk-dev`). An over-the-air update can't add Firebase.
+2. Set `FIREBASE_SERVICE_ACCOUNT_JSON` on the server (raw JSON or base64-encoded):
+   ```bash
+   cd backend/cloudflare && npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
+   ```
+   (Optional: set `FIREBASE_PROJECT_ID` if you want to override `project_id` from the JSON.)
+3. Build and install a new APK (`make apk`, or `make apk-dev`) so Android registers its native FCM token.
 4. Sign in on the phone with your admin account, allow notifications, then use **Send me a test** on the Messages page.
 
-The server needs no Firebase key. If "enhanced push security" is on in the Expo account, set `EXPO_PUSH_ACCESS_TOKEN` on it.
+If any legacy iOS `ExponentPushToken[...]` devices exist and "enhanced push security" is on in Expo, set `EXPO_PUSH_ACCESS_TOKEN`.
 
 ### iPhone
 

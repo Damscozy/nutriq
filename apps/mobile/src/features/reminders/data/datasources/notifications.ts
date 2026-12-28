@@ -158,7 +158,7 @@ export function speak(text: string, voice: ReminderSettings['voice']): void {
  * Returns an unsubscribe function.
  */
 export function startReminderListeners(handlers: ReminderHandlers): () => void {
-  if (Platform.OS === 'web') return () => {};
+  if (Platform.OS === 'web') return () => { };
   const received = Notifications.addNotificationReceivedListener((n) => {
     const s = currentSettings;
     if (!s?.voice.enabled) return;
@@ -206,9 +206,15 @@ export async function handleResponse(handlers: ReminderHandlers, res: Notificati
  */
 export async function registerPushDevice(): Promise<string | null> {
   const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
-  if (Platform.OS === 'web' || !Device.isDevice || !projectId) return null;
+  if (Platform.OS === 'web' || !Device.isDevice) return null;
   if ((await notificationPermission()) !== 'granted') return null;
-  const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+  const token =
+    Platform.OS === 'android'
+      ? String((await Notifications.getDevicePushTokenAsync()).data)
+      : projectId
+        ? (await Notifications.getExpoPushTokenAsync({ projectId })).data
+        : '';
+  if (!token) return null;
   await remindersApi.registerDevice({ push_token: token, platform: Platform.OS === 'ios' ? 'ios' : 'android', timezone: deviceTimezone() });
   pushToken = token;
   return token;

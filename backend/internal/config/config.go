@@ -55,8 +55,10 @@ type Config struct {
 	TermsVersion   string
 	PrivacyVersion string
 
-	ExpoPushAccessToken string
-	TrustProxyHeaders   bool
+	ExpoPushAccessToken        string
+	FirebaseProjectID          string
+	FirebaseServiceAccountJSON string
+	TrustProxyHeaders          bool
 	// CORSAllowedOrigins lists browser origins allowed to call the API. Native apps don't need CORS.
 	CORSAllowedOrigins []string
 
@@ -140,15 +142,17 @@ func Load() (Config, error) {
 			RequireSymbol:  getBool("PASSWORD_REQUIRE_SYMBOL", false),
 			MaxLengthBytes: 72,
 		},
-		PasswordResetTTL:    getDuration("PASSWORD_RESET_TTL", 30*time.Minute),
-		AnalyticsRetention:  time.Duration(getInt("ANALYTICS_RETENTION_DAYS", 395)) * 24 * time.Hour,
-		PasswordResetURL:    get("PASSWORD_RESET_URL", "nutriq://reset-password"),
-		AdminURL:            strings.TrimRight(get("ADMIN_URL", "http://localhost:5174/admin"), "/") + "/",
-		TermsVersion:        get("TERMS_VERSION", "2026-12-28"),
-		PrivacyVersion:      get("PRIVACY_VERSION", "2026-12-28"),
-		ExpoPushAccessToken: os.Getenv("EXPO_PUSH_ACCESS_TOKEN"),
-		TrustProxyHeaders:   getBool("TRUST_PROXY_HEADERS", false),
-		CORSAllowedOrigins:  getList("CORS_ALLOWED_ORIGINS"),
+		PasswordResetTTL:           getDuration("PASSWORD_RESET_TTL", 30*time.Minute),
+		AnalyticsRetention:         time.Duration(getInt("ANALYTICS_RETENTION_DAYS", 395)) * 24 * time.Hour,
+		PasswordResetURL:           get("PASSWORD_RESET_URL", "nutriq://reset-password"),
+		AdminURL:                   strings.TrimRight(get("ADMIN_URL", "http://localhost:5174/admin"), "/") + "/",
+		TermsVersion:               get("TERMS_VERSION", "2026-12-28"),
+		PrivacyVersion:             get("PRIVACY_VERSION", "2026-12-28"),
+		ExpoPushAccessToken:        os.Getenv("EXPO_PUSH_ACCESS_TOKEN"),
+		FirebaseProjectID:          strings.TrimSpace(os.Getenv("FIREBASE_PROJECT_ID")),
+		FirebaseServiceAccountJSON: strings.TrimSpace(os.Getenv("FIREBASE_SERVICE_ACCOUNT_JSON")),
+		TrustProxyHeaders:          getBool("TRUST_PROXY_HEADERS", false),
+		CORSAllowedOrigins:         getList("CORS_ALLOWED_ORIGINS"),
 		RevenueCat: RevenueCatConfig{
 			SecretAPIKey:         os.Getenv("REVENUECAT_SECRET_API_KEY"),
 			APIURL:               strings.TrimRight(get("REVENUECAT_API_URL", "https://api.revenuecat.com/v1"), "/"),

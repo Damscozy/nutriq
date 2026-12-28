@@ -131,8 +131,14 @@ func (s Sender) sendPush(ctx context.Context, jobs []job) ([]db.SaveDeliveryPara
 		return out, err
 	}
 	for i, t := range tickets {
-		r := result(jobs[i].ClaimDeliveriesRow, "accepted", "")
-		r.TicketID = &t.ID
+		status := "accepted"
+		if t.ID == "" {
+			status = "sent"
+		}
+		r := result(jobs[i].ClaimDeliveriesRow, status, "")
+		if t.ID != "" {
+			r.TicketID = &t.ID
+		}
 		if t.Error != "" {
 			r = result(jobs[i].ClaimDeliveriesRow, "failed", t.Error)
 			if err := s.forget(ctx, t.Error, msgs[i].To); err != nil {
