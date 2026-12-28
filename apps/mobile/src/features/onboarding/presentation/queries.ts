@@ -2,16 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { useSessionStore } from '@/features/auth/presentation/state/session-store';
-import { onboardingApi } from '@/services/api/endpoints';
-import { ApiError } from '@/core/domain/errors';
 import { queryKeys } from '@/services/query/client';
 import { useIsOnline } from '@/stores/network-store';
 import { deviceTimezone } from '@/utils/format';
-import { answersFromProfile, emptyAnswers, normaliseServerErrors, REVIEW_STEP, stepBody } from '../domain/usecases/steps';
-import { useOnboardingStore } from './state/onboarding-store';
 import type { OnboardingCompleteResponse } from '@/types/api';
 
-import type { FieldErrors } from '../domain/models/onboarding';
+import { onboardingUseCases } from '../di';
+import { answersFromProfile, emptyAnswers } from '../domain/usecases/steps';
+import { useOnboardingStore } from './state/onboarding-store';
 
 /**
  * Loads saved progress from the server and decides where to resume. Answers that were typed on this device but
@@ -21,7 +19,7 @@ export function useOnboardingBootstrap(): { ready: boolean } {
   const user = useSessionStore((s) => s.user);
   const q = useQuery({
     queryKey: queryKeys.onboarding,
-    queryFn: ({ signal }) => onboardingApi.get({ signal }),
+    queryFn: ({ signal }) => onboardingUseCases.load(signal),
     enabled: !!user,
     retry: 1,
     gcTime: 0,
@@ -55,40 +53,6 @@ export function useOnboardingBootstrap(): { ready: boolean } {
   return { ready };
 }
 
-export type SaveOutcome = { kind: 'saved' } | { kind: 'offline' } | { kind: 'invalid'; errors: FieldErrors } | { kind: 'failed'; message: string };
-
-/** Saves one step to the server. Network failures keep the answers on the device and mark the step unsynced. */
-export function useSaveStep() {
-  const [pending, setPending] = useState(false);
-  const inFlight = useRef(false);
-  const save = async (step: number, opts?: { skip?: boolean }): Promise<SaveOutcome> => {
-    if (inFlight.current) return { kind: 'failed', message: 'Already saving' };
-    const { answers, markSaved, markUnsynced } = useOnboardingStore.getState();
-    if (!answers) return { kind: 'failed', message: 'Still loading' };
-    inFlight.current = true;
-    setPending(true);
-    try {
-      const body = opts?.skip ? {} : stepBody(step, answers);
-      await onboardingApi.saveStep(step as never, body as never);
-      markSaved(step);
-      return { kind: 'saved' };
-    } catch (e) {
-      if (e instanceof ApiError && e.isNetwork) {
-        markUnsynced(step);
-        return { kind: 'offline' };
-      }
-      if (e instanceof ApiError && e.status === 422 && Object.keys(e.details).length > 0) {
-        return { kind: 'invalid', errors: normaliseServerErrors(e.details) };
-      }
-      return { kind: 'failed', message: e instanceof ApiError ? e.userMessage : 'Something went wrong. Please try again.' };
-    } finally {
-      inFlight.current = false;
-      setPending(false);
-    }
-  };
-  return { save, pending };
-}
-
 /** Pushes steps saved only on this device once the connection is back, oldest first. */
 export function useSyncUnsynced() {
   const online = useIsOnline();
@@ -105,13 +69,10 @@ export function useSyncUnsynced() {
         for (const step of [...unsynced]) {
           const { answers, markSaved, markRejected } = useOnboardingStore.getState();
           if (!answers) break;
-          try {
-            await onboardingApi.saveStep(step as never, stepBody(step, answers) as never);
-            markSaved(step);
-          } catch (e) {
-            if (e instanceof ApiError && e.isNetwork) break;
-            markRejected(step, e instanceof ApiError ? e.message : 'This step could not be saved.');
-          }
+          const res = await onboardingUseCases.syncStep(step, answers);
+          if (res.kind === 'offline') break;
+          if (res.kind === 'saved') markSaved(step);
+          else markRejected(step, res.message);
         }
       } finally {
         running.current = false;
@@ -123,7 +84,6 @@ export function useSyncUnsynced() {
   return { syncing, pendingCount: unsynced.length };
 }
 
-/** "Complete My Profile": the server checks required answers, marks onboarding done and returns the user. */
 /**
  * Completes onboarding on the server. The app stays on the onboarding screen to show the plan summary; call
  * `enterApp` (from "Go to dashboard") to switch to the main app.
@@ -131,7 +91,7 @@ export function useSyncUnsynced() {
 export function useCompleteOnboarding() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => onboardingApi.complete(),
+    mutationFn: () => onboardingUseCases.complete(),
     onSuccess: (res) => {
       qc.setQueryData(queryKeys.profile, res.profile);
       qc.setQueryData(queryKeys.targets, res.targets);
@@ -146,5 +106,3 @@ export function useEnterApp() {
     setUser(res.user);
   };
 }
-
-export { REVIEW_STEP };
