@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking } from 'react-native';
 
+import { useAppFeature } from '@/features/experiments/presentation/queries';
 import { useHousehold } from '@/features/households/presentation/queries';
 import type { FoodDetail, FoodServings } from '@/types/api';
 
@@ -38,7 +39,8 @@ export function useFoodDetailViewModel() {
 export function useFoodPortionViewModel(food: FoodDetail, servings: FoodServings) {
   const [selection, setSelection] = useState<PortionSelection>(() => defaultSelection(servings.servings));
   const favourite = useToggleFavourite(food.id);
-  const household = useHousehold();
+  const households = useAppFeature('households');
+  const household = useHousehold(households);
   const grams = gramsFor(selection, servings.servings, servings.conversions);
   const nutrients = useMemo(() => (grams === null ? [] : scaleNutrients(food.nutrients, grams, servings.conversions)), [food.nutrients, grams, servings.conversions]);
   const nutrientNames = useMemo(() => Object.fromEntries(food.nutrient_definitions.map((d) => [d.code, d.name])), [food.nutrient_definitions]);
@@ -59,7 +61,7 @@ export function useFoodPortionViewModel(food: FoodDetail, servings: FoodServings
       sourceRecord: record?.source_reference
         ? `${record.source_reference} (${food.sources.find((s) => s.id === record.source_id)?.name ?? 'Unknown source'})`
         : null,
-      inHousehold: !!household.data,
+      inHousehold: households && !!household.data,
     },
     actions: {
       select: setSelection,

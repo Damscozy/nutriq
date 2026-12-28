@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { useSessionStore } from '@/features/auth/presentation/state/session-store';
+import { useAppFeature } from '@/features/experiments/presentation/queries';
 import { consumedFrom, nextMeal } from '@/features/plans/domain/models/plan';
 import { useDashboard, useMealAction } from '@/features/plans/presentation/queries';
 import { useOutboxStore } from '@/services/outbox/outbox';
@@ -29,6 +30,8 @@ export function useHomeViewModel() {
   const stuckChanges = useStuckChanges();
   const rejected = useOutboxStore((s) => s.rejected);
   const dismissRejected = useOutboxStore((s) => s.dismissRejected);
+  const showAssistant = useAppFeature('assistant');
+  const showSuggestions = useAppFeature('recommendations');
   const data = dash.data;
   const meals = data?.meals ?? [];
   const upcoming = nextMeal(meals, true, hhmm());
@@ -55,6 +58,8 @@ export function useHomeViewModel() {
       eatenCount: meals.filter((m) => m.status === 'completed').length,
       weekEaten: data?.week.days.some((d) => d.planned > 0) ? Math.round(data.week.adherence_rate * 100) : null,
       note: targets?.notes.at(-1),
+      showAssistant,
+      showSuggestions,
     },
     actions: {
       refresh: () => void dash.refetch(),

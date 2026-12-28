@@ -61,6 +61,8 @@ API (`services/api/.env`, server only):
 |---|---|
 | `REVENUECAT_SECRET_API_KEY` | RevenueCat secret API key. Pick API version **V1** when you create it. Enables sync/restore and webhook reconciliation. Never put it in the app. |
 | `REVENUECAT_API_URL` | Defaults to `https://api.revenuecat.com/v1`. |
+| `REVENUECAT_V2_API_KEY` | A second secret key, API version **V2**, only for changing prices in the [admin dashboard](admin-dashboard.md#prices). |
+| `REVENUECAT_PROJECT_ID` | The RevenueCat project for the V2 key (`proj…`). Not secret. |
 | `REVENUECAT_WEBHOOK_AUTH` | The Authorization header value configured on the RevenueCat webhook (16+ random characters). |
 | `REVENUECAT_WEBHOOK_SIGNING_SECRET` | Optional HMAC signing secret (`X-RevenueCat-Webhook-Signature`). |
 | `REVENUECAT_ACCEPT_SANDBOX` | `true` (default) applies sandbox purchases. Keep it on: App Review uses sandbox. |

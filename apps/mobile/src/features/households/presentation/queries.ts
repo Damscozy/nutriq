@@ -7,8 +7,8 @@ import { householdUseCases } from '../di';
 import type { InviteRole } from '../domain/repositories/HouseholdRepository';
 
 /** The caller's household, or null when they are not in one. */
-export function useHousehold() {
-  return useQuery({ queryKey: queryKeys.household, queryFn: ({ signal }) => householdUseCases.mine(signal) });
+export function useHousehold(enabled = true) {
+  return useQuery({ enabled, queryKey: queryKeys.household, queryFn: ({ signal }) => householdUseCases.mine(signal) });
 }
 
 function useHouseholdMutation<V>(fn: (v: V) => Promise<Household | void>) {

@@ -34,6 +34,8 @@
 		// Must match "name" above and the address in internal/notifications/email/email.go.
 		"PASSWORD_RESET_URL": "https://nutriq-api.oainbloom27.workers.dev/open#reset-password",
 		"REDIS_URL": "none",
+		// The RevenueCat project whose prices the admin dashboard changes (docs/admin-dashboard.md).
+		"REVENUECAT_PROJECT_ID": "projb8f28213",
 		"TRUST_PROXY_HEADERS": "true"
 	}
 }

@@ -5,7 +5,7 @@ import { queryKeys } from '@/services/query/client';
 import type { ExperimentAssignment } from '@/types/api';
 
 import { experimentUseCases } from '../di';
-import { assignmentFor, flagOn } from '../domain/usecases/experiments';
+import { assignmentFor, featureOn, flagOn, type AppFeature } from '../domain/usecases/experiments';
 
 /** Flags and experiment assignments for the signed-in user. */
 export function useFlags() {
@@ -18,6 +18,11 @@ export function useFlags() {
 
 export function useFeatureFlag(key: string): boolean {
   return flagOn(useFlags().data, key);
+}
+
+/** False only once the server has said that this released feature is switched off. */
+export function useAppFeature(feature: AppFeature): boolean {
+  return featureOn(useFlags().data, feature);
 }
 
 /**

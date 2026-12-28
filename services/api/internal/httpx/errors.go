@@ -19,6 +19,7 @@ const (
 	CodeConflict            = "CONFLICT"
 	CodeEmailTaken          = "EMAIL_TAKEN"
 	CodeAccountDisabled     = "ACCOUNT_DISABLED"
+	CodeFeatureDisabled     = "FEATURE_DISABLED"
 	CodeNotConfigured       = "NOT_CONFIGURED"
 	CodeServiceUnavailable  = "SERVICE_UNAVAILABLE"
 	CodePlanNotReady        = "PLAN_NOT_READY"

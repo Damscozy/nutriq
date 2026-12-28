@@ -16,6 +16,7 @@ curl https://nutriq-api.oainbloom27.workers.dev/ready
 - **Migrations** run when the new container starts. Food catalogue changes don't: run `DATABASE_URL=… go run ./cmd/seed` from `services/api`. It is safe to repeat and takes about 10 minutes from Nigeria.
 - **Sleep:** the API stops after 10 quiet minutes, so Neon can sleep too. The next request takes about 5 seconds. Neon's free plan allows 100 compute hours a month, about 400 hours awake at 0.25 CU; when they run out the database stops until the next month.
 - **Settings** are in `wrangler.jsonc`. Secrets are set from `services/api/cloudflare` with `npx wrangler secret put NAME`; the running API restarts with the new value on the next request.
+- **Admin dashboard:** `make deploy` and the deploy job in CI build it into `cloudflare/public/admin`, so it is served at `/admin/`. Setup: [admin-dashboard.md](admin-dashboard.md).
 - **Email** goes through Ensend (`MAIL_DRIVER=ensend`). Set the key with `npx wrangler secret put ENSEND_API_KEY`: use a **live** secret from Ensend under Project > Credentials, because sandbox secrets don't deliver. `MAIL_FROM` must be one of the project's identities in Ensend.
 - **Email pictures and links** are static files of the Worker (`cloudflare/public`). If the API moves to another address, change `host` in `internal/notifications/email/email.go` and `PASSWORD_RESET_URL` in `wrangler.jsonc`.
 - **Logs** are in the Cloudflare dashboard under Workers & Pages > Containers > `nutriq-api-apicontainer` > Logs. Look for `ensend:` if an email doesn't arrive.

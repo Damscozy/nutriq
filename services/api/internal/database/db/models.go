@@ -11,6 +11,16 @@ import (
 	"github.com/google/uuid"
 )
 
+type AdminAuditLog struct {
+	ID          uuid.UUID
+	Entity      string
+	EntityKey   string
+	Action      string
+	ActorUserID *uuid.UUID
+	Changes     json.RawMessage
+	CreatedAt   time.Time
+}
+
 type AnalyticsDailyActive struct {
 	Day         time.Time
 	SubjectID   uuid.UUID
@@ -580,6 +590,24 @@ type Preference struct {
 	ExcludedIngredients []string
 	Intolerances        []string
 	UpdatedAt           time.Time
+}
+
+type PriceChange struct {
+	ID           uuid.UUID
+	Store        string
+	Status       string
+	RcPlanID     *string
+	Reason       string
+	Items        json.RawMessage
+	Options      json.RawMessage
+	Review       json.RawMessage
+	ReviewHash   *string
+	ErrorMessage *string
+	CreatedBy    *uuid.UUID
+	AppliedBy    *uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	AppliedAt    *time.Time
 }
 
 type Profile struct {

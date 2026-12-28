@@ -21,7 +21,7 @@ Error (any 4xx/5xx):
 Error codes (stable, the app maps them to UX): `VALIDATION_FAILED`(400/422), `UNAUTHENTICATED`(401),
 `TOKEN_EXPIRED`(401), `INVALID_CREDENTIALS`(401), `EMAIL_NOT_VERIFIED`(403), `FORBIDDEN`(403), `NOT_FOUND`(404),
 `CONFLICT`(409), `EMAIL_TAKEN`(409), `PLAN_NOT_READY`(409), `PLAN_NEEDS_REVALIDATION`(409), `RATE_LIMITED`(429),
-`AI_NOT_CONFIGURED`(503), `AI_UNAVAILABLE`(502), `AI_OUTPUT_INVALID`(502), `PREMIUM_REQUIRED`(403),
+`AI_NOT_CONFIGURED`(503), `AI_UNAVAILABLE`(502), `AI_OUTPUT_INVALID`(502), `PREMIUM_REQUIRED`(403), `FEATURE_DISABLED`(403),
 `AI_LIMIT_REACHED`(429), `NOT_CONFIGURED`(503), `SERVICE_UNAVAILABLE`(503), `INTERNAL`(500).
 Raw errors / stack traces are never returned. Every response carries header `X-Request-ID`.
 
@@ -424,6 +424,8 @@ tier come from the database, never from the client. Requires a verified email.
 - `GET /flags` → `{ flags: { [key]: boolean }, experiments: { [key]: { variant, enrolled, status } } }`. Unknown
   flags are off. Running experiments enrol eligible users on first evaluation (stored, stable). Paused: no new
   enrolment. Rolled back: everyone `control`. Completed: everyone gets the winner. Drafts are not listed.
+  `feature.assistant`, `feature.recommendations` and `feature.households` are also enforced: when off for the user, those
+  endpoints return `403 FEATURE_DISABLED`.
 - `POST /experiments/{key}/exposures` (no body) → `{ recorded }` (true only for enrolled users of a running experiment).
 - `POST /experiments/{key}/conversions` `{ metric, value?, idempotency_key }` → `{ recorded }`. `metric` must be the
   experiment's primary or a guardrail metric (422). Duplicate idempotency keys record nothing.
@@ -510,6 +512,25 @@ Access is computed at read time: a paid row whose `expires_at` (and grace period
   and/or `X-RevenueCat-Webhook-Signature` must verify. Stored once per event id, then processed; returns 200
   `{ status: processed | ignored | duplicate | queued_for_retry }`. `401` bad credentials, `503` when unconfigured.
 - `GET /subscription` (deprecated) → `{ tier, status, renews_at, provider }` for old app builds.
+
+### Admin dashboard
+For `apps/admin` (docs/admin-dashboard.md). `GET /admin/me` → `{ id, email, full_name, role, setup }` is for every staff role (`admin`,
+`nutrition_data_manager`, `analyst`); everything else here needs role `admin`. Every change is written to the audit log.
+- `GET /admin/overview`; `GET /admin/audit?area&key&before&limit` → `{ items, next_before }`.
+- `GET /admin/users?q&role&status&paid&before&before_id&limit`; `GET /admin/users/{id}`;
+  `PATCH /admin/users/{id}` `{ role?, status?: active|suspended, reason }` → 204 (never your own account; suspending ends
+  sessions); `POST /admin/users/{id}/sign-out` → 204; `POST /admin/users/{id}/sync-purchases`.
+- `GET /admin/plans`; `PATCH /admin/plans/{code}` `{ name?, is_active?, recommended?, sort_order? }` (never changes what
+  the store charges); `PATCH /admin/plan-features/{code}` `{ name?, description?, available? }` → 204;
+  `PUT /admin/plan-features/{code}/tiers/{tier}` `{ granted, daily_limit }` → 204.
+- `GET /admin/revenue?from&to` (dates, at most 366 days); `POST /admin/purchase-events/{id}/retry` → `{ outcome }`.
+- `GET /admin/prices?store=app_store|play_store|test_store` → prices read live from RevenueCat, plus any open change.
+- `GET /admin/price-changes`; `POST /admin/price-changes` `{ store, reason, items: [{ product_id, region, currency,
+  amount }], start_date?, keep_existing_price?, match_other_countries }` prepares a change and changes nothing in the
+  store. `amount` is decimal text. Poll `GET /admin/price-changes/{id}` until `status` is `ready`.
+  `POST …/{id}/apply` `{ review_hash, confirm_large }` sends it to the store; `409` if what was reviewed is no longer what
+  would be applied. `POST …/{id}/discard`. Statuses: `preparing | ready | blocked | no_change | applying | applied |
+  failed | discarded | expired`. `503 NOT_CONFIGURED` without `REVENUECAT_V2_API_KEY`.
 
 Entitlements (subscription_entitlements; tier mapping in subscription_tier_entitlements):
 | Code | Free | Plus | Premium | Enforced at |
