@@ -146,11 +146,16 @@ func New(d Deps) *App {
 	}
 	r.Get("/ready", readiness(d))
 	r.Get("/readyz", readiness(d))
-	apidocs.Mount(r)
+	index := map[string]string{"name": "NutriQ API", "version": "v1"}
+	if !cfg.IsProduction() {
+		// The page loads a script from another site, and in production it would share its origin with the dashboard.
+		apidocs.Mount(r)
+		index["docs"] = "/api/docs"
+	}
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/", func(w http.ResponseWriter, _ *http.Request) {
-			httpx.JSON(w, http.StatusOK, map[string]string{"name": "NutriQ API", "version": "v1", "docs": "/api/docs"})
+			httpx.JSON(w, http.StatusOK, index)
 		})
 		r.Group(func(r chi.Router) {
 			// Server-to-server: authenticated by the shared Authorization value and/or HMAC signature, not a user token.
@@ -158,7 +163,7 @@ func New(d Deps) *App {
 			subscriptions.WebhookHandler{S: subSvc, Auth: cfg.RevenueCat.WebhookAuth, SigningSecret: cfg.RevenueCat.WebhookSigningSecret,
 				MaxSkew: cfg.RevenueCat.WebhookMaxSkew}.Routes(r)
 		})
-		authH := auth.Handler{S: authSvc, TrustProxy: cfg.TrustProxyHeaders}
+		authH := auth.Handler{S: authSvc, Limiter: d.Limiter, TrustProxy: cfg.TrustProxyHeaders}
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RateLimitByIP(d.Limiter, "auth", 10, time.Minute, cfg.TrustProxyHeaders))
 			authH.PublicRoutes(r)
@@ -171,10 +176,11 @@ func New(d Deps) *App {
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.Authenticate(issuer))
 			r.Use(middleware.RateLimitByUser(d.Limiter, "default", 120, time.Minute))
+			r.Use(middleware.RequireSession(authSvc))
 
 			// Allowed before email verification (contract: /me, /auth/*, /onboarding*, /profile, /preferences, /foods*).
 			authH.AuthedRoutes(r)
-			users.Handler{S: users.Service{Q: q, Auth: authSvc, Profiles: profileSvc, Preferences: prefSvc}}.Routes(r)
+			users.Handler{S: users.Service{Q: q, Auth: authSvc, Profiles: profileSvc, Preferences: prefSvc}, Limiter: d.Limiter}.Routes(r)
 			onboarding.Handler{S: onboarding.Service{Q: q, Tx: tx, Profiles: profileSvc}}.Routes(r)
 			profiles.Handler{S: profileSvc}.Routes(r)
 			regions.Handler{S: regionSvc}.Routes(r)
@@ -188,7 +194,7 @@ func New(d Deps) *App {
 
 			// Everything else requires a verified email.
 			r.Group(func(r chi.Router) {
-				r.Use(middleware.RequireVerified(authSvc))
+				r.Use(middleware.RequireVerified)
 				r.Group(func(r chi.Router) {
 					// Sync and restore call RevenueCat: a tighter per-user budget.
 					r.Use(middleware.RateLimitByUser(d.Limiter, "subscriptions", 30, time.Minute))

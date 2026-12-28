@@ -89,3 +89,12 @@ func TestUserTextIsEscapedAndEmptyRowsAreDropped(t *testing.T) {
 		t.Fatal("a row without a value was drawn")
 	}
 }
+
+func TestGreetLeavesOutLinks(t *testing.T) {
+	for name, want := range map[string]string{"Ada": "Ada", "J.R.": "J.R.", "Chi-Chi": "Chi-Chi", "Ọlá": "Ọlá", "O'Neil": "O'Neil",
+		"evil.example": "there", "https://x": "there", "evil.example/win": "there", "me@evil": "there"} {
+		if got := greet(name); got != want {
+			t.Errorf("greet(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

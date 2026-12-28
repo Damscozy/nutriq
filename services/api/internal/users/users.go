@@ -15,6 +15,7 @@ import (
 	"github.com/nutriq/backend/internal/httpx"
 	"github.com/nutriq/backend/internal/middleware"
 	"github.com/nutriq/backend/internal/notifications/email"
+	"github.com/nutriq/backend/internal/platform/ratelimit"
 	"github.com/nutriq/backend/internal/preferences"
 	"github.com/nutriq/backend/internal/profiles"
 )
@@ -110,7 +111,10 @@ func (s Service) Export(ctx context.Context, userID uuid.UUID) (Export, error) {
 		Feedback: parts.Feedback, RecFeedback: parts.RecFeedback, InferredPrefs: parts.InferredPrefs, Household: parts.Household, ExportedAt: time.Now().UTC()}, nil
 }
 
-type Handler struct{ S Service }
+type Handler struct {
+	S       Service
+	Limiter ratelimit.Limiter
+}
 
 func (h Handler) Routes(r chi.Router) {
 	r.Get("/me", h.me)
@@ -134,6 +138,9 @@ func (h Handler) delete(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
 		httpx.Fail(w, r, err)
+		return
+	}
+	if !auth.PasswordLimit(w, r, h.Limiter) {
 		return
 	}
 	if err := h.S.Delete(r.Context(), middleware.MustUserID(r.Context()), in.Password, in.Confirm); err != nil {

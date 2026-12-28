@@ -1,10 +1,10 @@
 # API conventions
 
-The binding, route-by-route contract is [`packages/api-contracts/contract.md`](../packages/api-contracts/contract.md). The OpenAPI document next to it is served by the API at `/api/docs` (Swagger UI). This page sums up the rules every endpoint follows.
+The binding, route-by-route contract is [`packages/api-contracts/contract.md`](../packages/api-contracts/contract.md). The OpenAPI document next to it is served by the API at `/api/docs` (Swagger UI), except in production. This page sums up the rules every endpoint follows.
 
 ## Versioning and paths
 
-- All business endpoints live under **`/api/v1`**. `GET /api/v1` returns `{ "data": { "name", "version": "v1", "docs" } }`.
+- All business endpoints live under **`/api/v1`**. `GET /api/v1` returns `{ "data": { "name", "version": "v1", "docs" } }` (no `docs` in production).
 - Operational endpoints sit outside the version prefix:
   - `GET /health` (liveness, alias `/healthz`) never touches dependencies.
   - `GET /ready` (readiness, alias `/readyz`) pings PostgreSQL and Redis. It returns `503` when either is down.

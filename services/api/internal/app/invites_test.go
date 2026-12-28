@@ -194,7 +194,7 @@ func TestInviteExistingAccount(t *testing.T) {
 	if r := h.do("POST", "/api/v1/auth/refresh", "", map[string]any{"refresh_token": squatter.refresh}); r.Status != 401 {
 		t.Fatalf("the squatter's session still works: %d", r.Status)
 	}
-	if r := h.do("GET", "/api/v1/admin/me", squatter.access, nil); r.Status != 403 {
+	if r := h.do("GET", "/api/v1/admin/me", squatter.access, nil); r.Status != 401 {
 		t.Fatalf("the squatter opened the dashboard: %d", r.Status)
 	}
 }

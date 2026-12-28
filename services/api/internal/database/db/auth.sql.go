@@ -262,6 +262,33 @@ func (q *Queries) GetRefreshTokenByHashForUpdate(ctx context.Context, tokenHash 
 	return i, err
 }
 
+const getSession = `-- name: GetSession :one
+SELECT u.status, u.email_verified, EXISTS (
+    SELECT 1 FROM refresh_tokens t
+    WHERE t.family_id = $2 AND t.user_id = u.id AND t.revoked_at IS NULL AND t.expires_at > now()
+) AS active
+FROM users u WHERE u.id = $1
+`
+
+type GetSessionParams struct {
+	ID       uuid.UUID
+	FamilyID uuid.UUID
+}
+
+type GetSessionRow struct {
+	Status        string
+	EmailVerified bool
+	Active        bool
+}
+
+// The state of the account behind an access token, and whether the session it was issued for is still open.
+func (q *Queries) GetSession(ctx context.Context, arg GetSessionParams) (GetSessionRow, error) {
+	row := q.db.QueryRow(ctx, getSession, arg.ID, arg.FamilyID)
+	var i GetSessionRow
+	err := row.Scan(&i.Status, &i.EmailVerified, &i.Active)
+	return i, err
+}
+
 const incrementAuthCodeAttempts = `-- name: IncrementAuthCodeAttempts :exec
 UPDATE auth_codes SET attempts = attempts + 1 WHERE id = $1
 `
@@ -292,20 +319,6 @@ UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at 
 func (q *Queries) InvalidatePasswordResetTokens(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, invalidatePasswordResetTokens, userID)
 	return err
-}
-
-const isRefreshFamilyActive = `-- name: IsRefreshFamilyActive :one
-SELECT EXISTS (
-    SELECT 1 FROM refresh_tokens
-    WHERE family_id = $1 AND revoked_at IS NULL AND rotated_at IS NULL AND expires_at > now()
-) AS active
-`
-
-func (q *Queries) IsRefreshFamilyActive(ctx context.Context, familyID uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, isRefreshFamilyActive, familyID)
-	var active bool
-	err := row.Scan(&active)
-	return active, err
 }
 
 const markRefreshTokenRotated = `-- name: MarkRefreshTokenRotated :exec

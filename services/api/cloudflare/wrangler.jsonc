@@ -17,6 +17,9 @@
 			"images": { "base": { "dockerfile": "../Dockerfile", "build_context": ".." } }
 		}
 	],
+	// Turns away floods from one address before they reach the API. High on purpose: mobile networks put many customers
+	// behind one address. The API has its own, tighter limits. namespace_id must be unique in the Cloudflare account.
+	"ratelimits": [{ "name": "FLOOD_LIMIT", "namespace_id": "78411801", "simple": { "limit": 1000, "period": 60 } }],
 	"durable_objects": {
 		"bindings": [{ "name": "API", "class_name": "ApiContainer" }],
 		// The default keeps a busy API on its old version for up to 5 minutes after a deploy.

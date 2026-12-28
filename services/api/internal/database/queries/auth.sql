@@ -15,11 +15,13 @@ UPDATE refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at
 -- name: RevokeAllUserRefreshTokens :exec
 UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL;
 
--- name: IsRefreshFamilyActive :one
-SELECT EXISTS (
-    SELECT 1 FROM refresh_tokens
-    WHERE family_id = $1 AND revoked_at IS NULL AND rotated_at IS NULL AND expires_at > now()
-) AS active;
+-- name: GetSession :one
+-- The state of the account behind an access token, and whether the session it was issued for is still open.
+SELECT u.status, u.email_verified, EXISTS (
+    SELECT 1 FROM refresh_tokens t
+    WHERE t.family_id = $2 AND t.user_id = u.id AND t.revoked_at IS NULL AND t.expires_at > now()
+) AS active
+FROM users u WHERE u.id = $1;
 
 -- name: DeleteExpiredRefreshTokens :execrows
 DELETE FROM refresh_tokens WHERE expires_at < now() - interval '7 days';

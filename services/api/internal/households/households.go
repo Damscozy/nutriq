@@ -410,6 +410,12 @@ func (s Service) RevokeInvite(ctx context.Context, uid, id uuid.UUID) error {
 	})
 }
 
+// revokeInvitesBy ends the open invites of someone who may no longer invite people: a code they kept would let them, or
+// anyone they gave it to, back in.
+func revokeInvitesBy(ctx context.Context, q *db.Queries, hid, uid uuid.UUID) error {
+	return q.RevokeHouseholdInvitesBy(ctx, db.RevokeHouseholdInvitesByParams{HouseholdID: hid, CreatedBy: &uid})
+}
+
 // Join accepts an invite code. Joining shares nothing: food-safety sharing starts off.
 func (s Service) Join(ctx context.Context, uid uuid.UUID, code string) (Household, error) {
 	v := httpx.NewValidator()
@@ -481,6 +487,9 @@ func (s Service) Leave(ctx context.Context, uid uuid.UUID) error {
 		if _, err := q.RemoveHouseholdMember(ctx, db.RemoveHouseholdMemberParams{HouseholdID: me.HouseholdID, UserID: uid}); err != nil {
 			return err
 		}
+		if err := revokeInvitesBy(ctx, q, me.HouseholdID, uid); err != nil {
+			return err
+		}
 		return event(ctx, q, me.HouseholdID, uid, &uid, "left", nil)
 	})
 }
@@ -518,6 +527,9 @@ func (s Service) RemoveMember(ctx context.Context, uid, target uuid.UUID) error 
 		}
 		if n == 0 {
 			return httpx.ErrNotFound
+		}
+		if err := revokeInvitesBy(ctx, q, me.HouseholdID, target); err != nil {
+			return err
 		}
 		return event(ctx, q, me.HouseholdID, uid, &target, "removed", nil)
 	})
@@ -559,6 +571,11 @@ func (s Service) SetRole(ctx context.Context, uid, target uuid.UUID, role string
 		}
 		if err := q.SetMemberRole(ctx, db.SetMemberRoleParams{HouseholdID: me.HouseholdID, UserID: target, Role: role}); err != nil {
 			return err
+		}
+		if role == "member" {
+			if err := revokeInvitesBy(ctx, q, me.HouseholdID, target); err != nil {
+				return err
+			}
 		}
 		return event(ctx, q, me.HouseholdID, uid, &target, "role_changed", map[string]any{"role": role})
 	})

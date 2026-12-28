@@ -6,13 +6,35 @@ const PORT = 8080;
 const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 const DRAIN_MS = 5000;
 
-type Env = { API: DurableObjectNamespace<ApiContainer> } & Record<string, unknown>;
+type Env = { API: DurableObjectNamespace<ApiContainer>; FLOOD_LIMIT: RateLimit } & Record<string, unknown>;
 
 function unavailable(): Response {
 	return Response.json(
 		{ error: { code: 'SERVICE_UNAVAILABLE', message: 'The service is restarting. Please try again shortly.' } },
 		{ status: 503, headers: { 'Retry-After': '2', 'Cache-Control': 'no-store' } },
 	);
+}
+
+// One IPv6 customer owns at least a /64, so the first four groups are one caller.
+function callerKey(ip: string): string {
+	if (!ip.includes(':')) return ip;
+	const [head, tail] = ip.split('::');
+	const groups = head ? head.split(':') : [];
+	if (tail !== undefined) {
+		const end = tail ? tail.split(':') : [];
+		while (groups.length + end.length < 8) groups.push('0');
+		groups.push(...end);
+	}
+	return groups.slice(0, 4).join(':');
+}
+
+async function flooding(env: Env, ip: string): Promise<boolean> {
+	try {
+		return !(await env.FLOOD_LIMIT.limit({ key: callerKey(ip) })).success;
+	} catch (err) {
+		console.error('flood limit unavailable', err); // the API's own limits still apply
+		return false;
+	}
 }
 
 export class ApiContainer extends DurableObject<Env> {
@@ -87,7 +109,15 @@ export default {
 	async fetch(request, env) {
 		// Overwrites whatever the caller sent: the API's rate limits trust this header (TRUST_PROXY_HEADERS).
 		const headers = new Headers(request.headers);
-		headers.set('X-Forwarded-For', request.headers.get('CF-Connecting-IP') ?? '');
+		const ip = request.headers.get('CF-Connecting-IP') ?? '';
+		headers.set('X-Forwarded-For', ip);
+		// RevenueCat sends every customer's purchases from a few addresses, and the API limits and checks them itself.
+		if (!new URL(request.url).pathname.startsWith('/api/v1/webhooks/') && (await flooding(env, ip))) {
+			return Response.json(
+				{ error: { code: 'RATE_LIMITED', message: 'Too many requests. Please slow down.' } },
+				{ status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } },
+			);
+		}
 		return env.API.getByName('main').fetch(new Request(request, { headers }));
 	},
 	async scheduled(_event, env) {

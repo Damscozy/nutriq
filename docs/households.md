@@ -33,6 +33,7 @@ a household left with nobody is deleted.
 - Codes are 10 characters from an alphabet without look-alike characters (`ABCDE-FGHJK`), generated with
   `crypto/rand`. Case, spaces and dashes are ignored on entry.
 - Only a SHA-256 hash is stored. The code is shown once, in the create response.
+- A code stops working when the person who made it leaves, is removed or becomes a member.
 - One use, valid for 7 days, at most 10 open invites and 8 members per household.
 - `POST /households/join` is limited to 10 attempts an hour per user against guessing.
 - Joining shares nothing: sharing starts off.
