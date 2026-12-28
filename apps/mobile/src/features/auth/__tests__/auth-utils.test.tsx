@@ -1,15 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
-import { AppState } from 'react-native';
-
-jest.mock('expo-router', () => ({
-  router: {
-    canGoBack: jest.fn(),
-    back: jest.fn(),
-    replace: jest.fn(),
-  },
-}));
-
 import { router } from 'expo-router';
+import { AppState } from 'react-native';
 
 import { AppThemeProvider } from '@/theme';
 import { api } from '@/services/api/instance';
@@ -21,6 +12,14 @@ import { startTokenRefresh, refreshDelay } from '../data/datasources/token-refre
 import { Divider } from '../presentation/components/Divider';
 import { enableBiometricSignIn, offerBiometricSignIn } from '../presentation/viewmodels/biometricSignIn';
 import { goBack } from '../presentation/viewmodels/goBack';
+
+jest.mock('expo-router', () => ({
+  router: {
+    canGoBack: jest.fn(),
+    back: jest.fn(),
+    replace: jest.fn(),
+  },
+}));
 
 jest.mock('@/components/ui/ConfirmSheet', () => ({
   confirm: jest.fn(),

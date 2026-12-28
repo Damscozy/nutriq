@@ -42,7 +42,6 @@ func (h Handler) allowSignIn(w http.ResponseWriter, r *http.Request, address str
 	return h.allow(w, r, key+":"+middleware.IPKey(r, h.TrustProxy), 10, 15*time.Minute) && h.allow(w, r, key, 50, 15*time.Minute)
 }
 
-
 // PasswordLimit limits how often a signed-in caller can have their password checked.
 func PasswordLimit(w http.ResponseWriter, r *http.Request, l ratelimit.Limiter) bool {
 	return middleware.Allow(w, r, l, "password:user:"+middleware.MustUserID(r.Context()).String(), 10, 15*time.Minute)

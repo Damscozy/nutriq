@@ -1,3 +1,5 @@
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
 /email/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=86400

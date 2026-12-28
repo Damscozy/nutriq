@@ -143,9 +143,12 @@ func TestRequestIDRecovererAccessLogSecurityAndHelpers(t *testing.T) {
 		}
 	})
 	rec = httptest.NewRecorder()
-	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ping", nil))
-	if rec.Code != http.StatusAccepted || rec.Header().Get("X-Frame-Options") != "DENY" {
-		t.Errorf("code=%d X-Frame-Options=%q", rec.Code, rec.Header().Get("X-Frame-Options"))
+	httpsReq := httptest.NewRequest(http.MethodGet, "/ping", nil)
+	httpsReq.Header.Set("X-Forwarded-Proto", "https")
+	r.ServeHTTP(rec, httpsReq)
+	if rec.Code != http.StatusAccepted || rec.Header().Get("X-Frame-Options") != "DENY" ||
+		rec.Header().Get("Strict-Transport-Security") == "" || rec.Header().Get("Permissions-Policy") == "" {
+		t.Errorf("code=%d X-Frame-Options=%q HSTS=%q", rec.Code, rec.Header().Get("X-Frame-Options"), rec.Header().Get("Strict-Transport-Security"))
 	}
 
 	// ClientIP & setRetryAfter
