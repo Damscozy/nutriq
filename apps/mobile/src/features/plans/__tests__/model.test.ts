@@ -1,6 +1,7 @@
 import type { Meal, MealPlan } from '@/types/api';
 
-import { addDaysISO, consumedFrom, nextMeal, nextMonday, planReadiness, slotLabel } from '../domain/models/plan';
+import { consumedFrom, nextMeal, planReadiness, slotLabel } from '../domain/models/plan';
+import { addDaysISO, nextMonday } from '@/utils/dates';
 
 export function meal(over: Partial<Meal> = {}): Meal {
   return {

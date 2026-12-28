@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react-native';
 let mockPath = '/';
 const mockStatus = { status: { has_premium_access: false } as { has_premium_access: boolean } | null };
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: () => mockPath }));
-jest.mock('@/features/reminders/presentation/queries', () => ({ useToday: () => '2026-12-27' }));
+jest.mock('@/hooks/useToday', () => ({ useToday: () => '2026-12-27' }));
 jest.mock('../presentation/hooks/useSubscription', () => ({ useSubscription: () => mockStatus }));
 
 import { router } from 'expo-router';

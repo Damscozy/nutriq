@@ -1,46 +1,47 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { ApiError } from '@/core/domain/errors';
-import { dashboardApi, mealPlansApi, mealsApi, scheduleApi } from '@/services/api/endpoints';
 import { patchMealEverywhere, queueMealAction, type MealAction } from '@/services/outbox/outbox';
 import { queryKeys } from '@/services/query/client';
-import type { GeneratePlanRequest, Meal, MealPlan, MealSlotConfig, PlanStatus } from '@/types/api';
+import type { Meal, MealPlan, MealSlotConfig, PlanStatus } from '@/types/api';
+import { addDaysISO } from '@/utils/dates';
+
+import { planUseCases } from '../di';
+import type { MealPatch } from '../domain/repositories/MealRepository';
+import { UPCOMING_DAYS, type PlanRequest } from '../domain/usecases/plans';
 
 export function useDashboard(date: string) {
-  return useQuery({ queryKey: queryKeys.dashboard(date), queryFn: ({ signal }) => dashboardApi.get(date, { signal }) });
+  return useQuery({ queryKey: queryKeys.dashboard(date), queryFn: ({ signal }) => planUseCases.dashboard(date, signal) });
 }
 
 /** The active plan, or null when there is none (404 is an expected state, not an error). */
 export function useActivePlan() {
   return useQuery({
     queryKey: queryKeys.activePlan,
-    queryFn: async ({ signal }) => {
-      try {
-        return await mealPlansApi.active({ signal });
-      } catch (e) {
-        if (e instanceof ApiError && e.code === 'NOT_FOUND') return null;
-        throw e;
-      }
-    },
+    queryFn: ({ signal }) => planUseCases.active(signal),
   });
 }
 
 export function usePlans(status?: PlanStatus) {
-  return useQuery({ queryKey: queryKeys.plans(status), queryFn: ({ signal }) => mealPlansApi.list(status, { signal }) });
+  return useQuery({ queryKey: queryKeys.plans(status), queryFn: ({ signal }) => planUseCases.list(status, signal) });
 }
 
 export function usePlan(id: string) {
-  return useQuery({ queryKey: queryKeys.plan(id), queryFn: ({ signal }) => mealPlansApi.get(id, { signal }), enabled: !!id });
+  return useQuery({ queryKey: queryKeys.plan(id), queryFn: ({ signal }) => planUseCases.get(id, signal), enabled: !!id });
 }
 
 export function useMeal(id: string) {
-  return useQuery({ queryKey: queryKeys.meal(id), queryFn: ({ signal }) => mealsApi.get(id, { signal }), enabled: !!id });
+  return useQuery({ queryKey: queryKeys.meal(id), queryFn: ({ signal }) => planUseCases.meal(id, signal), enabled: !!id });
+}
+
+/** Upcoming meals used for reminders and the widget. */
+export function useUpcomingMeals(from: string) {
+  return useQuery({ queryKey: queryKeys.meals(from, addDaysISO(from, UPCOMING_DAYS)), queryFn: ({ signal }) => planUseCases.upcomingMeals(from, signal) });
 }
 
 export function useSubstitutes(mealId: string, itemId: string | null) {
   return useQuery({
     queryKey: queryKeys.substitutes(mealId, itemId ?? ''),
-    queryFn: ({ signal }) => mealsApi.substitutes(mealId, itemId ?? '', 8, { signal }),
+    queryFn: ({ signal }) => planUseCases.substitutes(mealId, itemId ?? '', signal),
     enabled: !!itemId,
     staleTime: 0,
   });
@@ -56,7 +57,7 @@ function invalidatePlans(qc: ReturnType<typeof useQueryClient>) {
 export function useGeneratePlan() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: GeneratePlanRequest) => mealPlansApi.generate(body),
+    mutationFn: (request: PlanRequest) => planUseCases.generate(request),
     onSuccess: (plan) => {
       qc.setQueryData(queryKeys.plan(plan.id), plan);
       void qc.invalidateQueries({ queryKey: ['mealPlans', 'list'] });
@@ -75,7 +76,7 @@ function replaceMealInPlan(plan: MealPlan | undefined, meal: Meal): MealPlan | u
 export function useReviewMeal(planId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ mealId, decision }: { mealId: string; decision: 'accept' | 'reject' }) => mealPlansApi.review(planId, mealId, decision),
+    mutationFn: ({ mealId, decision }: { mealId: string; decision: 'accept' | 'reject' }) => planUseCases.review(planId, mealId, decision),
     onSuccess: (meal) => qc.setQueryData<MealPlan>(queryKeys.plan(planId), (p) => replaceMealInPlan(p, meal)),
   });
 }
@@ -83,7 +84,7 @@ export function useReviewMeal(planId: string) {
 export function useReplaceMeal(planId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ mealId, reason }: { mealId: string; reason?: string }) => mealPlansApi.replaceMeal(planId, mealId, { reason, use_ai: false }),
+    mutationFn: ({ mealId, reason }: { mealId: string; reason?: string }) => planUseCases.replaceMeal(planId, mealId, reason),
     onSuccess: (meal) => {
       patchMealEverywhere(qc, meal.id, () => meal);
       // Totals and validation changed server-side.
@@ -96,7 +97,7 @@ export function useReplaceMeal(planId: string) {
 export function useValidatePlan(planId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => mealPlansApi.validate(planId),
+    mutationFn: () => planUseCases.validate(planId),
     onSuccess: (validation) => qc.setQueryData<MealPlan>(queryKeys.plan(planId), (p) => (p ? { ...p, validation } : p)),
   });
 }
@@ -104,7 +105,7 @@ export function useValidatePlan(planId: string) {
 export function useActivatePlan(planId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => mealPlansApi.activate(planId),
+    mutationFn: () => planUseCases.activate(planId),
     onSuccess: (plan) => {
       qc.setQueryData(queryKeys.plan(planId), plan);
       qc.setQueryData(queryKeys.activePlan, plan);
@@ -117,7 +118,7 @@ export function useActivatePlan(planId: string) {
 export function useRevalidatePlan(planId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => mealPlansApi.revalidate(planId),
+    mutationFn: () => planUseCases.revalidate(planId),
     onSuccess: (plan) => {
       qc.setQueryData(queryKeys.plan(planId), plan);
       invalidatePlans(qc);
@@ -128,7 +129,7 @@ export function useRevalidatePlan(planId: string) {
 export function useDeletePlan() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (planId: string) => mealPlansApi.remove(planId),
+    mutationFn: (planId: string) => planUseCases.remove(planId),
     onSuccess: (_d, planId) => {
       qc.removeQueries({ queryKey: queryKeys.plan(planId) });
       void qc.invalidateQueries({ queryKey: ['mealPlans', 'list'] });
@@ -145,7 +146,7 @@ export function useMealAction() {
 export function usePatchMeal() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ mealId, patch }: { mealId: string; patch: { scheduled_time?: string; is_favourite?: boolean } }) => mealsApi.patch(mealId, patch),
+    mutationFn: ({ mealId, patch }: { mealId: string; patch: MealPatch }) => planUseCases.patchMeal(mealId, patch),
     onSuccess: (meal) => {
       patchMealEverywhere(qc, meal.id, () => meal);
       void qc.invalidateQueries({ queryKey: queryKeys.favourites });
@@ -156,7 +157,7 @@ export function usePatchMeal() {
 export function useSubstitute(mealId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ itemId, foodId }: { itemId: string; foodId: string }) => mealsApi.substitute(mealId, itemId, foodId),
+    mutationFn: ({ itemId, foodId }: { itemId: string; foodId: string }) => planUseCases.substitute(mealId, itemId, foodId),
     onSuccess: (meal) => {
       patchMealEverywhere(qc, meal.id, () => meal);
       qc.setQueryData(queryKeys.meal(meal.id), meal);
@@ -167,13 +168,13 @@ export function useSubstitute(mealId: string) {
 }
 
 export function useSchedule() {
-  return useQuery({ queryKey: queryKeys.schedule, queryFn: ({ signal }) => scheduleApi.get({ signal }) });
+  return useQuery({ queryKey: queryKeys.schedule, queryFn: ({ signal }) => planUseCases.schedule(signal) });
 }
 
 export function useUpdateSchedule() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (slots: MealSlotConfig[]) => scheduleApi.put(slots),
+    mutationFn: (slots: MealSlotConfig[]) => planUseCases.saveSchedule(slots),
     onSuccess: (res) => {
       qc.setQueryData(queryKeys.schedule, { slots: res.slots });
       void qc.invalidateQueries({ queryKey: queryKeys.profile });

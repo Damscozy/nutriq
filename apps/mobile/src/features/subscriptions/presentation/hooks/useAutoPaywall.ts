@@ -2,7 +2,7 @@ import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-import { useToday } from '@/features/reminders/presentation/queries';
+import { useToday } from '@/hooks/useToday';
 import { useSessionStore } from '@/stores/session-store';
 import { openPaywall } from '../components/UpgradePrompt';
 import { canShowPrompt, useSubscriptionStore } from '../state/subscriptionStore';

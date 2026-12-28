@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
-import { useDashboard } from '@/features/plans/presentation/queries';
-import { useToday, useUpcomingMeals } from '@/features/reminders/presentation/queries';
+import { useDashboard, useUpcomingMeals } from '@/features/plans/presentation/queries';
+import { useToday } from '@/hooks/useToday';
 import { useSeason } from '@/features/seasons/presentation/useSeason';
 import { onSignOut } from '@/stores/session-store';
 

@@ -1,5 +1,7 @@
 /** What the home screen widget shows, worked out ahead of time so it stays right while the app is closed. */
-import { addDaysISO, consumedFrom, nextMeal, SLOT_ART, slotLabel } from '@/features/plans/domain/models/plan';
+import { consumedFrom, nextMeal, slotLabel } from '@/features/plans/domain/models/plan';
+import { SLOT_ART } from '@/constants/slot-art';
+import { addDaysISO } from '@/utils/dates';
 import { localDateTime } from '@/features/reminders/domain/usecases/schedule';
 import type { Season } from '@/features/seasons/domain/seasons';
 import { readableOn } from '@/theme/tokens';

@@ -1,83 +1,48 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Stack } from 'expo-router';
 import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, confirm, ErrorState, Screen, Text } from '@/components/ui';
-import { MealCard, Pill, SourceBadge, ValidationPanel } from '../components';
-import {
-  useActivatePlan,
-  useDeletePlan,
-  usePlan,
-  useReplaceMeal,
-  useRevalidatePlan,
-  useReviewMeal,
-  useValidatePlan,
-} from '../queries';
-import { longDate, PLAN_STATUS_LABELS, planReadiness } from '../../domain/models/plan';
-import { errorMessage } from '@/core/domain/errors';
+import { Button, Card, CardSkeleton, ErrorState, Pill, Screen, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 import type { Meal } from '@/types/api';
+import { longDate } from '@/utils/dates';
+
+import { PLAN_STATUS_LABELS } from '../../domain/models/plan';
+import { MealCard, SourceBadge, ValidationPanel } from '../components';
+import { useMealReviewViewModel, usePlanDetailViewModel } from '../viewmodels/usePlanDetailViewModel';
 
 function ReviewActions({ planId, meal, replaceOnly = false }: { planId: string; meal: Meal; replaceOnly?: boolean }) {
   const { spacing } = useTheme();
-  const review = useReviewMeal(planId);
-  const replace = useReplaceMeal(planId);
-  const busy = review.isPending || replace.isPending;
+  const { state, actions } = useMealReviewViewModel(planId, meal, replaceOnly);
   return (
     <View style={{ gap: spacing.xs }}>
       <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
-        {!replaceOnly && meal.review_status !== 'accepted' ? (
-          <Button title="Accept" size="sm" fullWidth={false} disabled={busy} onPress={() => review.mutate({ mealId: meal.id, decision: 'accept' })} />
+        {state.canAccept ? (
+          <Button title="Accept" size="sm" fullWidth={false} disabled={state.busy} onPress={actions.accept} />
         ) : null}
-        {!replaceOnly && meal.review_status !== 'rejected' ? (
-          <Button title="Reject" size="sm" variant="ghost" fullWidth={false} disabled={busy} onPress={() => review.mutate({ mealId: meal.id, decision: 'reject' })} />
+        {state.canReject ? (
+          <Button title="Reject" size="sm" variant="ghost" fullWidth={false} disabled={state.busy} onPress={actions.reject} />
         ) : null}
-        <Button title="Replace" size="sm" variant="secondary" fullWidth={false} loading={replace.isPending} disabled={busy} onPress={() => replace.mutate({ mealId: meal.id })} />
+        <Button title="Replace" size="sm" variant="secondary" fullWidth={false} loading={state.replacing} disabled={state.busy} onPress={actions.replace} />
       </View>
-      {review.error || replace.error ? <FormError message={errorMessage(review.error ?? replace.error)} /> : null}
+      <FormError message={state.error} />
     </View>
   );
 }
 
 export function PlanDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
   const { spacing } = useTheme();
-  const plan = usePlan(id);
-  const validate = useValidatePlan(id);
-  const activate = useActivatePlan(id);
-  const revalidate = useRevalidatePlan(id);
-  const remove = useDeletePlan();
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const p = plan.data;
+  const { state, actions } = usePlanDetailViewModel();
+  const { plan: p, readiness: r, isDraft } = state;
 
-  if (plan.isPending) {
+  if (!p || !r) {
     return (
       <Screen>
         <Stack.Screen options={{ headerShown: true, title: 'Meal plan' }} />
-        <CardSkeleton />
+        {state.loading ? <CardSkeleton /> : <ErrorState error={state.error} onRetry={actions.retry} />}
       </Screen>
     );
   }
-  if (!p) {
-    return (
-      <Screen>
-        <Stack.Screen options={{ headerShown: true, title: 'Meal plan' }} />
-        <ErrorState error={plan.error} onRetry={() => void plan.refetch()} />
-      </Screen>
-    );
-  }
-
-  const r = planReadiness(p);
-  const isDraft = p.status === 'draft';
-  const confirmDelete = () =>
-    confirm({
-      title: 'Delete this plan?',
-      message: 'This cannot be undone.',
-      action: 'Delete',
-      danger: true,
-      onConfirm: () => remove.mutate(p.id, { onSuccess: () => router.back() }),
-    });
 
   const footer = isDraft ? (
     <View style={{ gap: spacing.sm }}>
@@ -86,10 +51,10 @@ export function PlanDetailScreen() {
         {r.rejected > 0 ? ` · replace ${r.rejected} rejected` : ''}
         {r.errors.length > 0 ? ` · ${r.errors.length} nutrition issue(s)` : ''}
       </Text>
-      <Button title="Activate plan" disabled={!r.ready} loading={activate.isPending} onPress={() => activate.mutate(undefined, { onSuccess: () => router.replace('/plan') })} />
+      <Button title="Activate plan" disabled={!r.ready} loading={state.activating} onPress={actions.activate} />
     </View>
   ) : p.status === 'needs_revalidation' ? (
-    <Button title="Check against my new restrictions" loading={revalidate.isPending} onPress={() => revalidate.mutate()} />
+    <Button title="Check against my new restrictions" loading={state.revalidating} onPress={actions.revalidate} />
   ) : undefined;
 
   return (
@@ -113,9 +78,9 @@ export function PlanDetailScreen() {
         ) : null}
       </View>
 
-      <ValidationPanel validation={p.validation} onValidate={p.status !== 'archived' ? () => validate.mutate() : undefined} validating={validate.isPending} />
-      {activate.error ? <FormError message={errorMessage(activate.error)} /> : null}
-      {revalidate.error ? <FormError message={errorMessage(revalidate.error)} /> : null}
+      <ValidationPanel validation={p.validation} onValidate={p.status !== 'archived' ? actions.validate : undefined} validating={state.validating} />
+      <FormError message={state.activateError} />
+      <FormError message={state.revalidateError} />
 
       {p.days.map((d) => (
         <View key={d.date} style={{ gap: spacing.sm }}>
@@ -126,13 +91,14 @@ export function PlanDetailScreen() {
             </Text>
           </View>
           {d.meals.map((m) => {
-            const flagged = p.validation?.issues.some((i) => i.meal_id === m.id && i.severity === 'error');
-            const canReplace = m.status === 'planned' && (p.status === 'needs_revalidation' || p.status === 'active');
+            const flagged = state.flagged.has(m.id);
+            const canReplace = state.replaceable && m.status === 'planned';
+            const expanded = state.expanded === m.id;
             return (
               <View key={m.id} style={{ gap: spacing.xs }}>
-                <MealCard meal={m} mode={isDraft ? 'review' : 'track'} onPress={() => setExpanded(expanded === m.id ? null : m.id)} />
+                <MealCard meal={m} mode={isDraft ? 'review' : 'track'} onPress={() => actions.toggle(m.id)} />
                 {flagged ? <Text tone="error" variant="caption">This meal no longer fits your restrictions. Replace it.</Text> : null}
-                {expanded === m.id ? (
+                {expanded ? (
                   <Card style={{ gap: spacing.sm }}>
                     {m.recommendation_reason ? (
                       <Text variant="caption" tone="secondary">
@@ -145,7 +111,7 @@ export function PlanDetailScreen() {
                       </Text>
                     ))}
                     {isDraft ? <ReviewActions planId={p.id} meal={m} /> : canReplace ? <ReviewActions planId={p.id} meal={m} replaceOnly /> : null}
-                    <Button title="Open meal details" size="sm" variant="ghost" fullWidth={false} onPress={() => router.push(`/meal/${m.id}`)} />
+                    <Button title="Open meal details" size="sm" variant="ghost" fullWidth={false} onPress={() => actions.openMeal(m.id)} />
                   </Card>
                 ) : isDraft && m.review_status !== 'accepted' ? (
                   <ReviewActions planId={p.id} meal={m} />
@@ -157,7 +123,7 @@ export function PlanDetailScreen() {
       ))}
 
       {isDraft || p.status === 'archived' ? (
-        <Button title="Delete plan" variant="danger" loading={remove.isPending} onPress={confirmDelete} />
+        <Button title="Delete plan" variant="danger" loading={state.deleting} onPress={actions.confirmDelete} />
       ) : null}
     </Screen>
   );

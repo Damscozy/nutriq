@@ -1,3 +1,6 @@
+import type { WeightUnit } from '@/types/api';
+
+
 /** Unit conversion. The API always speaks metric (cm, kg); the UI converts for imperial users. */
 const CM_PER_INCH = 2.54;
 const KG_PER_LB = 0.45359237;
@@ -35,4 +38,10 @@ export function formatHeight(cm: number | null | undefined, unit: 'cm' | 'ft_in'
     return `${feet}′ ${inches}″`;
   }
   return `${Math.round(cm)} cm`;
+}
+
+/** A change in weight with its sign, e.g. "+1.2 kg". */
+export function signedWeight(kg: number, unit: WeightUnit): string {
+  const v = unit === 'lb' ? kgToLb(kg) : round1(kg);
+  return `${v > 0 ? '+' : ''}${v} ${unit}`;
 }

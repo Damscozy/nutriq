@@ -1,17 +1,17 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, ErrorState, Screen, Text } from '@/components/ui';
-import { MacroSplit, MealPhoto, Pill, StatTiles, VerificationNote } from '../components';
-import { useMeal, useMealAction, usePatchMeal, useSubstitute, useSubstitutes } from '../queries';
-import { longDate, slotLabel } from '../../domain/models/plan';
-import { errorMessage } from '@/core/domain/errors';
-import { useIsOnline } from '@/stores/network-store';
+import { Button, Card, CardSkeleton, ErrorState, Pill, Screen, StatTiles, Text, Wrap } from '@/components/ui';
 import { useTheme } from '@/theme';
 import type { Macros } from '@/types/api';
+import { longDate } from '@/utils/dates';
 import { clock12, formatKcal, formatMoney } from '@/utils/format';
+
+import { slotLabel } from '../../domain/models/plan';
+import { MacroSplit, MealPhoto, VerificationNote } from '../components';
+import { MEAL_STATUS } from '../components/mealStatus';
+import { useMealDetailViewModel, useSubstituteViewModel } from '../viewmodels/useMealDetailViewModel';
 
 function signed(n: number, unit: string): string {
   const r = Math.round(n);
@@ -19,7 +19,6 @@ function signed(n: number, unit: string): string {
 }
 
 function MacroGrid({ m }: { m: Macros }) {
-  const { spacing } = useTheme();
   const cells = [
     { label: 'Calories', value: formatKcal(m.calories) },
     { label: 'Protein', value: `${Math.round(m.protein_g)} g` },
@@ -27,7 +26,7 @@ function MacroGrid({ m }: { m: Macros }) {
     { label: 'Fat', value: `${Math.round(m.fat_g)} g` },
   ];
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+    <Wrap gap="md">
       {cells.map((c) => (
         <View key={c.label} style={{ minWidth: 70 }}>
           <Text variant="caption" tone="secondary">
@@ -36,26 +35,25 @@ function MacroGrid({ m }: { m: Macros }) {
           <Text variant="bodyStrong">{c.value}</Text>
         </View>
       ))}
-    </View>
+    </Wrap>
   );
 }
 
 function SubstitutePicker({ mealId, itemId, onDone }: { mealId: string; itemId: string; onDone: () => void }) {
   const { spacing } = useTheme();
-  const subs = useSubstitutes(mealId, itemId);
-  const substitute = useSubstitute(mealId);
-  if (subs.isPending) return <ActivityIndicator accessibilityLabel="Loading substitutes" />;
-  if (subs.isError) return <ErrorState error={subs.error} onRetry={() => void subs.refetch()} />;
-  if (subs.data.length === 0) return <Text tone="secondary">No suitable substitutes fit your restrictions for this item.</Text>;
+  const { state, actions } = useSubstituteViewModel(mealId, itemId, onDone);
+  if (state.loading) return <ActivityIndicator accessibilityLabel="Loading substitutes" />;
+  if (state.loadError) return <ErrorState error={state.loadError} onRetry={actions.retry} />;
+  if (state.choices.length === 0) return <Text tone="secondary">No suitable substitutes fit your restrictions for this item.</Text>;
   return (
     <View style={{ gap: spacing.sm }}>
       <Text variant="caption" tone="secondary">
-        Portions are sized to match the original item’s {subs.data[0]?.match_basis === 'protein' ? 'protein' : 'calories'}.
+        Portions are sized to match the original item’s {state.matchedOn}.
       </Text>
-      {subs.data.map((s) => (
+      {state.choices.map((s) => (
         <Card
           key={s.food.id}
-          onPress={() => substitute.mutate({ itemId, foodId: s.food.id }, { onSuccess: onDone })}
+          onPress={() => actions.choose(s.food.id)}
           accessibilityLabel={`Swap for ${Math.round(s.grams)} grams of ${s.food.name}, ${Math.round(s.macros.calories)} calories`}
           style={{ gap: spacing.xs }}>
           <Text variant="bodyStrong">
@@ -68,41 +66,35 @@ function SubstitutePicker({ mealId, itemId, onDone }: { mealId: string; itemId: 
           <VerificationNote status={s.food.source.verification_status} />
         </Card>
       ))}
-      {substitute.error ? <FormError message={errorMessage(substitute.error)} /> : null}
+      <FormError message={state.saveError} />
     </View>
   );
 }
 
 export function MealDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, fields, spacing, radii } = useTheme();
-  const meal = useMeal(id);
-  const act = useMealAction();
-  const patch = usePatchMeal();
-  const online = useIsOnline();
-  const [swapping, setSwapping] = useState<string | null>(null);
-  const m = meal.data;
+  const { state, actions } = useMealDetailViewModel();
+  const { meal: m, online } = state;
 
   if (!m) {
     return (
       <Screen>
         <Stack.Screen options={{ headerShown: true, title: 'Meal' }} />
-        {meal.isPending ? <CardSkeleton /> : <ErrorState error={meal.error} onRetry={() => void meal.refetch()} />}
+        {state.loading ? <CardSkeleton /> : <ErrorState error={state.error} onRetry={actions.retry} />}
       </Screen>
     );
   }
-  const unverified = m.items.some((i) => i.verification_status !== 'verified');
 
   return (
     <Screen
       footer={
         m.status === 'planned' ? (
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <Button title="✓ Mark as eaten" accessibilityLabel="Mark as eaten" style={{ flex: 1, borderRadius: radii.pill, paddingHorizontal: spacing.md }} onPress={() => act(m.id, 'complete')} />
-            <Button title="Skip" variant="ghost" fullWidth={false} style={{ borderRadius: radii.pill }} onPress={() => act(m.id, 'skip')} />
+            <Button title="✓ Mark as eaten" accessibilityLabel="Mark as eaten" style={{ flex: 1, borderRadius: radii.pill, paddingHorizontal: spacing.md }} onPress={actions.complete} />
+            <Button title="Skip" variant="ghost" fullWidth={false} style={{ borderRadius: radii.pill }} onPress={actions.skip} />
           </View>
         ) : (
-          <Button title="Undo" variant="secondary" style={{ borderRadius: radii.pill }} onPress={() => act(m.id, 'reset')} />
+          <Button title="Undo" variant="secondary" style={{ borderRadius: radii.pill }} onPress={actions.undo} />
         )
       }>
       <Stack.Screen options={{ headerShown: true, title: slotLabel(m) }} />
@@ -120,7 +112,7 @@ export function MealDetailScreen() {
           </Text>
         ) : null}
         <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Pill label={m.status === 'completed' ? 'Eaten' : m.status === 'skipped' ? 'Skipped' : 'Planned'} tone={m.status === 'completed' ? 'success' : 'neutral'} />
+          <Pill label={MEAL_STATUS[m.status].label} tone={m.status === 'completed' ? 'success' : 'neutral'} />
           {m.estimated_cost !== null ? <Pill label={`≈ ${formatMoney(m.estimated_cost, m.currency)}`} /> : null}
         </View>
       </View>
@@ -137,7 +129,7 @@ export function MealDetailScreen() {
         <Text variant="h2">Per serving</Text>
         <MacroSplit m={m.totals} />
         <MacroGrid m={m.totals} />
-        {unverified ? (
+        {state.hasEstimates ? (
           <Text variant="caption" tone="secondary">
             Some values are estimates from published food tables and have not been lab-verified yet.
           </Text>
@@ -171,26 +163,26 @@ export function MealDetailScreen() {
           <VerificationNote status={it.verification_status} />
           {m.status === 'planned' ? (
             <Button
-              title={swapping === it.id ? 'Cancel swap' : 'Swap this food'}
+              title={state.swapping === it.id ? 'Cancel swap' : 'Swap this food'}
               size="sm"
               variant="ghost"
               fullWidth={false}
               disabled={!online}
-              onPress={() => setSwapping(swapping === it.id ? null : it.id)}
+              onPress={() => actions.toggleSwap(it.id)}
             />
           ) : null}
-          {swapping === it.id ? <SubstitutePicker mealId={m.id} itemId={it.id} onDone={() => setSwapping(null)} /> : null}
+          {state.swapping === it.id ? <SubstitutePicker mealId={m.id} itemId={it.id} onDone={actions.closeSwap} /> : null}
         </Card>
       ))}
 
       <Button
         title={m.is_favourite ? '★ Remove from favourites' : '☆ Add to favourites'}
         variant="secondary"
-        loading={patch.isPending}
+        loading={state.savingFavourite}
         disabled={!online}
-        onPress={() => patch.mutate({ mealId: m.id, patch: { is_favourite: !m.is_favourite } })}
+        onPress={actions.toggleFavourite}
       />
-      {patch.error ? <FormError message={errorMessage(patch.error)} /> : null}
+      <FormError message={state.favouriteError} />
       <Text variant="caption" tone="secondary" style={{ color: colors.textSecondary }}>
         Nutrition values are estimates for general guidance, not medical advice.
       </Text>

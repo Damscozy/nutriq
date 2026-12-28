@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useReminderSync } from '@/features/reminders/presentation/queries';
+import { useReminderSync } from '@/features/reminders/presentation/viewmodels/useReminderSync';
 import { useSeasonEnd } from '@/features/seasons/presentation/useSeason';
 import { useAutoPaywall } from '@/features/subscriptions/presentation/hooks/useAutoPaywall';
 import { useWidgetSync } from '@/features/widget/presentation/useWidgetSync';

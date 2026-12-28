@@ -3,17 +3,15 @@
  * upcoming meals and the user's settings; the server stores only the settings. Voice read-out is opt-in and uses
  * the device's text-to-speech (expo-speech) while the app is open.
  */
-import type { QueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 
+import type { NotificationPermission, ReminderHandlers, ReminderNotifier } from '../../domain/repositories/ReminderRepository';
 import { buildReminderSchedule, DEFAULT_REMINDER_SETTINGS, snoozeUntil, type PlannedReminder } from '../../domain/usecases/schedule';
 import { remindersApi } from '@/services/api/endpoints';
-import { queueMealAction } from '@/services/outbox/outbox';
 import type { Meal, ReminderSettings } from '@/types/api';
 import { deviceTimezone } from '@/utils/format';
 
@@ -48,7 +46,7 @@ export async function configureNotifications(): Promise<void> {
   ]);
 }
 
-export async function notificationPermission(): Promise<'granted' | 'denied' | 'undetermined'> {
+export async function notificationPermission(): Promise<NotificationPermission> {
   if (Platform.OS === 'web') return 'denied';
   const p = await Notifications.getPermissionsAsync();
   return p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied';
@@ -148,7 +146,7 @@ export function speak(text: string, voice: ReminderSettings['voice']): void {
  * Listens for reminders arriving in the foreground (read aloud when voice is on) and for taps and action buttons.
  * Returns an unsubscribe function.
  */
-export function startReminderListeners(qc: QueryClient): () => void {
+export function startReminderListeners(handlers: ReminderHandlers): () => void {
   if (Platform.OS === 'web') return () => {};
   const received = Notifications.addNotificationReceivedListener((n) => {
     const s = currentSettings;
@@ -157,7 +155,7 @@ export function startReminderListeners(qc: QueryClient): () => void {
     speak([title, body].filter(Boolean).join('. '), s.voice);
   });
   const response = Notifications.addNotificationResponseReceivedListener((res) => {
-    void handleResponse(qc, res);
+    void handleResponse(handlers, res);
   });
   return () => {
     received.remove();
@@ -165,7 +163,7 @@ export function startReminderListeners(qc: QueryClient): () => void {
   };
 }
 
-export async function handleResponse(qc: QueryClient, res: Notifications.NotificationResponse): Promise<void> {
+export async function handleResponse(handlers: ReminderHandlers, res: Notifications.NotificationResponse): Promise<void> {
   const req = res.notification.request;
   const data = req.content.data as { kind?: string; meal_id?: string | null };
   const mealId = data.meal_id ?? undefined;
@@ -180,12 +178,12 @@ export async function handleResponse(qc: QueryClient, res: Notifications.Notific
     return;
   }
   if (res.actionIdentifier === ACTION_DONE && mealId) {
-    queueMealAction(qc, mealId, 'complete');
+    handlers.onEaten(mealId);
     return;
   }
   if (res.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
-    if (mealId) router.push({ pathname: '/meal/[id]', params: { id: mealId } });
-    else if (data.kind === 'hydration') router.navigate('/');
+    if (mealId) handlers.onOpenMeal(mealId);
+    else if (data.kind === 'hydration') handlers.onOpenHome();
   }
 }
 
@@ -201,3 +199,18 @@ export async function registerPushDevice(): Promise<string | null> {
   await remindersApi.registerDevice({ push_token: token, platform: Platform.OS === 'ios' ? 'ios' : 'android', timezone: deviceTimezone() });
   return token;
 }
+
+export const reminderNotifier: ReminderNotifier = {
+  configure: configureNotifications,
+  permission: notificationPermission,
+  requestPermission: requestNotificationPermission,
+  askOnce: askForNotificationsOnce,
+  exactAlarmsAllowed,
+  requestExactAlarms,
+  sync: syncReminders,
+  resync: resyncReminders,
+  clear: clearReminders,
+  listen: startReminderListeners,
+  registerDevice: registerPushDevice,
+  speak,
+};

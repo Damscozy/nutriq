@@ -1,16 +1,13 @@
 import { Stack } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BarChart } from '@/components/charts/BarChart';
 import { FormError } from '@/components/forms/FormError';
-import { Button, ButtonRow, Card, CardSkeleton, Chip, confirm, ErrorState, Screen, Text, TextField } from '@/components/ui';
-import { WaterCard } from '../components/WaterCard';
-import { useDeleteWater, useHydrationDay, useHydrationHistory, useHydrationRecommendation, useLogWater, useSetWaterTarget } from '../queries';
-import { shortDay } from '@/features/plans/domain/models/plan';
-import { errorMessage } from '@/core/domain/errors';
+import { Button, ButtonRow, CardSkeleton, Chip, ErrorState, Screen, SectionCard, Text, TextField, Wrap } from '@/components/ui';
 import { useTheme } from '@/theme';
-import { todayISO } from '@/utils/format';
+
+import { WaterCard } from '../components/WaterCard';
+import { useHydrationViewModel } from '../viewmodels/useHydrationViewModel';
 
 const AMOUNTS = [150, 250, 330, 500, 750];
 
@@ -20,55 +17,38 @@ function time(iso: string): string {
 
 export function HydrationScreen() {
   const { spacing, colors } = useTheme();
-  const date = todayISO();
-  const day = useHydrationDay(date);
-  const history = useHydrationHistory(date, 7);
-  const rec = useHydrationRecommendation();
-  const log = useLogWater();
-  const del = useDeleteWater(date);
-  const setTarget = useSetWaterTarget();
-  const [custom, setCustom] = useState('');
-  const [targetText, setTargetText] = useState('');
-
-  const customMl = Number(custom);
-  const customValid = Number.isInteger(customMl) && customMl >= 10 && customMl <= 3000;
-  const targetMl = Number(targetText);
-  const targetValid = Number.isInteger(targetMl) && targetMl >= 500 && targetMl <= 6000;
+  const { state, actions } = useHydrationViewModel();
+  const { day, suggestion } = state;
 
   return (
     <Screen keyboard>
       <Stack.Screen options={{ headerShown: true, title: 'Water' }} />
-      {day.isPending ? (
+      {state.loading ? (
         <CardSkeleton />
-      ) : day.isError ? (
-        <ErrorState error={day.error} onRetry={() => void day.refetch()} />
+      ) : day ? (
+        <WaterCard date={state.date} totalMl={day.total_ml} targetMl={day.target_ml} />
       ) : (
-        <WaterCard date={date} totalMl={day.data.total_ml} targetMl={day.data.target_ml} />
+        <ErrorState error={state.error} onRetry={actions.retry} />
       )}
 
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Log another amount</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+      <SectionCard title="Log another amount">
+        <Wrap>
           {AMOUNTS.map((ml) => (
-            <Chip key={ml} label={`${ml} ml`} onPress={() => void log(ml)} />
+            <Chip key={ml} label={`${ml} ml`} onPress={() => actions.logQuick(ml)} />
           ))}
-        </View>
-        <TextField label="Custom amount" value={custom} onChangeText={setCustom} keyboardType="number-pad" suffix="ml" hint="Between 10 and 3000 ml" />
+        </Wrap>
+        <TextField label="Custom amount" value={state.amount} onChangeText={actions.setAmount} keyboardType="number-pad" suffix="ml" hint="Between 10 and 3000 ml" />
         <Button
           title="Log water"
           variant="secondary"
-          disabled={!customValid}
-          onPress={() => {
-            log(customMl);
-            setCustom('');
-          }}
+          disabled={!state.canLog}
+          onPress={actions.logAmount}
         />
-      </Card>
+      </SectionCard>
 
-      {day.data && day.data.entries.length > 0 ? (
-        <Card style={{ gap: spacing.xs }}>
-          <Text variant="h2">Today</Text>
-          {day.data.entries.map((e) => (
+      {day && day.entries.length > 0 ? (
+        <SectionCard title="Today">
+          {day.entries.map((e) => (
             <View key={e.id} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: spacing.sm, paddingVertical: spacing.xs }}>
               <Text>
                 {e.amount_ml} ml at {time(e.logged_at)}
@@ -77,63 +57,61 @@ export function HydrationScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${e.amount_ml} millilitres logged at ${time(e.logged_at)}`}
                 hitSlop={12}
-                onPress={() => confirm({ title: 'Remove this entry?', action: 'Remove', danger: true, onConfirm: () => del.mutate(e.id) })}>
+                onPress={() => actions.removeEntry(e.id)}>
                 <Text tone="error">Remove</Text>
               </Pressable>
             </View>
           ))}
-          <FormError message={del.error ? errorMessage(del.error) : null} />
-        </Card>
+          <FormError message={state.deleteError} />
+        </SectionCard>
       ) : null}
 
-      {history.data ? (
-        <Card style={{ gap: spacing.sm }}>
-          <Text variant="h2">Last 7 days</Text>
+      {state.week ? (
+        <SectionCard title="Last 7 days">
           <BarChart
             color={colors.water}
             format={(v) => `${Math.round(v)} ml`}
-            bars={history.data.map((p) => ({ key: p.date, label: shortDay(p.date).weekday, value: p.total_ml, goal: p.target_ml }))}
+            bars={state.week}
           />
-        </Card>
+        </SectionCard>
       ) : null}
 
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">Daily goal</Text>
-        {rec.data ? (
+      <SectionCard title="Daily goal">
+        {suggestion ? (
           <>
-            <Text>Suggested for you: {(rec.data.recommended_ml / 1000).toFixed(1)} litres a day.</Text>
-            {rec.data.rationale.map((r) => (
+            <Text>Suggested for you: {(suggestion.recommended_ml / 1000).toFixed(1)} litres a day.</Text>
+            {suggestion.rationale.map((r) => (
               <Text key={r} variant="caption" tone="secondary">
                 • {r}
               </Text>
             ))}
             <Text variant="caption" tone="secondary">
-              {rec.data.disclaimer}
+              {suggestion.disclaimer}
             </Text>
           </>
-        ) : rec.isError ? (
-          <Text tone="secondary">{errorMessage(rec.error)}</Text>
+        ) : state.suggestionError ? (
+          <Text tone="secondary">{state.suggestionError}</Text>
         ) : null}
         <TextField
           label="Your goal"
-          value={targetText}
-          onChangeText={setTargetText}
+          value={state.goal}
+          onChangeText={actions.setGoal}
           keyboardType="number-pad"
           suffix="ml"
-          placeholder={day.data ? String(day.data.target_ml) : undefined}
+          placeholder={day ? String(day.target_ml) : undefined}
           hint="Between 500 and 6000 ml"
         />
-        <FormError message={setTarget.error ? errorMessage(setTarget.error) : null} />
+        <FormError message={state.goalError} />
         <ButtonRow>
-          {rec.data ? <Button title="Use suggestion" variant="ghost" loading={setTarget.isPending} onPress={() => setTarget.mutate(rec.data.recommended_ml)} /> : null}
+          {suggestion ? <Button title="Use suggestion" variant="ghost" loading={state.savingGoal} onPress={actions.acceptSuggestion} /> : null}
           <Button
             title="Save goal"
-            disabled={!targetValid}
-            loading={setTarget.isPending}
-            onPress={() => setTarget.mutate(targetMl, { onSuccess: () => setTargetText('') })}
+            disabled={!state.canSaveGoal}
+            loading={state.savingGoal}
+            onPress={actions.saveGoal}
           />
         </ButtonRow>
-      </Card>
+      </SectionCard>
     </Screen>
   );
 }

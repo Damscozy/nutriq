@@ -1,6 +1,4 @@
-import type { StickerName } from '@/components/ui/Sticker';
-import type { FieldName } from '@/theme';
-import type { Macros, Meal, MealPlan, MealSlot, PlanValidationIssue } from '@/types/api';
+import type { Macros, Meal, MealPlan, MealPlanSummary, MealSlot, PlanValidationIssue } from '@/types/api';
 
 export const SLOT_LABELS: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -9,16 +7,6 @@ export const SLOT_LABELS: Record<MealSlot, string> = {
   afternoon_snack: 'Afternoon snack',
   dinner: 'Dinner',
   custom: 'Meal',
-};
-
-/** Each meal slot keeps one sticker and colour everywhere. */
-export const SLOT_ART: Record<MealSlot, { sticker: StickerName; field: FieldName }> = {
-  breakfast: { sticker: 'egg', field: 'sky' },
-  morning_snack: { sticker: 'apple', field: 'leaf' },
-  lunch: { sticker: 'rice', field: 'yolk' },
-  afternoon_snack: { sticker: 'peanut', field: 'lilac' },
-  dinner: { sticker: 'pot', field: 'peach' },
-  custom: { sticker: 'plate', field: 'leaf' },
 };
 
 export function slotLabel(m: Pick<Meal, 'slot' | 'custom_label'>): string {
@@ -77,37 +65,24 @@ export function nextMeal(meals: Meal[], isToday: boolean, nowHHMM: string): Meal
   return meals.find((m) => m.status === 'planned' && (!isToday || m.scheduled_time >= nowHHMM)) ?? null;
 }
 
-/** Parses YYYY-MM-DD as a local calendar date. */
-export function parseISODate(s: string): Date {
-  const [y, m, d] = s.split('-').map(Number);
-  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
-}
-
-export function addDaysISO(s: string, n: number): string {
-  const d = parseISODate(s);
-  d.setDate(d.getDate() + n);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-export function shortDay(s: string): { weekday: string; day: string } {
-  const d = parseISODate(s);
-  return { weekday: d.toLocaleDateString(undefined, { weekday: 'short' }), day: String(d.getDate()) };
-}
-
-export function longDate(s: string): string {
-  return parseISODate(s).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-}
-
-/** Next Monday on or after the date (for "start next week"). */
-export function nextMonday(fromISO: string): string {
-  const d = parseISODate(fromISO);
-  const delta = (8 - d.getDay()) % 7 || 7;
-  return addDaysISO(fromISO, delta);
-}
-
 export const PLAN_STATUS_LABELS = {
   draft: 'Draft · needs your review',
   active: 'Active',
   archived: 'Archived',
   needs_revalidation: 'Needs revalidation',
 } as const;
+
+/** Plans waiting for the person: drafts to review, and plans a diet change put on hold. */
+export const plansToReview = (plans: MealPlanSummary[]): MealPlanSummary[] => plans.filter((p) => p.status === 'draft' || p.status === 'needs_revalidation');
+
+const PLAN_WINDOW_DAYS = 14;
+
+/** Days for the week strip: two weeks from today, or the plan's last week once it is over. */
+export function visibleDates(dates: string[], today: string): string[] {
+  const ahead = dates.filter((d) => d >= today).slice(0, PLAN_WINDOW_DAYS);
+  return ahead.length > 0 ? ahead : dates.slice(-7);
+}
+
+/** Past days on which every meal was eaten. */
+export const finishedDates = (plan: MealPlan, today: string): string[] =>
+  plan.days.filter((d) => d.date < today && d.meals.length > 0 && d.meals.every((m) => m.status === 'completed')).map((d) => d.date);
