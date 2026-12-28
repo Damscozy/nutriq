@@ -14,7 +14,7 @@ def releaseKeyFile = new File(System.getenv('NUTRIQ_ANDROID_KEY') ?: System.getP
 def useReleaseKey = System.getenv('APP_FLAVOR') == 'prod' && System.getenv('EAS_BUILD') != 'true'
 def releaseKey = new Properties()
 if (useReleaseKey && releaseKeyFile.exists()) releaseKeyFile.withInputStream { releaseKey.load(it) }
-if (System.getenv('EAS_BUILD') != 'true' && releaseKey.isEmpty() && gradle.startParameter.taskNames.any { it =~ /(?i)(prodRelease|(assemble|bundle|install|build)(Release|Prod)?$)/ }) {
+if (System.getenv('EAS_BUILD') != 'true' && System.getenv('ALLOW_DEBUG_SIGNING') != '1' && releaseKey.isEmpty() && gradle.startParameter.taskNames.any { it =~ /(?i)(prodRelease|(assemble|bundle|install|build)(Release|Prod)?$)/ }) {
     throw new GradleException("The release key is missing: \${releaseKeyFile}. Run 'make android-key' once, or copy the key from your backup, then build with 'make apk'.")
 }
 

@@ -57,7 +57,7 @@ Set these as secrets in your platform (never in the image or the repository):
 |---|---|
 | `APP_ENV` | `production` (startup fails if `MAIL_DRIVER=log`) |
 | `HTTP_ADDR` | `:8080` |
-| `DATABASE_URL` | `postgres://user:pass@host:5432/nutriq?sslmode=verify-full` |
+| `DATABASE_URL` | `postgres://<user>:<password>@host:5432/nutriq?sslmode=verify-full` |
 | `REDIS_URL` | `rediss://…` for TLS |
 | `JWT_SECRET` | 48+ random bytes: `openssl rand -base64 48`. Rotating it signs everyone out. |
 | `REFRESH_REUSE_GRACE` | default `1m`; how long a used refresh token still works after a lost reply |

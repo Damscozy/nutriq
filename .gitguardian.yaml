@@ -1,0 +1,15 @@
+version: 2
+
+secret:
+  ignored_paths:
+    # Public Firebase client configuration files (not private admin/service-account keys).
+    - "apps/mobile/firebase/**"
+    # Unit/integration test fixtures and mock credentials.
+    - "**/*_test.go"
+    - "**/*.test.ts"
+    - "**/*.test.tsx"
+    # Environment templates and documentation examples.
+    - ".env.example"
+    - "backend/.env.example"
+    - "apps/mobile/.env.example"
+    - "docs/**"

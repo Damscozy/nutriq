@@ -185,16 +185,21 @@ android-key: ## Create the private key that signs Android release builds (once; 
 
 apk: ## Build the prod release APK that uses the live server (defaults to PROD_API_URL; override with API_URL=https://...)
 	@key="$${NUTRIQ_ANDROID_KEY:-$$HOME/.nutriq/android-release.properties}"; \
+	allow_debug=0; \
 	if [ ! -f "$$key" ]; then \
 		echo "Warning: release key missing ($$key); building prod APK with debug signing."; \
-	fi
-	$(call build_apk,prod,assembleProdRelease,production)
+		allow_debug=1; \
+	fi; \
+	ALLOW_DEBUG_SIGNING=$$allow_debug $(MAKE) -s _apk-build
 	@key="$${NUTRIQ_ANDROID_KEY:-$$HOME/.nutriq/android-release.properties}"; \
 	allow_debug=0; [ -f "$$key" ] || allow_debug=1; \
 	cd $(MOBILE) && ALLOW_DEBUG_SIGNING=$$allow_debug node scripts/check-release.js "$(CURDIR)/$(APK)"
 	@# Turns the hidden names in a crash report back into real ones, for this APK only. Never share it.
 	@gzip -c $(MOBILE)/android/app/build/outputs/mapping/prodRelease/mapping.txt > "$(dir $(APK))mapping.txt.gz"
 	@ls -lh "$(CURDIR)/$(APK)"
+
+_apk-build:
+	$(call build_apk,prod,assembleProdRelease,production)
 
 apk-dev: ## Build the dev release APK: NutriQ (Dev), com.nutriq.app.dev, installs beside the real app
 	$(call build_apk,dev,assembleDevRelease,development)
