@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
 import type { SubscriptionStatus } from '@/types/api';
+import { intervalName } from '../../domain/usecases/priceFormatter';
 import { useTheme } from '@/theme';
 import { renewalText, statusLabel } from '../../domain/usecases/subscriptionHelpers';
 
@@ -15,7 +16,7 @@ function tone(s: SubscriptionStatus): 'success' | 'warning' | 'error' | 'neutral
 
 export function SubscriptionStatusCard({ status }: { status: SubscriptionStatus }) {
   const { spacing } = useTheme();
-  const interval = status.billing_interval === 'year' ? 'Yearly' : status.billing_interval === 'month' ? 'Monthly' : null;
+  const interval = status.billing_interval ? intervalName(status.billing_interval) : null;
   const detail = renewalText(status);
   return (
     <Card style={{ gap: spacing.sm }}>

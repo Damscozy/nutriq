@@ -68,7 +68,7 @@ export interface PaywallPlan {
   pkg: StorePackage | null;
   /** True only when the store confirmed eligibility for the intro offer. */
   trialEligible: boolean;
-  /** Savings against twelve months of the same tier's monthly plan, when the prices are comparable. */
+  /** Savings against paying monthly for the same time in the same tier, when the prices are comparable. */
   savingsPercent: number | null;
 }
 

@@ -96,8 +96,8 @@ type rcEvent map[string]any
 
 func purchaseEvent(userID, typ string, at time.Time, extra rcEvent) rcEvent {
 	e := rcEvent{"id": uuid.NewString(), "type": typ, "app_user_id": userID, "original_app_user_id": userID,
-		"product_id": "nutriq_premium_yearly", "entitlement_ids": []string{"premium"}, "period_type": "NORMAL",
-		"purchased_at_ms": at.UnixMilli(), "expiration_at_ms": at.Add(365 * 24 * time.Hour).UnixMilli(),
+		"product_id": "nutriq_premium_quarterly", "entitlement_ids": []string{"premium"}, "period_type": "NORMAL",
+		"purchased_at_ms": at.UnixMilli(), "expiration_at_ms": at.Add(90 * 24 * time.Hour).UnixMilli(),
 		"event_timestamp_ms": at.UnixMilli(), "environment": "PRODUCTION", "store": "APP_STORE",
 		"transaction_id": "tx-" + uuid.NewString()[:8], "original_transaction_id": "otx-1",
 		"price_in_purchased_currency": 49.99, "currency": "USD"}
@@ -159,7 +159,7 @@ func TestSubscriptionReadModelForFreeUser(t *testing.T) {
 	}
 	off := h.do("GET", "/api/v1/subscriptions/offerings", s.access, nil).data()
 	plans := list(off["plans"])
-	if len(plans) != 5 || off["current_plan_code"] != "free" {
+	if len(plans) != 6 || off["current_plan_code"] != "free" {
 		t.Fatalf("offerings: %v", off)
 	}
 	recommended := 0
@@ -237,8 +237,8 @@ func TestRevenueCatWebhookLifecycle(t *testing.T) {
 		t.Fatalf("purchase: %d %v", r.Status, r.Body)
 	}
 	st := h.subStatus(s.access)
-	if st["tier"] != "premium" || st["status"] != "active" || st["has_premium_access"] != true || st["plan_code"] != "premium_yearly" ||
-		st["billing_interval"] != "year" || st["will_renew"] != true || st["store"] != "app_store" {
+	if st["tier"] != "premium" || st["status"] != "active" || st["has_premium_access"] != true || st["plan_code"] != "premium_quarterly" ||
+		st["billing_interval"] != "quarter" || st["will_renew"] != true || st["store"] != "app_store" {
 		t.Fatalf("after purchase: %v", st)
 	}
 	if n := h.countRows(`SELECT count(*) FROM subscription_transactions WHERE user_id = $1 AND amount_minor = 4999 AND currency = 'USD'`, s.userID); n != 1 {

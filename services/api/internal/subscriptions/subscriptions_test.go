@@ -22,6 +22,7 @@ func testCatalogue() *catalogue {
 		{Code: "plus_monthly", Tier: "plus", BillingInterval: "month", IosProductID: sp("nutriq_plus_monthly"), AndroidProductID: sp("nutriq_plus:monthly")},
 		{Code: "plus_yearly", Tier: "plus", BillingInterval: "year", IosProductID: sp("nutriq_plus_yearly"), AndroidProductID: sp("nutriq_plus:yearly")},
 		{Code: "premium_monthly", Tier: "premium", BillingInterval: "month", IosProductID: sp("nutriq_premium_monthly"), AndroidProductID: sp("nutriq_premium:monthly")},
+		{Code: "premium_quarterly", Tier: "premium", BillingInterval: "quarter", IosProductID: sp("nutriq_premium_quarterly"), AndroidProductID: sp("nutriq_premium:quarterly")},
 		{Code: "solo", Tier: "plus", BillingInterval: "month", AndroidProductID: sp("nutriq_solo:monthly")},
 	}
 	return c
@@ -144,6 +145,16 @@ func TestDeriveFromCustomer(t *testing.T) {
 	}
 	if got := deriveFromCustomer(c, sandbox, now, prev, true); got.Tier != "plus" || *got.Environment != "sandbox" {
 		t.Fatalf("sandbox accepted: %+v", got)
+	}
+
+	// RevenueCat's Test Store uses the iOS product ids and is always sandbox.
+	practice := ci(map[string]RCEntitlement{"premium": {ExpiresDate: &future, ProductIdentifier: "nutriq_premium_quarterly"}},
+		map[string]RCSubscription{"nutriq_premium_quarterly": {ExpiresDate: &future, IsSandbox: true, Store: "test_store"}})
+	if got := deriveFromCustomer(c, practice, now, prev, true); got.Tier != "premium" || *got.PlanCode != "premium_quarterly" || *got.Provider != "other" {
+		t.Fatalf("test store: %+v", got)
+	}
+	if got := deriveFromCustomer(c, practice, now, prev, false); got.Tier != "free" {
+		t.Fatalf("test store applied with sandbox off: %+v", got)
 	}
 
 	// Expired subscription is reported as expired; no purchases at all resets to the free plan.

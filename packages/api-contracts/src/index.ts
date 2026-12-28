@@ -838,7 +838,7 @@ export type SubscriptionStatusCode =
   | 'expired'
   | 'revoked';
 export type SubscriptionStore = 'app_store' | 'play_store' | 'stripe' | 'promotional' | 'other';
-export type BillingInterval = 'none' | 'month' | 'year';
+export type BillingInterval = 'none' | 'week' | 'month' | 'quarter' | 'year';
 export type EntitlementCode = 'ai_chat' | 'advanced_meal_plans' | 'nutrition_insights' | 'advanced_progress_reports';
 
 /** Whether this server can verify purchases. When purchases_enabled is false the app must not sell. */
