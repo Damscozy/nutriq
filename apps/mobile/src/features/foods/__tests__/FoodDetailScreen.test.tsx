@@ -18,8 +18,8 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { foodsApi, profileApi } from '@/services/api/endpoints';
-import { readRecentlyViewed } from '../services/recentlyViewed';
-import { FoodDetailScreen } from '../screens/FoodDetailScreen';
+import { foodUseCases } from '../di';
+import { FoodDetailScreen } from '../presentation/screens/FoodDetailScreen';
 import { makeDetail, riceServings } from '../test-fixtures';
 
 const api = foodsApi as unknown as { get: jest.Mock; servings: jest.Mock; addFavourite: jest.Mock; removeFavourite: jest.Mock };
@@ -102,7 +102,7 @@ describe('FoodDetailScreen', () => {
     await act(async () => fireEvent.press(btn));
     expect(api.addFavourite).toHaveBeenCalledWith('f1');
     expect(await screen.findByLabelText('Remove from favourites')).toBeTruthy();
-    expect((await readRecentlyViewed())[0]).toMatchObject({ id: 'f1', name: 'White rice (boiled)' });
+    expect((await foodUseCases.recentlyViewed())[0]).toMatchObject({ id: 'f1', name: 'White rice (boiled)' });
   });
 
   it('rolls the favourite back when saving fails', async () => {

@@ -1,9 +1,9 @@
 import { sanitize } from '@/services/analytics/analytics';
-import { ApiError } from '@/services/api/errors';
-import { outcomeForError } from '../services/revenueCatService';
+import { ApiError } from '@/core/domain/errors';
+import { outcomeForError } from '../data/datasources/revenueCatService';
 import { premiumStatus, status } from '../test-fixtures';
-import { upgradeTriggerFor } from '../utils/upgradeErrors';
-import { hasTier, managementUrl, renewalText, statusLabel, storeManagementUrl } from '../utils/subscriptionHelpers';
+import { upgradeTriggerFor } from '../domain/usecases/upgradeErrors';
+import { hasTier, managementUrl, renewalText, statusLabel, storeManagementUrl } from '../domain/usecases/subscriptionHelpers';
 
 describe('subscription helpers', () => {
   it('trusts only server-reported access', () => {

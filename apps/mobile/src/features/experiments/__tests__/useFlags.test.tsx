@@ -9,7 +9,8 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { experimentsApi } from '@/services/api/endpoints';
-import { resetExposuresForTest, useExperiment, useExperimentConversion, useFeatureFlag } from '../hooks/useFlags';
+import { experimentUseCases } from '../di';
+import { useExperiment, useExperimentConversion, useFeatureFlag } from '../presentation/queries';
 
 const api = experimentsApi as unknown as { evaluate: jest.Mock; exposure: jest.Mock; conversion: jest.Mock };
 
@@ -28,7 +29,7 @@ function Probe({ expose = false }: { expose?: boolean }) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  resetExposuresForTest();
+  experimentUseCases.forgetExposures();
   api.exposure.mockResolvedValue({ recorded: true });
   api.conversion.mockResolvedValue({ recorded: true });
 });

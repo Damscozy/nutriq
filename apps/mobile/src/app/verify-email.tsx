@@ -1,4 +1,4 @@
-import { VerifyEmailScreen } from '@/features/auth/screens/VerifyEmailScreen';
+import { VerifyEmailScreen } from '@/features/auth/presentation/screens/VerifyEmailScreen';
 import { FirstRunTheme } from '@/theme';
 
 export default function VerifyEmail() {

@@ -8,8 +8,8 @@ import {
   normaliseServerErrors,
   stepBody,
   validateStep,
-} from '../services/steps';
-import { composeDob, splitDob } from '../validation/sections';
+} from '../domain/usecases/steps';
+import { composeDob, splitDob } from '../domain/validators/sections';
 
 const base = () => emptyAnswers('Ada Obi', 'Africa/Lagos');
 

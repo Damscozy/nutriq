@@ -1,1 +1,1 @@
-export { FavouriteFoodsScreen as default } from '@/features/foods/screens/FavouriteFoodsScreen';
+export { FavouriteFoodsScreen as default } from '@/features/foods/presentation/screens/FavouriteFoodsScreen';

@@ -1,13 +1,13 @@
 /* eslint-disable import/first -- modules are imported after jest.mock so the mocks apply */
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-import { useSessionStore } from '@/features/auth/stores/session-store';
-import { ApiError } from '@/services/api/errors';
+import { useSessionStore } from '@/features/auth/presentation/state/session-store';
+import { ApiError } from '@/core/domain/errors';
 import { useNetworkStore } from '@/stores/network-store';
 import { renderWithProviders } from '@/test-utils/render';
 import type { OnboardingState, Profile, User } from '@/types/api';
-import { defaultSlots, emptyAnswers } from '../services/steps';
-import { useOnboardingStore } from '../stores/onboarding-store';
+import { defaultSlots, emptyAnswers } from '../domain/usecases/steps';
+import { useOnboardingStore } from '../presentation/state/onboarding-store';
 
 jest.mock('@/components/ui/ProgressBar', () => ({ StepProgress: () => null, ProgressBar: () => null }));
 jest.mock('@/services/api/endpoints', () => ({
@@ -17,7 +17,7 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { onboardingApi } from '@/services/api/endpoints';
-import { OnboardingScreen } from '../screens/OnboardingScreen';
+import { OnboardingScreen } from '../presentation/screens/OnboardingScreen';
 
 const api = onboardingApi as unknown as { get: jest.Mock; saveStep: jest.Mock; complete: jest.Mock };
 

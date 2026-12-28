@@ -4,8 +4,8 @@ import { Text } from 'react-native';
 
 import { usePreferencesStore } from '@/stores/preferences-store';
 import type { User } from '@/types/api';
-import { AppLock } from '../components/AppLock';
-import { useSessionStore } from '../stores/session-store';
+import { AppLock } from '../presentation/components/AppLock';
+import { useSessionStore } from '../presentation/state/session-store';
 
 const ask = LocalAuthentication.authenticateAsync as jest.Mock;
 

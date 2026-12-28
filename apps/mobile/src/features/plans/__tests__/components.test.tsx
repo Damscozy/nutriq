@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { renderWithProviders } from '@/test-utils/render';
 import type { Meal } from '@/types/api';
 
-import { DayStrip, MacroSplit, MealCard } from '../components';
+import { DayStrip, MacroSplit, MealCard } from '../presentation/components';
 
 const meal: Meal = {
   id: 'm1',

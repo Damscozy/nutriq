@@ -1,4 +1,4 @@
-import { DEFAULT_PASSWORD_POLICY, extractResetToken, makeRegisterSchema, makeResetSchema, passwordProblem, passwordRules, signInSchema } from '../validation/schemas';
+import { DEFAULT_PASSWORD_POLICY, extractResetToken, makeRegisterSchema, makeResetSchema, passwordProblem, passwordRules, signInSchema } from '../domain/validators/schemas';
 
 const valid = { full_name: 'Ada Obi', email: 'ada@example.com', password: 'password1', confirm_password: 'password1', accept_terms: true };
 

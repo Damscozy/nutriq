@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { create } from 'zustand';
 
 import { FormError } from '@/components/forms/FormError';
-import { errorMessage } from '@/services/api/errors';
+import { errorMessage } from '@/core/domain/errors';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { Text } from './Text';

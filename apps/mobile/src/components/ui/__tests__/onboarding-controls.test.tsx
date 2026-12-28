@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import { MeasurementsSection } from '@/features/onboarding/components/sections';
+import { MeasurementsSection } from '@/features/onboarding/presentation/components/sections';
 import { renderWithProviders } from '@/test-utils/render';
 
 import { Dial } from '../Dial';

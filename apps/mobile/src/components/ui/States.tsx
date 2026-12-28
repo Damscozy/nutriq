@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { View, type DimensionValue } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
-import { errorMessage } from '@/services/api/errors';
+import { errorMessage } from '@/core/domain/errors';
 import { fieldFor, useTheme } from '@/theme';
 import { Button } from './Button';
 import { Pop } from './motion';

@@ -33,10 +33,10 @@ flowchart LR
 .
 ├── apps/mobile/              Expo app (React Native, TypeScript)
 │   ├── src/app/              Routes (Expo Router): (auth), (onboarding), (tabs), detail screens
-│   ├── src/features/<domain> Feature hooks, models and feature-specific components
+│   ├── src/features/<x>/     One feature each: domain/, data/, presentation/ and di.ts (see Mobile layers)
 │   ├── src/components/       Shared UI (ui/, forms/, charts/, navigation/)
-│   ├── src/services/         API client, query client, offline outbox, notifications, storage
-│   ├── src/stores/           Zustand stores (session, preferences, network)
+│   ├── src/services/         API client, query client, offline outbox, analytics, storage
+│   ├── src/stores/           Zustand stores (preferences, network)
 │   ├── src/theme/            Design tokens + ThemeProvider (light/dark)
 │   ├── src/hooks/, utils/    Cross-feature hooks and pure helpers
 │   └── src/types/api.ts      Re-exports @nutriq/api-contracts
@@ -56,12 +56,42 @@ flowchart LR
 ## Mobile architecture
 
 - **Routing:** Expo Router with `Stack.Protected` guards. The session state decides between `(auth)`, `verify-email`, `(onboarding)` and `(tabs)`, so the dashboard is unreachable before onboarding. Tabs: Home, My Plan, Assistant, Progress, Profile.
-- **Features:** each `src/features/<domain>` owns its hooks (TanStack Query), pure model functions and components. Screens compose hooks and components and hold no business rules.
+- **Features:** each `src/features/<x>` is split into domain, data and presentation (see [Mobile layers](#mobile-layers)).
 - **Server state:** TanStack Query with an AsyncStorage persister (7-day cache, ADR-005) and `offlineFirst` network mode. Query keys are centralised in `services/query/client.ts`.
 - **Client state:** Zustand for the session, preferences (theme) and the offline outbox (persisted).
 - **API client:** one `fetch` wrapper (`services/api/client.ts`) that adds the bearer token, refreshes once on 401, retries idempotent requests, applies timeouts and turns error envelopes into a typed `ApiError` with a safe user message.
 - **Secrets:** tokens live in SecureStore. AsyncStorage holds only non-sensitive data. The app holds no API keys; AI is reached only through the backend.
 - **Design system:** tokens for colour, typography, spacing, radii, shadows, elevation, sizes and breakpoints in `theme/tokens.ts`. Components read them through `useTheme()`. `useResponsive()` and `Screen` cap content width on tablets and the web.
+
+### Mobile layers
+
+```
+src/features/<x>/
+├── domain/                 Plain TypeScript: no React, no Expo, no API
+│   ├── models/             Types and what follows from them
+│   ├── repositories/       Interfaces: what the feature needs from outside
+│   ├── usecases/           `createXUseCases(repository)` and pure rules
+│   └── validators/         zod schemas and form checks
+├── data/
+│   ├── datasources/        Device and SDK access (notifications, RevenueCat, files)
+│   └── repositories/       `XRepositoryImpl.ts`, which carries out the interface
+├── di.ts                   `xUseCases = createXUseCases(xRepository)`: the only place the two meet
+└── presentation/
+    ├── queries.ts          TanStack Query hooks around the use cases
+    ├── state/              Zustand stores
+    ├── viewmodels/         `useXViewModel()` returns `{ state, actions }`: ready text, choices, navigation
+    ├── screens/            Draw `state` and call `actions`
+    └── components/         The same, for parts of a screen
+```
+
+Calls go one way: screen, view model, use case, repository interface. The data layer sits behind that interface.
+
+- A feature only has the folders it needs.
+- API contract types (`@/types/api`) are used as domain models. There is one server and one contract, so a second set of
+  the same types would only add mapping code.
+- A component may keep state that is only about drawing, such as whether a field has focus.
+- Anything two features draw belongs in `src/components`, which knows about no feature.
+- `eslint.config.js` enforces the import rules, so `npm run lint` fails when a layer reaches into the wrong one.
 
 ## Backend architecture
 

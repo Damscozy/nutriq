@@ -1,6 +1,6 @@
 import type { Profile, Region } from '@/types/api';
 
-import { defaultChanges, effectiveDateFormat, formatDateAs, formatMinor, formatVolume } from '../utils/regional';
+import { defaultChanges, effectiveDateFormat, formatDateAs, formatMinor, formatVolume } from '../domain/usecases/regional';
 
 const us: Region = {
   country_code: 'US', name: 'United States', default_currency: 'USD', default_language: 'en-US', supported_languages: ['en-US'],

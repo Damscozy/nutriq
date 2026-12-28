@@ -1,1 +1,1 @@
-export { SubscriptionManagementScreen as default } from '@/features/subscriptions/screens/SubscriptionManagementScreen';
+export { SubscriptionManagementScreen as default } from '@/features/subscriptions/presentation/screens/SubscriptionManagementScreen';

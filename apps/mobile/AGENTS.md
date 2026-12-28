@@ -29,6 +29,10 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Feature layers
+
+Each `src/features/<x>` has `domain/` (plain TypeScript: models, repository interfaces, use cases), `data/` (repository implementations), `di.ts` (joins them) and `presentation/` (`viewmodels/`, `queries.ts`, `screens/`, `components/`). Screens and components only draw: all logic and navigation goes in a `useXViewModel` that returns `{ state, actions }`. Lint enforces the imports. Details: `docs/architecture.md`, "Mobile layers".
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.

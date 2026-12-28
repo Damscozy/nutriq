@@ -1,11 +1,11 @@
 /* eslint-disable import/first -- modules are imported after jest.mock so the mocks apply */
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-import { ApiError } from '@/services/api/errors';
+import { ApiError } from '@/core/domain/errors';
 import { queryKeys } from '@/services/query/client';
 import { renderWithProviders } from '@/test-utils/render';
 import type { Profile } from '@/types/api';
-import { defaultSlots, emptyAnswers } from '@/features/onboarding/services/steps';
+import { defaultSlots, emptyAnswers } from '@/features/onboarding/domain/usecases/steps';
 
 const mockParams: { section: string } = { section: 'allergies' };
 const mockBack = jest.fn();
@@ -25,7 +25,7 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { profileApi } from '@/services/api/endpoints';
-import { EditSectionScreen } from '../screens/EditSectionScreen';
+import { EditSectionScreen } from '../presentation/screens/EditSectionScreen';
 
 const api = profileApi as unknown as { get: jest.Mock; updateSection: jest.Mock };
 

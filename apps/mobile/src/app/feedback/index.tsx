@@ -1,1 +1,1 @@
-export { FeedbackScreen as default } from '@/features/feedback/screens/FeedbackScreen';
+export { FeedbackScreen as default } from '@/features/feedback/presentation/screens/FeedbackScreen';

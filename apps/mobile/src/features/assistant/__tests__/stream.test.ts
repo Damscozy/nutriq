@@ -1,4 +1,4 @@
-import { SSEParser } from '../stream';
+import { SSEParser } from '../data/datasources/assistantStream';
 
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
 

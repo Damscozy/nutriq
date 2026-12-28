@@ -1,7 +1,7 @@
 /* eslint-disable import/first -- modules are imported after jest.mock so the mocks apply */
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-import { ApiError } from '@/services/api/errors';
+import { ApiError } from '@/core/domain/errors';
 import { renderWithProviders } from '@/test-utils/render';
 
 const mockParams: Record<string, string> = {};
@@ -31,9 +31,9 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { authApi } from '@/services/api/endpoints';
-import { ResetPasswordScreen } from '../screens/ResetPasswordScreen';
-import { SignInScreen } from '../screens/SignInScreen';
-import { SignUpScreen } from '../screens/SignUpScreen';
+import { ResetPasswordScreen } from '../presentation/screens/ResetPasswordScreen';
+import { SignInScreen } from '../presentation/screens/SignInScreen';
+import { SignUpScreen } from '../presentation/screens/SignUpScreen';
 
 beforeEach(() => jest.clearAllMocks());
 

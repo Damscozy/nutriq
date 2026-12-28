@@ -1,5 +1,5 @@
 import type { ApiErrorBody, AuthTokens } from '@/types/api';
-import { ApiError } from './errors';
+import { ApiError } from '@/core/domain/errors';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export type QueryValue = string | number | boolean | null | undefined | (string | number)[];
