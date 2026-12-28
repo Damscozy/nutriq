@@ -10,6 +10,18 @@ import { Badge, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Swi
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+const ICONS = {
+  status: 'flag',
+  name: 'pencil',
+  default_currency: 'money',
+  measurement_system: 'ruler',
+  date_format: 'calendar',
+  default_language: 'language',
+  supported_languages: 'language',
+  default_timezone: 'clock',
+  food_coverage: 'food',
+} as const;
+
 function Edit({ r, currencies, onClose }: { r: Region; currencies: Currency[]; onClose: () => void }) {
   const [f, setF] = useState({ ...r, supported_languages: r.supported_languages.join(', ') });
   const save = useAction(() => {
@@ -20,12 +32,12 @@ function Edit({ r, currencies, onClose }: { r: Region; currencies: Currency[]; o
     return api.patch(`/admin/regions/${country_code}`, next);
   }, 'Country saved.');
   const text = (k: 'name' | 'default_language' | 'supported_languages' | 'default_timezone', label: string, hint?: string) => (
-    <Field label={label} hint={hint} error={fieldError(save.error, k)}>
+    <Field label={label} icon={ICONS[k]} hint={hint} error={fieldError(save.error, k)}>
       {(id, a) => <input id={id} {...a} required value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}
     </Field>
   );
   const pick = (k: 'status' | 'default_currency' | 'measurement_system' | 'date_format' | 'food_coverage', label: string, options: [string, string][]) => (
-    <Field label={label} error={fieldError(save.error, k)}>
+    <Field label={label} icon={ICONS[k]} error={fieldError(save.error, k)}>
       {(id, a) => (
         <select id={id} {...a} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
           {options.map(([v, t]) => (
@@ -55,7 +67,7 @@ function Edit({ r, currencies, onClose }: { r: Region; currencies: Currency[]; o
           {pick('default_currency', 'Currency', currencies.filter((c) => c.enabled || c.code === r.default_currency).map((c) => [c.code, `${c.name} (${c.code})`]))}
           {pick('measurement_system', 'Measurements', plain(['metric', 'imperial']))}
           {pick('date_format', 'Date format', ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD'].map((x) => [x, x]))}
-          <Field label="Week starts on">
+          <Field label="Week starts on" icon="calendar">
             {(id) => (
               <select id={id} value={f.first_day_of_week} onChange={(e) => setF({ ...f, first_day_of_week: Number(e.target.value) })}>
                 {DAYS.map((d, i) => (

@@ -94,7 +94,7 @@ export function GeneratePlanScreen() {
               </Text>
             )}
             {state.useAI ? (
-              <TextField label="Notes for the planner (optional)" value={state.notes} onChangeText={actions.setNotes} maxLength={500} multiline error={state.notesError} />
+              <TextField label="Notes for the planner (optional)" icon="note" value={state.notes} onChangeText={actions.setNotes} maxLength={500} multiline error={state.notesError} />
             ) : null}
             <SelectionCard
               multi

@@ -213,11 +213,11 @@ function Change({ store, products, focus, onClose }: { store: Store; products: P
         }}>
         <div className="cols">
           {test ? null : (
-            <Field label="Country" hint={/^[A-Z]{2}$/.test(where.region) ? place(where.region, '') : 'Two-letter code'}>
+            <Field label="Country" icon="globe" hint={/^[A-Z]{2}$/.test(where.region) ? place(where.region, '') : 'Two-letter code'}>
               {(id, a) => <input id={id} {...a} required maxLength={2} value={where.region} onChange={(e) => place_({ region: e.target.value.toUpperCase() })} />}
             </Field>
           )}
-          <Field label="Currency" hint={test ? 'Test prices are in US dollars: $1 stands for ₦1,000.' : 'The currency the store uses in this country'}>
+          <Field label="Currency" icon="money" hint={test ? 'Test prices are in US dollars: $1 stands for ₦1,000.' : 'The currency the store uses in this country'}>
             {(id, a) => <input id={id} {...a} required maxLength={3} value={where.currency} onChange={(e) => place_({ currency: e.target.value.toUpperCase() })} />}
           </Field>
         </div>
@@ -225,13 +225,13 @@ function Change({ store, products, focus, onClose }: { store: Store; products: P
           const n = changed.indexOf(r);
           const err = n < 0 ? undefined : ['amount', 'currency', 'region', 'product_id'].map((k) => fieldError(save.error, `items.${n}.${k}`)).find(Boolean);
           return (
-            <Field key={r.product_id} label={`${planTitle(byId(r.product_id))} (${r.currency})`} hint={r.from === null ? 'No price here yet' : `Now ${micros(r.from, r.currency)}`} error={err}>
+            <Field key={r.product_id} icon="money" label={`${planTitle(byId(r.product_id))} (${r.currency})`} hint={r.from === null ? 'No price here yet' : `Now ${micros(r.from, r.currency)}`} error={err}>
               {(id, a) => <input id={id} {...a} inputMode="decimal" pattern="\d{1,9}(\.\d{1,2})?" title="A number such as 2500 or 2500.50" value={r.amount} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />}
             </Field>
           );
         })}
         {dated ? (
-          <Field label="Starts on" hint="Apple never changes an approved subscription at once." error={fieldError(save.error, 'start_date')}>
+          <Field label="Starts on" icon="calendar" hint="Apple never changes an approved subscription at once." error={fieldError(save.error, 'start_date')}>
             {(id, a) => <input id={id} {...a} type="date" required min={firstAppStoreDate()} value={start} onChange={(e) => setStart(e.target.value)} />}
           </Field>
         ) : null}
@@ -245,7 +245,7 @@ function Change({ store, products, focus, onClose }: { store: Store; products: P
             Also set every other country, converted from this price by the store
           </Check>
         )}
-        <Field label="Reason" hint="Kept in the activity log." error={fieldError(save.error, 'reason')}>
+        <Field label="Reason" icon="note" hint="Kept in the activity log." error={fieldError(save.error, 'reason')}>
           {(id, a) => <input id={id} {...a} required minLength={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
         <OtherErrors error={save.error} except={['reason', 'start_date', ...changed.flatMap((_, n) => ['amount', 'currency', 'region', 'product_id'].map((k) => `items.${n}.${k}`))]} />

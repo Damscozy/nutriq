@@ -21,10 +21,10 @@ function EditPlan({ plan, onClose }: { plan: Plan; onClose: () => void }) {
           e.preventDefault();
           save.mutate(undefined, { onSuccess: onClose });
         }}>
-        <Field label="Name" error={fieldError(save.error, 'name')}>
+        <Field label="Name" icon="pencil" error={fieldError(save.error, 'name')}>
           {(id, a) => <input id={id} {...a} required maxLength={40} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}
         </Field>
-        <Field label="Position" hint="Lower numbers come first." error={fieldError(save.error, 'sort_order')}>
+        <Field label="Position" icon="number" hint="Lower numbers come first." error={fieldError(save.error, 'sort_order')}>
           {(id, a) => <input id={id} {...a} type="number" required value={f.sort_order} onChange={(e) => setF({ ...f, sort_order: e.target.value })} />}
         </Field>
         {free ? null : (
@@ -74,10 +74,10 @@ function EditFeature({ feature, tiers, onClose }: { feature: PlanFeature; tiers:
           e.preventDefault();
           save.mutate(undefined, { onSuccess: onClose });
         }}>
-        <Field label="Name on the paywall" error={fieldError(save.error, 'name')}>
+        <Field label="Name on the paywall" icon="pencil" error={fieldError(save.error, 'name')}>
           {(id, a) => <input id={id} {...a} required value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
-        <Field label="Description" error={fieldError(save.error, 'description')}>
+        <Field label="Description" icon="note" error={fieldError(save.error, 'description')}>
           {(id, a) => <input id={id} {...a} value={description} onChange={(e) => setDescription(e.target.value)} />}
         </Field>
         <fieldset>

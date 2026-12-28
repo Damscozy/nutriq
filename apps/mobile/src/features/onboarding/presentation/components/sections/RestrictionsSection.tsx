@@ -25,6 +25,7 @@ export function RestrictionsSection({ value, onChange, errors }: SectionEditorPr
         {other ? (
           <TextField
             label="Describe your other restriction"
+            icon="alert"
             value={other.details ?? ''}
             onChangeText={actions.describeOther}
             maxLength={200}

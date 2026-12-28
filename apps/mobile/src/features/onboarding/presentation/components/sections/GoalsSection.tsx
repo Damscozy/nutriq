@@ -26,6 +26,7 @@ export function GoalsSection({ value, onChange, errors }: SectionEditorProps<Pro
       </FieldGroup>
       <TextField
         label="In your own words (optional)"
+        icon="target"
         placeholder="e.g. I want more energy for work and to stop skipping breakfast"
         value={value.goal_description ?? ''}
         onChangeText={(t) => onChange({ goal_description: t })}

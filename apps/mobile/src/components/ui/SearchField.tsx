@@ -1,15 +1,15 @@
+import { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { MIN_TOUCH, useTheme } from '@/theme';
-import { Text } from './Text';
+import { FieldIcon } from './FieldIcon';
 
 export function SearchField(props: TextInputProps & { label?: string }) {
+  const [focused, setFocused] = useState(false);
   const { colors, radii, spacing, typography } = useTheme();
   return (
-    <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.pill, paddingHorizontal: spacing.lg }]}>
-      <Text tone="secondary" accessibilityElementsHidden importantForAccessibility="no">
-        ⌕
-      </Text>
+    <View style={[styles.box, { backgroundColor: colors.surface, borderColor: focused ? colors.primary : colors.border, borderRadius: radii.pill, paddingHorizontal: spacing.lg }]}>
+      <FieldIcon name="search" color={focused ? colors.primary : colors.textSecondary} />
       <TextInput
         accessibilityLabel={props.label ?? 'Search'}
         placeholderTextColor={colors.textSecondary}
@@ -18,7 +18,15 @@ export function SearchField(props: TextInputProps & { label?: string }) {
         clearButtonMode="while-editing"
         maxFontSizeMultiplier={1.6}
         {...props}
-        style={[styles.input, typography.body, { color: colors.text }, props.style]}
+        onFocus={(e) => {
+          setFocused(true);
+          props.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          props.onBlur?.(e);
+        }}
+        style={[styles.input, typography.body, { color: colors.text, outlineWidth: 0, outlineStyle: 'solid' }, props.style]}
       />
     </View>
   );

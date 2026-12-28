@@ -18,7 +18,7 @@ function AllergyDetails({ allergy, label, onChange }: { allergy: Allergy; label:
   return (
     <Card style={{ gap: spacing.sm }}>
       {allergy.allergen === 'custom' ? (
-        <TextField label="Allergy" placeholder="e.g. sesame, mango" autoCapitalize="none" value={allergy.custom_name ?? ''} onChangeText={(t) => onChange({ ...allergy, custom_name: t })} maxLength={60} />
+        <TextField label="Allergy" icon="alert" placeholder="e.g. sesame, mango" autoCapitalize="none" value={allergy.custom_name ?? ''} onChangeText={(t) => onChange({ ...allergy, custom_name: t })} maxLength={60} />
       ) : (
         <Text variant="bodyStrong">{label}</Text>
       )}
@@ -28,6 +28,7 @@ function AllergyDetails({ allergy, label, onChange }: { allergy: Allergy; label:
       <ChoiceChips options={ALLERGY_SEVERITIES} value={allergy.severity} onChange={(severity) => onChange({ ...allergy, severity: severity ?? 'unknown' })} />
       <TextField
         label="Details (optional)"
+        icon="note"
         placeholder="e.g. includes groundnut oil"
         value={allergy.notes ?? ''}
         onChangeText={(t) => onChange({ ...allergy, notes: t || null })}

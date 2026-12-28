@@ -101,23 +101,23 @@ function Edit({ flag, onClose }: { flag: Flag | null; onClose: () => void }) {
         {flag ? null : (
           <>
             <Notice>A new switch does nothing until the app’s code looks for it by this key.</Notice>
-            <Field label="Key" hint="Lower case, for example new_home" error={err('key')}>
+            <Field label="Key" icon="key" hint="Lower case, for example new_home" error={err('key')}>
               {(id, a) => <input id={id} {...a} required value={key} onChange={(e) => setKey(e.target.value)} />}
             </Field>
           </>
         )}
-        <Field label="Description" error={err('description')}>
+        <Field label="Description" icon="note" error={err('description')}>
           {(id, a) => <input id={id} {...a} maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />}
         </Field>
-        <Field label="Share of people who get it (%)" hint="The same people keep it when you raise the number." error={err('rollout_percentage')}>
+        <Field label="Share of people who get it (%)" icon="percent" hint="The same people keep it when you raise the number." error={err('rollout_percentage')}>
           {(id, a) => <input id={id} {...a} type="number" min={0} max={100} required value={f.rollout_percentage} onChange={(e) => setF({ ...f, rollout_percentage: e.target.value })} />}
         </Field>
         <Targets value={f} onChange={(t) => setF({ ...f, ...t })} error={save.error} />
         <div className="cols">
-          <Field label="Always on for" hint="User ids, one per line" error={err('allow_user_ids')}>
+          <Field label="Always on for" icon="person" hint="User ids, one per line" error={err('allow_user_ids')}>
             {(id, a) => <textarea id={id} {...a} rows={2} value={f.allow} onChange={(e) => setF({ ...f, allow: e.target.value })} />}
           </Field>
-          <Field label="Always off for" hint="User ids, one per line">
+          <Field label="Always off for" icon="person" hint="User ids, one per line">
             {(id, a) => <textarea id={id} {...a} rows={2} value={f.deny} onChange={(e) => setF({ ...f, deny: e.target.value })} />}
           </Field>
         </div>

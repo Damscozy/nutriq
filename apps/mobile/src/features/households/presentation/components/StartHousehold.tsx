@@ -12,7 +12,7 @@ export function StartHousehold() {
         <Text tone="secondary">
           Link accounts with the people you cook for. Everyone keeps their own profile, plan and targets.
         </Text>
-        <TextField label="Household name" autoCapitalize="words" value={state.name} onChangeText={actions.setName} maxLength={60} />
+        <TextField label="Household name" icon="house" autoCapitalize="words" value={state.name} onChangeText={actions.setName} maxLength={60} />
         <Button
           title="Create household"
           loading={state.creating}
@@ -21,7 +21,7 @@ export function StartHousehold() {
         />
       </SectionCard>
       <SectionCard title="Join with a code">
-        <TextField label="Invite code" value={state.code} onChangeText={actions.setCode} autoCapitalize="characters" autoComplete="off" autoCorrect={false} maxLength={12} />
+        <TextField label="Invite code" icon="ticket" value={state.code} onChangeText={actions.setCode} autoCapitalize="characters" autoComplete="off" autoCorrect={false} maxLength={12} />
         <Button
           title="Join household"
           variant="secondary"

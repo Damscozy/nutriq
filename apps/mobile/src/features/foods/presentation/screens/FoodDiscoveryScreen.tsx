@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/ui/Chip';
+import { FieldIcon } from '@/components/ui/FieldIcon';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { Section } from '@/components/ui/Section';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
@@ -44,8 +45,9 @@ export function FoodDiscoveryScreen() {
             accessibilityLabel="Search foods"
             testID="discovery-search"
             onPress={actions.openSearch}
-            style={{ backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radii.pill, paddingHorizontal: spacing.lg, minHeight: MIN_TOUCH + 4, justifyContent: 'center' }}>
-            <Text tone="secondary" numberOfLines={2}>⌕  Search foods, e.g. jollof</Text>
+            style={{ backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radii.pill, paddingHorizontal: spacing.lg, minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <FieldIcon name="search" color={colors.textSecondary} />
+            <Text tone="secondary" numberOfLines={2} style={{ flexShrink: 1 }}>Search foods, e.g. jollof</Text>
           </Pressable>
         </View>
 

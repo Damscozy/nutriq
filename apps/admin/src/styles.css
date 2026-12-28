@@ -759,6 +759,62 @@ textarea {
   border-radius: 16px;
   background: var(--card);
 }
+/* An icon in front of what is typed */
+.input {
+  position: relative;
+}
+.input > svg {
+  position: absolute;
+  left: 14px;
+  top: 13px;
+  color: var(--soft);
+  pointer-events: none;
+  transition: color 200ms;
+}
+.input:focus-within > svg {
+  color: var(--go);
+}
+.input:has([aria-invalid]) > svg {
+  color: var(--bad-ink);
+}
+.input > :is(input, select, textarea) {
+  padding-left: 44px;
+}
+/* A list to pick from ends in a chevron */
+.input > select {
+  appearance: none;
+  padding-right: 40px;
+}
+.input:has(> select)::after {
+  content: '';
+  position: absolute;
+  right: 18px;
+  top: 17px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--soft);
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+  rotate: 45deg;
+  pointer-events: none;
+}
+.reveal {
+  position: absolute;
+  right: 3px;
+  top: 1px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--go);
+  cursor: pointer;
+}
+.input:has(.reveal) > input {
+  padding-right: 48px;
+}
 input:hover,
 select:hover,
 textarea:hover {

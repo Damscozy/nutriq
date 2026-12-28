@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 
 import { ApiError } from './api';
 import { BottomSheet } from './BottomSheet';
+import { FIELD_ICONS, type FieldIconName } from '../../mobile/src/components/ui/fieldIcons';
 import { LookContext, type Look } from './look';
 import { Rodo, Rolling, Sticker, Words } from './Rodo';
 
@@ -142,13 +143,23 @@ export function Load<T>({ query, children }: { query: UseQueryResult<T>; childre
   );
 }
 
-export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string; children: (id: string, invalid: { 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode }) {
+/** Says at a glance what an input is for. The label says it in words. */
+export const FieldIcon = ({ name }: { name: FieldIconName }) => (
+  <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={FIELD_ICONS[name]} />
+  </svg>
+);
+
+export function Field({ label, icon, hint, error, children }: { label: string; icon: FieldIconName; hint?: ReactNode; error?: string; children: (id: string, invalid: { 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode }) {
   const id = useId();
   const described = error || hint ? `${id}-note` : undefined;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {children(id, { ...(error ? { 'aria-invalid': true as const } : {}), ...(described ? { 'aria-describedby': described } : {}) })}
+      <div className="input">
+        <FieldIcon name={icon} />
+        {children(id, { ...(error ? { 'aria-invalid': true as const } : {}), ...(described ? { 'aria-describedby': described } : {}) })}
+      </div>
       {error || hint ? (
         <small id={described} className={error ? 'error' : undefined}>
           {error ?? hint}
@@ -255,7 +266,7 @@ export function Confirm({ title, children, action, danger, needsReason, busy, bl
         }}>
         <div className="prose">{children}</div>
         {needsReason ? (
-          <Field label="Reason" hint="Kept in the activity log.">
+          <Field label="Reason" icon="note" hint="Kept in the activity log.">
             {(id, a) => <input id={id} {...a} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} autoFocus />}
           </Field>
         ) : null}

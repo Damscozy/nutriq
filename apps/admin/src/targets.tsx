@@ -26,7 +26,7 @@ export function Targets({ value, onChange, error }: { value: Value; onChange: (v
   );
   return (
     <>
-      <Field label="Only in these countries" hint="Two-letter codes such as NG, GH. Empty means everywhere." error={fieldError(error, 'countries')}>
+      <Field icon="globe" label="Only in these countries" hint="Two-letter codes such as NG, GH. Empty means everywhere." error={fieldError(error, 'countries')}>
         {(id, a) => <input id={id} {...a} value={value.countries} onChange={(e) => onChange({ countries: e.target.value, tiers: value.tiers, environments: value.environments })} />}
       </Field>
       {pick('tiers', TIERS, 'Only on these plans (none means all)')}

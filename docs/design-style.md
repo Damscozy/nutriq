@@ -35,6 +35,13 @@ Flat shapes on a 100 x 100 grid, with a white die-cut edge drawn for you. To add
 
 The shapes live in `components/ui/stickerShapes.ts`. The admin dashboard draws its stickers and Rodo from the same file, so it may only import plain values.
 
+## Input fields
+
+- Every input starts with a line icon that says what goes in it: an envelope for an email, a lock for a password, a banknote for an amount. `TextField` and the admin's `Field` ask for one (`icon`). Only short fields that share a heading, such as day, month and year, go without (`icon={null}`).
+- The icon takes the action colour while the field is in use and the error colour when it needs fixing. In a long field it stays beside the first line.
+- The right side is for controls: the eye that shows a password, the chevron of a list, a unit.
+- The icons live in `components/ui/fieldIcons.ts`, and the admin dashboard uses the same file, so it may only hold plain values. Icons are decorative; the label still says it in words.
+
 ## Page heads and sheets
 
 - A page inside the app that has no big number opens with `PageHead`: one coloured card with its title, a short note and a sticker.

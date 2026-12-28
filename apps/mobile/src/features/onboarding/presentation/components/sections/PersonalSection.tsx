@@ -20,6 +20,7 @@ export function PersonalSection({ value, onChange, errors }: SectionEditorProps<
     <Stack>
       <TextField
         label="Full name"
+        icon="person"
         value={value.full_name}
         onChangeText={(full_name) => onChange({ full_name })}
         error={errors.full_name}
@@ -30,13 +31,13 @@ export function PersonalSection({ value, onChange, errors }: SectionEditorProps<
       <FieldGroup title="Date of birth (optional)" hint="Used to estimate your energy needs. You need to be 13 or older." error={errors.date_of_birth}>
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            <TextField label="Day" placeholder="DD" keyboardType="number-pad" maxLength={2} value={dob.day} onChangeText={(day) => actions.setDob({ day })} />
+            <TextField label="Day" icon={null} placeholder="DD" keyboardType="number-pad" maxLength={2} value={dob.day} onChangeText={(day) => actions.setDob({ day })} />
           </View>
           <View style={{ flex: 1 }}>
-            <TextField label="Month" placeholder="MM" keyboardType="number-pad" maxLength={2} value={dob.month} onChangeText={(month) => actions.setDob({ month })} />
+            <TextField label="Month" icon={null} placeholder="MM" keyboardType="number-pad" maxLength={2} value={dob.month} onChangeText={(month) => actions.setDob({ month })} />
           </View>
           <View style={{ flex: 1.4 }}>
-            <TextField label="Year" placeholder="YYYY" keyboardType="number-pad" maxLength={4} value={dob.year} onChangeText={(year) => actions.setDob({ year })} />
+            <TextField label="Year" icon={null} placeholder="YYYY" keyboardType="number-pad" maxLength={4} value={dob.year} onChangeText={(year) => actions.setDob({ year })} />
           </View>
         </View>
       </FieldGroup>
@@ -57,7 +58,7 @@ export function PersonalSection({ value, onChange, errors }: SectionEditorProps<
       </FieldGroup>
       {value.country_code === 'NG' ? (
         <FieldGroup title="State (optional)" hint={stateName ? `Selected: ${stateName}` : 'Helps us suggest foods available near you.'} error={errors.region}>
-          <TextField label="Search states" value={state.stateQuery} onChangeText={actions.setStateQuery} placeholder="e.g. Lagos" autoCapitalize="words" autoCorrect={false} returnKeyType="search" />
+          <TextField label="Search states" icon="search" value={state.stateQuery} onChangeText={actions.setStateQuery} placeholder="e.g. Lagos" autoCapitalize="words" autoCorrect={false} returnKeyType="search" />
           <Wrap>
             {state.states.map((s) => (
               <Chip key={s.code} label={s.name} selected={value.region === s.code} onPress={() => actions.toggleState(s.code)} />
@@ -67,6 +68,7 @@ export function PersonalSection({ value, onChange, errors }: SectionEditorProps<
       ) : (
         <TextField
           label="Region or city (optional)"
+          icon="pin"
           autoCapitalize="words"
           value={value.region ?? ''}
           onChangeText={(t) => onChange({ region: t || null })}

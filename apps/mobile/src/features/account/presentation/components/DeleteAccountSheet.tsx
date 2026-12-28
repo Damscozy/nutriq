@@ -22,9 +22,9 @@ function Body({ onClose }: { onClose: () => void }) {
         Download a copy from Profile first if you want to keep it.
       </Text>
       {state.hasPassword ? (
-        <TextField label="Password" value={state.typed} onChangeText={actions.setTyped} secureTextEntry secureToggle autoComplete="current-password" />
+        <TextField label="Password" icon="lock" value={state.typed} onChangeText={actions.setTyped} secureTextEntry secureToggle autoComplete="current-password" />
       ) : (
-        <TextField label="Type DELETE to confirm" value={state.typed} onChangeText={actions.setTyped} autoCapitalize="characters" autoCorrect={false} />
+        <TextField label="Type DELETE to confirm" icon="trash" value={state.typed} onChangeText={actions.setTyped} autoCapitalize="characters" autoCorrect={false} />
       )}
       <FormError message={state.error} />
       <Button title="Delete my account" variant="danger" disabled={!state.canDelete} loading={state.busy} onPress={actions.remove} />

@@ -14,6 +14,7 @@ export function FoodPreferencesSection({ value, onChange, errors }: SectionEdito
       </FieldGroup>
       <TextField
         label="Anything else we should know? (optional)"
+        icon="heart"
         placeholder="e.g. I love efo riro, not a fan of okra"
         value={value.food_preference_notes ?? ''}
         onChangeText={(t) => onChange({ food_preference_notes: t })}

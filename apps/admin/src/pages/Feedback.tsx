@@ -29,7 +29,7 @@ function Inbox() {
         </div>
       ) : null}
       <div className="filters">
-        <Field label="Status">
+        <Field label="Status" icon="flag">
           {(id) => (
             <select id={id} value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All</option>
@@ -41,7 +41,7 @@ function Inbox() {
             </select>
           )}
         </Field>
-        <Field label="Kind">
+        <Field label="Kind" icon="tag">
           {(id) => (
             <select id={id} value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="">All</option>
@@ -109,7 +109,7 @@ function Triage({ f }: { f: Item }) {
   const [v, setV] = useState({ status: f.status, priority: f.priority ?? 'normal', resolution_note: f.resolution_note ?? '' });
   const save = useAction(() => api.patch(`/admin/feedback/${f.id}`, v), 'Saved.');
   const select = (k: 'status' | 'priority', label: string, options: string[]) => (
-    <Field label={label} error={fieldError(save.error, k)}>
+    <Field label={label} icon={k === 'status' ? 'flag' : 'alert'} error={fieldError(save.error, k)}>
       {(id, a) => (
         <select id={id} {...a} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })}>
           {options.map((o) => (
@@ -132,7 +132,7 @@ function Triage({ f }: { f: Item }) {
         {select('status', 'Status', STATUSES)}
         {select('priority', 'Priority', ['low', 'normal', 'high'])}
       </div>
-      <Field label="Answer" hint="The person who sent this can read it in the app." error={fieldError(save.error, 'resolution_note')}>
+      <Field label="Answer" icon="chat" hint="The person who sent this can read it in the app." error={fieldError(save.error, 'resolution_note')}>
         {(id, a) => <textarea id={id} {...a} rows={3} value={v.resolution_note} onChange={(e) => setV({ ...v, resolution_note: e.target.value })} />}
       </Field>
       <OtherErrors error={save.error} except={['status', 'priority', 'resolution_note']} />

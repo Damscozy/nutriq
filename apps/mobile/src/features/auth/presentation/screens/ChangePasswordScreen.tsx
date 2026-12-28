@@ -31,10 +31,10 @@ export function ChangePasswordScreen() {
     <Screen keyboard edges={['bottom']} footer={<Button title="Change password" loading={state.submitting} onPress={actions.submit} />}>
       {header}
       <FormError message={state.formError} />
-      <FormField control={control} name="current_password" label="Current password" secureTextEntry secureToggle autoComplete="current-password" textContentType="password" />
-      <FormField control={control} name="new_password" label="New password" secureTextEntry secureToggle autoComplete="new-password" textContentType="newPassword" />
+      <FormField control={control} name="current_password" label="Current password" icon="lock" secureTextEntry secureToggle autoComplete="current-password" textContentType="password" />
+      <FormField control={control} name="new_password" label="New password" icon="lock" secureTextEntry secureToggle autoComplete="new-password" textContentType="newPassword" />
       <PasswordRules password={state.password} policy={state.policy} />
-      <FormField control={control} name="confirm_password" label="Confirm new password" secureTextEntry secureToggle autoComplete="new-password" textContentType="newPassword" onSubmitEditing={actions.submit} />
+      <FormField control={control} name="confirm_password" label="Confirm new password" icon="lock" secureTextEntry secureToggle autoComplete="new-password" textContentType="newPassword" onSubmitEditing={actions.submit} />
     </Screen>
   );
 }

@@ -28,7 +28,7 @@ describe('ui components', () => {
   });
 
   it('TextField shows validation errors', async () => {
-    await wrap(<TextField label="Email" value="" onChangeText={() => undefined} error="Enter a valid email address" />);
+    await wrap(<TextField icon="mail" label="Email" value="" onChangeText={() => undefined} error="Enter a valid email address" />);
     expect(screen.getByText('Enter a valid email address')).toBeOnTheScreen();
   });
 });
