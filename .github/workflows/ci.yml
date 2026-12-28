@@ -72,6 +72,15 @@ jobs:
         run: npm run lint
       - name: Run Jest tests
         run: npm run test:ci
+      - name: Check that a production build gives away no secrets
+        env:
+          APP_FLAVOR: prod
+          EXPO_PUBLIC_APP_ENV: production
+          EXPO_PUBLIC_API_URL: https://api.example.com/api/v1
+        run: |
+          echo "EXPO_PUBLIC_REVENUECAT_TEST_KEY=test_must-never-ship-$RANDOM" > .env.local
+          npm run export:check
+          node scripts/check-release.js dist
 
   admin:
     name: Admin Dashboard (build & test)

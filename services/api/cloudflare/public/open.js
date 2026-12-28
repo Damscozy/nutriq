@@ -14,7 +14,8 @@ if (/Android/i.test(navigator.userAgent)) {
   if (location.search === '?missing') {
     link.hidden = true;
     show('missing');
-  } else location.href = 'nutriq://' + screen;
+  } else if (!screen.includes('token=')) location.href = 'nutriq://' + screen;
+  // A password reset waits for the press: only that link names NutriQ, and any app could ask to open nutriq:// links.
 } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
   // An iPhone shows an error when the app is not installed and a page cannot check first, so wait for a tap.
   link.href = 'nutriq://' + screen;

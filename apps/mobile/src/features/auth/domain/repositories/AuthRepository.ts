@@ -30,3 +30,8 @@ export interface Biometrics {
   confirm(reason: string): Promise<boolean>;
   isAsking(): boolean;
 }
+
+/** Hides the app's pages from the recent apps list. */
+export interface ScreenPrivacy {
+  hide(on: boolean): Promise<void>;
+}

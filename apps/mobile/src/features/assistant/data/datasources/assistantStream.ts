@@ -60,7 +60,7 @@ export async function sendMessage(
   const token = tokenManager.getAccessToken();
   if (env.apiUrl && token) {
     try {
-      const res = await expoFetch(`${env.apiUrl.replace(/\/$/, '')}/assistant/conversations/${conversationId}/messages`, {
+      const res = await expoFetch(`${env.apiUrl.replace(/\/$/, '')}/assistant/conversations/${encodeURIComponent(conversationId)}/messages`, {
         method: 'POST',
         headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(body),

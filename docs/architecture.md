@@ -60,7 +60,7 @@ flowchart LR
 - **Server state:** TanStack Query with an AsyncStorage persister (7-day cache, ADR-005) and `offlineFirst` network mode. Query keys are centralised in `services/query/client.ts`.
 - **Client state:** Zustand for the session, preferences (theme) and the offline outbox (persisted).
 - **API client:** one `fetch` wrapper (`services/api/client.ts`) that adds the bearer token, refreshes once on 401, retries idempotent requests, applies timeouts and turns error envelopes into a typed `ApiError` with a safe user message.
-- **Secrets:** tokens live in SecureStore. AsyncStorage holds only non-sensitive data. The app holds no API keys; AI is reached only through the backend.
+- **Secrets:** tokens live in SecureStore. AsyncStorage holds preferences and a cache of the user's own data, which stays out of cloud backups and is deleted at sign-out. The app holds no API keys; AI is reached only through the backend.
 - **Design system:** tokens for colour, typography, spacing, radii, shadows, elevation, sizes and breakpoints in `theme/tokens.ts`. Components read them through `useTheme()`. `useResponsive()` and `Screen` cap content width on tablets and the web.
 
 ### Mobile layers
