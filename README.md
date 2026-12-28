@@ -39,7 +39,7 @@ packages/api-contracts/ API contract      infrastructure/      scripts (smoke te
 |---|---|---|
 | AI assistant | `OPENAI_API_KEY` (backend only) | `/assistant/status` returns `configured:false`; AI endpoints return `503 AI_NOT_CONFIGURED`. Nothing is mocked. |
 | Email delivery | `MAIL_DRIVER=ensend` + `ENSEND_API_KEY`, or `MAIL_DRIVER=smtp` + `SMTP_*` | **DEV MAILER**: verification and reset codes are printed in the API log. Refused when `APP_ENV=production`. |
-| Notifications from the dashboard | `apps/mobile/google-services.json` and a Firebase key uploaded to Expo ([docs](docs/messages.md)) | Android phones can't register, so the dashboard counts no phones. Local meal and water reminders work without it. |
+| Notifications from the dashboard | a Firebase key uploaded to Expo for each app ([docs](docs/messages.md)) | Nothing arrives on Android phones; the Messages page says why. Local meal and water reminders work without it. |
 | Food catalogue admin | a user with role `admin` or `nutrition_data_manager` (`go run ./cmd/admin grant-role`) | `/admin/*` returns 403. |
 | Store prices in the admin dashboard | `REVENUECAT_V2_API_KEY` + `REVENUECAT_PROJECT_ID` (API) | The Prices page says it isn't set up; the rest of the dashboard works ([docs](docs/admin-dashboard.md)). |
 | In-app subscriptions | `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_WEBHOOK_AUTH` (API); `EXPO_PUBLIC_REVENUECAT_IOS_KEY`/`_ANDROID_KEY` (app); store products | The API refuses webhooks and reports `purchases_enabled:false`; the paywall shows plans but says purchases are unavailable. Everyone stays on Free. |

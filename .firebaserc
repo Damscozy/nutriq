@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "nutriq-diet"
+    "default": "nutriq-diet",
+    "prod": "nutriq-diet",
+    "dev": "nutriq-diet-dev"
   }
 }

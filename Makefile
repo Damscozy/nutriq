@@ -155,7 +155,7 @@ deploy: admin-build landing-build ## Deploy the API, the admin dashboard and the
 mobile: ## Start Expo dev server (Metro)
 	@cd $(MOBILE) && npm start
 
-ios: ## Build and run iOS app on simulator/device
+ios: ## Build and run the iOS dev app, NutriQ (Dev), on simulator/device
 	@cd $(MOBILE) && npm run ios
 
 android: ## Build and run Android app on emulator/device

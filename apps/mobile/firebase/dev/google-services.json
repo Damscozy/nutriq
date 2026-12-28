@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "251451465286",
+    "project_id": "nutriq-diet-dev",
+    "storage_bucket": "nutriq-diet-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:251451465286:android:746fce274f0666f0867447",
+        "android_client_info": {
+          "package_name": "com.nutriq.app.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA-Zoo9likbC3oKxfUNTB5b4_MSoCo8u5E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

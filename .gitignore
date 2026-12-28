@@ -9,7 +9,7 @@ apps/mobile/dist/
 apps/mobile/ios/
 apps/mobile/android/
 coverage/
-# Firebase private keys. google-services.json is public and belongs in the repo.
+# Firebase private keys. The files in apps/mobile/firebase are public and belong in the repo.
 *firebase-adminsdk*.json
 *service-account*.json
 .wrangler/

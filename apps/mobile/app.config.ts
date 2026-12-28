@@ -12,23 +12,17 @@ const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
 /** The Expo project for builds, updates and push tokens. Public, not a secret. */
 const EAS_PROJECT_ID = '4f0e3a93-c8bb-46e1-9fba-41f0b3d04549';
 
-/** `dev` is a second app that installs beside the real one on Android (plugins/withFlavors.js). */
+/** `dev` is a second app that installs beside the real one (plugins/withFlavors.js for Android). */
 const isDev = process.env.APP_FLAVOR === 'dev';
+const APP_ID = 'com.nutriq.app';
 
 /**
- * Firebase delivers push notifications on Android (docs/messages.md). Without its file, or when the file does not list
- * this app, the build still works and the app just gets no messages. The file is public, not a secret.
+ * Each flavor has its own Firebase project (docs/messages.md). Firebase delivers push notifications on Android. Without
+ * its file a build still works and the app just gets no messages. The files are public, not secret.
  */
-const FIREBASE_FILE = './google-services.json';
-const ANDROID_PACKAGE = 'com.nutriq.app';
-function firebaseFile(): string | undefined {
-  const file = path.join(__dirname, FIREBASE_FILE);
-  if (!fs.existsSync(file)) return undefined;
-  const { client } = JSON.parse(fs.readFileSync(file, 'utf8')) as { client: { client_info: { android_client_info: { package_name: string } } }[] };
-  const app = isDev ? `${ANDROID_PACKAGE}.dev` : ANDROID_PACKAGE;
-  if (client.some((c) => c.client_info.android_client_info.package_name === app)) return FIREBASE_FILE;
-  console.warn(`google-services.json has no app ${app}: this build gets no push notifications.`);
-  return undefined;
+function firebaseFile(name: 'google-services.json' | 'GoogleService-Info.plist'): string | undefined {
+  const file = `./firebase/${isDev ? 'dev' : 'prod'}/${name}`;
+  return fs.existsSync(path.join(__dirname, file)) ? file : undefined;
 }
 
 /** Shown by iOS the first time Face ID is used. Both plugins write the same Info.plist key. */
@@ -55,15 +49,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   runtimeVersion: { policy: 'fingerprint' },
   userInterfaceStyle: 'automatic',
   ios: {
-    bundleIdentifier: 'com.nutriq.app',
+    bundleIdentifier: isDev ? `${APP_ID}.dev` : APP_ID,
+    googleServicesFile: firebaseFile('GoogleService-Info.plist'),
     supportsTablet: false,
     infoPlist: {
       UIBackgroundModes: ['remote-notification'],
     },
   },
   android: {
-    package: ANDROID_PACKAGE,
-    googleServicesFile: firebaseFile(),
+    // plugins/withFlavors.js adds .dev.
+    package: APP_ID,
+    googleServicesFile: firebaseFile('google-services.json'),
     adaptiveIcon: {
       backgroundColor: '#FFC933',
       foregroundImage: './assets/images/android-icon-foreground.png',
