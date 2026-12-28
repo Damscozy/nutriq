@@ -11,11 +11,12 @@ API on PostgreSQL and Redis.
 | [docs/database-design.md](docs/database-design.md) | Conventions, schema, connection pool, migrations |
 | [docs/deployment.md](docs/deployment.md) | Production deployment and security checklist |
 | [docs/admin-dashboard.md](docs/admin-dashboard.md) | The admin dashboard: opening it, roles, prices, feature switches |
+| [docs/landing-page.md](docs/landing-page.md) | The public landing page and its store links |
 | [packages/api-contracts](packages/api-contracts/) | The API contract, OpenAPI spec and shared TypeScript types |
 
 ```
 apps/mobile/            Expo app          services/api/        Go API, worker, migrations
-apps/admin/             Admin dashboard
+apps/admin/             Admin dashboard   apps/landing/        Landing page
 packages/api-contracts/ API contract      infrastructure/      scripts (smoke test)
 ```
 

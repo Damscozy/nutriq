@@ -5,7 +5,7 @@
 	"name": "nutriq-api",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-12-09",
-	// Pictures for emails and the page that opens the app from an email. Everything else goes to the API.
+	// The landing page, the admin dashboard, pictures for emails and the page that opens the app from an email. Everything else goes to the API.
 	"assets": { "directory": "./public" },
 	"observability": { "enabled": true },
 	// Wakes the API once a day so clean-up jobs run even when nobody uses the app.
