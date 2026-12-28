@@ -16,10 +16,6 @@ export function usePreferencesQuery() {
   return useQuery({ queryKey: queryKeys.preferences, queryFn: ({ signal }) => profileApi.getPreferences({ signal }) });
 }
 
-export function useAssistantStatus() {
-  return useQuery({ queryKey: queryKeys.assistantStatus, queryFn: ({ signal }) => assistantApi.status({ signal }), staleTime: 5 * 60_000 });
-}
-
 function useApplyProfileUpdate() {
   const qc = useQueryClient();
   return (res: ProfileUpdateResponse) => {

@@ -13,7 +13,7 @@ import { useTheme } from '@/theme';
 import { PremiumBenefits } from '../components/PremiumBenefits';
 import { RestorePurchasesButton } from '../components/RestorePurchasesButton';
 import { SubscriptionStatusCard } from '../components/SubscriptionStatusCard';
-import { openPaywall } from '../components/UpgradePrompt';
+import { openPaywall } from '../openPaywall';
 import { useCheckPendingPurchase } from '../hooks/usePurchase';
 import { useSubscription } from '../hooks/useSubscription';
 import { billingProvider } from '../../data/datasources/revenueCatService';

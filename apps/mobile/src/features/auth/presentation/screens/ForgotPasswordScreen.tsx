@@ -1,7 +1,3 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
 
 import { FormError } from '@/components/forms/FormError';
 import { FormField } from '@/components/forms/FormField';
@@ -9,35 +5,26 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
-import { errorMessage } from '@/core/domain/errors';
 import { AuthHeader } from '../components/AuthHeader';
-import { useForgotPassword } from '../queries';
-import { forgotSchema, type ForgotValues } from '../../domain/validators/schemas';
+import { useForgotPasswordViewModel } from '../viewmodels/usePasswordViewModels';
 
 export function ForgotPasswordScreen() {
-  const forgot = useForgotPassword();
-  const [formError, setFormError] = useState<string | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  const { control, handleSubmit } = useForm<ForgotValues>({ resolver: zodResolver(forgotSchema), defaultValues: { email: '' } });
-  const onSubmit = handleSubmit((v) => {
-    if (forgot.isPending) return;
-    setFormError(null);
-    forgot.mutate(v.email, { onSuccess: () => setSentTo(v.email.trim()), onError: (e) => setFormError(errorMessage(e)) });
-  });
+  const { state, actions } = useForgotPasswordViewModel();
+  const { sentTo } = state;
   return (
     <Screen
       field="yolk"
       keyboard
-      top={<Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />}
+      top={<Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={actions.back} />}
       stage={<AuthHeader title="Reset your password" subtitle="Enter the email you signed up with. If an account exists, we’ll email a link that works for 30 minutes." />}
       footer={
         sentTo ? (
-          <Button title="I have a reset link" onPress={() => router.push('/reset-password')} />
+          <Button title="I have a reset link" onPress={actions.enterLink} />
         ) : (
-          <Button title="Send reset link" loading={forgot.isPending} onPress={() => void onSubmit()} />
+          <Button title="Send reset link" loading={state.submitting} onPress={actions.submit} />
         )
       }>
-      <FormError message={formError} />
+      <FormError message={state.formError} />
       {sentTo ? (
         <Card tone="secondary">
           <Text variant="bodyStrong">Check your inbox</Text>
@@ -46,7 +33,7 @@ export function ForgotPasswordScreen() {
           </Text>
         </Card>
       ) : (
-        <FormField control={control} name="email" label="Email" autoCapitalize="none" keyboardType="email-address" autoComplete="email" onSubmitEditing={() => void onSubmit()} />
+        <FormField control={state.control} name="email" label="Email" autoCapitalize="none" keyboardType="email-address" autoComplete="email" onSubmitEditing={actions.submit} />
       )}
     </Screen>
   );

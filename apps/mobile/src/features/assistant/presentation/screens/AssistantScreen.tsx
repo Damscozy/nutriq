@@ -1,28 +1,15 @@
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text } from '@/components/ui';
+import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text, Wrap } from '@/components/ui';
 import { Mascot } from '@/components/ui/Mascot';
-import { useConversations, useCreateConversation, useSuggestions } from '../queries';
-import { useAssistantStatus } from '@/features/profile/presentation/queries';
-import { errorMessage } from '@/core/domain/errors';
-import { useIsOnline } from '@/stores/network-store';
 import { useTheme } from '@/theme';
+
+import { useAssistantViewModel } from '../viewmodels/useAssistantViewModel';
 
 export function AssistantScreen() {
   const { fields, spacing } = useTheme();
-  const status = useAssistantStatus();
-  const configured = status.data?.configured === true;
-  const conversations = useConversations(configured);
-  const suggestions = useSuggestions(configured);
-  const create = useCreateConversation();
-  const online = useIsOnline();
-
-  const start = (prompt?: string) =>
-    create.mutate(undefined, {
-      onSuccess: (c) => router.push({ pathname: '/assistant/[id]', params: { id: c.id, ...(prompt ? { prompt } : {}) } }),
-    });
+  const { state, actions } = useAssistantViewModel();
 
   return (
     <Screen edges={['top']}>
@@ -30,13 +17,13 @@ export function AssistantScreen() {
         <Text variant="h1" accessibilityRole="header" style={{ flex: 1 }}>
           Nutrition assistant
         </Text>
-        <Mascot size={96} mood={status.data && !configured ? 'asleep' : 'happy'} />
+        <Mascot size={96} mood={state.switchedOff ? 'asleep' : 'happy'} />
       </View>
-      {status.isPending ? (
+      {state.loading ? (
         <CardSkeleton />
-      ) : status.isError ? (
-        <ErrorState error={status.error} onRetry={() => void status.refetch()} />
-      ) : !configured ? (
+      ) : state.error ? (
+        <ErrorState error={state.error} onRetry={actions.retry} />
+      ) : !state.configured ? (
         <Card style={{ gap: spacing.xs, backgroundColor: fields.lilac }}>
           <Text variant="bodyStrong">The assistant isn’t switched on yet</Text>
           <Text tone="secondary">
@@ -50,21 +37,21 @@ export function AssistantScreen() {
             Ask about meals, swaps, portions or your plan. The assistant uses your profile and only suggests foods that fit your restrictions. It
             gives general guidance, not medical advice.
           </Text>
-          <Button title="Start a new conversation" disabled={!online} loading={create.isPending} onPress={() => start()} />
-          {create.error ? <FormError message={errorMessage(create.error)} /> : null}
-          {suggestions.data?.length ? (
+          <Button title="Start a new conversation" disabled={!state.online} loading={state.creating} onPress={() => actions.start()} />
+          <FormError message={state.createError} />
+          {state.suggestions.length > 0 ? (
             <View style={{ gap: spacing.sm }}>
               <Text variant="h2">Try asking</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                {suggestions.data.map((s) => (
-                  <Chip key={s} label={s} onPress={online ? () => start(s) : undefined} />
+              <Wrap gap="sm">
+                {state.suggestions.map((s) => (
+                  <Chip key={s} label={s} onPress={state.online ? () => actions.start(s) : undefined} />
                 ))}
-              </View>
+              </Wrap>
             </View>
           ) : null}
-          {conversations.data?.length ? <Text variant="h2">Recent conversations</Text> : null}
-          {conversations.data?.map((c) => (
-            <Card key={c.id} onPress={() => router.push({ pathname: '/assistant/[id]', params: { id: c.id } })} accessibilityLabel={`Open conversation ${c.title}`} style={{ gap: spacing.xxs }}>
+          {state.conversations.length > 0 ? <Text variant="h2">Recent conversations</Text> : null}
+          {state.conversations.map((c) => (
+            <Card key={c.id} onPress={() => actions.open(c.id)} accessibilityLabel={`Open conversation ${c.title}`} style={{ gap: spacing.xxs }}>
               <Text variant="bodyStrong" numberOfLines={1}>
                 {c.title}
               </Text>

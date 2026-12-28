@@ -9,7 +9,9 @@ import { env } from '@/config/env';
 import { ApiError } from '@/core/domain/errors';
 import { assistantApi } from '@/services/api/endpoints';
 import { tokenManager } from '@/services/api/token-manager';
-import type { AssistantStreamEvent, ChatMessage } from '@/types/api';
+import type { AssistantStreamEvent } from '@/types/api';
+
+import type { SendResult } from '../../domain/models/chat';
 
 /** Incremental SSE parser: feed text chunks, get complete events back. */
 export class SSEParser {
@@ -39,12 +41,6 @@ export class SSEParser {
     }
     return out;
   }
-}
-
-export interface SendResult {
-  userMessage: ChatMessage | null;
-  assistantMessage: ChatMessage | null;
-  error: { code: string; message: string } | null;
 }
 
 export async function sendMessage(

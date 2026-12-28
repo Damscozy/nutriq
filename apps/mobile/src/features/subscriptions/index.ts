@@ -1,6 +1,7 @@
 export { PremiumBenefits } from './presentation/components/PremiumBenefits';
 export { SubscriptionStatusCard } from './presentation/components/SubscriptionStatusCard';
-export { openPaywall, UpgradePrompt } from './presentation/components/UpgradePrompt';
+export { UpgradePrompt } from './presentation/components/UpgradePrompt';
+export { openPaywall } from './presentation/openPaywall';
 export { useOfferings } from './presentation/hooks/useOfferings';
 export { useCheckPendingPurchase, usePurchase, useRestorePurchases } from './presentation/hooks/usePurchase';
 export { useSubscription } from './presentation/hooks/useSubscription';

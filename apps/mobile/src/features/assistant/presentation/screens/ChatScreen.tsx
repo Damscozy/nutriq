@@ -1,16 +1,17 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, ErrorState, OfflineBanner, Text } from '@/components/ui';
-import { useChat, type PendingTurn } from '../queries';
-import { useIsOnline } from '@/stores/network-store';
 import { MIN_TOUCH, useTheme } from '@/theme';
 import { contentFrame } from '@/utils/responsive';
 import type { ChatMessage } from '@/types/api';
-import { openPaywall } from '@/features/subscriptions/presentation/components/UpgradePrompt';
+
+import type { PendingTurn } from '../../domain/models/chat';
+import { MAX_MESSAGE_LENGTH } from '../../domain/usecases/assistant';
+import { useChatViewModel } from '../viewmodels/useChatViewModel';
 
 type Row =
   | { kind: 'message'; key: string; message: ChatMessage }
@@ -37,41 +38,22 @@ function Bubble({ role, children, error }: { role: 'user' | 'assistant'; childre
   );
 }
 
-function PlanLink({ planId }: { planId: string }) {
-  return <Button title="Review the draft plan" size="sm" variant="secondary" fullWidth={false} onPress={() => router.push(`/plan/${planId}`)} />;
-}
-
 export function ChatScreen() {
-  const { id, prompt } = useLocalSearchParams<{ id: string; prompt?: string }>();
   const headerHeight = useHeaderHeight();
   const { colors, radii, spacing } = useTheme();
-  const { messages, turn, send, retry } = useChat(id);
-  const online = useIsOnline();
-  const [draft, setDraft] = useState('');
+  const { state, actions } = useChatViewModel();
+  const { turn, online, canSend } = state;
   const list = useRef<ComponentRef<typeof FlatList<Row>>>(null);
-  const sentPrompt = useRef(false);
 
-  useEffect(() => {
-    if (prompt && !sentPrompt.current && messages.isSuccess && messages.data.length === 0) {
-      sentPrompt.current = true;
-      void send(prompt);
-    }
-  }, [prompt, messages.isSuccess, messages.data, send]);
-
-  const rows: Row[] = (messages.data ?? []).map((m) => ({ kind: 'message', key: m.id, message: m }));
+  const rows: Row[] = state.messages.map((m) => ({ kind: 'message', key: m.id, message: m }));
   if (turn) {
     rows.push({ kind: 'pending-user', key: `u-${turn.clientId}`, turn });
     rows.push({ kind: 'pending-assistant', key: `a-${turn.clientId}`, turn });
   }
 
-  const busy = !!turn?.sending;
-  const canSend = online && !busy && draft.trim().length > 0 && draft.length <= 2000;
-  const submit = () => {
-    if (!canSend) return;
-    const text = draft;
-    setDraft('');
-    void send(text);
-  };
+  const planLink = (planId: string) => (
+    <Button title="Review the draft plan" size="sm" variant="secondary" fullWidth={false} onPress={() => actions.openPlan(planId)} />
+  );
 
   const render = ({ item }: { item: Row }) => {
     if (item.kind === 'message') {
@@ -79,7 +61,7 @@ export function ChatScreen() {
       return (
         <Bubble role={m.role} error={m.status === 'error'}>
           <Text style={{ color: m.role === 'user' ? colors.onPrimary : colors.text }}>{m.content}</Text>
-          {m.attachments?.meal_plan_id ? <PlanLink planId={m.attachments.meal_plan_id} /> : null}
+          {m.attachments?.meal_plan_id ? planLink(m.attachments.meal_plan_id) : null}
         </Bubble>
       );
     }
@@ -102,14 +84,14 @@ export function ChatScreen() {
             </Text>
           </View>
         ) : null}
-        {t.proposalPlanId ? <PlanLink planId={t.proposalPlanId} /> : null}
+        {t.proposalPlanId ? planLink(t.proposalPlanId) : null}
         {t.error ? (
           <>
             <Text tone="error">{t.error}</Text>
-            {t.errorCode === 'AI_LIMIT_REACHED' ? (
-              <Button title="See plans" size="sm" fullWidth={false} onPress={() => openPaywall('ai_limit')} />
+            {state.limitReached ? (
+              <Button title="See plans" size="sm" fullWidth={false} onPress={actions.upgrade} />
             ) : (
-              <Button title="Retry" size="sm" fullWidth={false} disabled={!online} onPress={retry} />
+              <Button title="Retry" size="sm" fullWidth={false} disabled={!online} onPress={actions.retry} />
             )}
           </>
         ) : null}
@@ -122,8 +104,8 @@ export function ChatScreen() {
       <Stack.Screen options={{ headerShown: true, title: 'Assistant' }} />
       <OfflineBanner />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
-        {messages.isError && !messages.data ? (
-          <ErrorState error={messages.error} onRetry={() => void messages.refetch()} />
+        {state.error ? (
+          <ErrorState error={state.error} onRetry={actions.reload} />
         ) : (
           <FlatList
             ref={list}
@@ -133,7 +115,7 @@ export function ChatScreen() {
             contentContainerStyle={[contentFrame, { padding: spacing.lg, gap: spacing.md, flexGrow: 1 }]}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
             ListEmptyComponent={
-              messages.isPending ? (
+              state.loading ? (
                 <ActivityIndicator />
               ) : (
                 <Text tone="secondary" align="center">
@@ -145,13 +127,13 @@ export function ChatScreen() {
         )}
         <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
           <TextInput
-            value={draft}
-            onChangeText={setDraft}
+            value={state.draft}
+            onChangeText={actions.setDraft}
             placeholder={online ? 'Message your assistant' : 'You’re offline'}
             placeholderTextColor={colors.textSecondary}
             editable={online}
             multiline
-            maxLength={2000}
+            maxLength={MAX_MESSAGE_LENGTH}
             accessibilityLabel="Message"
             style={{ flex: 1, minHeight: MIN_TOUCH, maxHeight: 140, color: colors.text, backgroundColor: colors.surfaceMuted, borderRadius: radii.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}
           />
@@ -160,7 +142,7 @@ export function ChatScreen() {
             accessibilityLabel="Send message"
             accessibilityState={{ disabled: !canSend }}
             disabled={!canSend}
-            onPress={submit}
+            onPress={actions.submit}
             style={{ minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: canSend ? colors.primary : colors.track }}>
             <Text style={{ color: colors.onPrimary }}>↑</Text>
           </Pressable>

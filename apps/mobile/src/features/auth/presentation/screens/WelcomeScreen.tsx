@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -10,6 +9,7 @@ import { Text } from '@/components/ui/Text';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/theme';
 import { BiometricSignIn } from '../components/BiometricSignIn';
+import { useWelcomeViewModel } from '../viewmodels/useWelcomeViewModel';
 
 const POINTS: { sticker: StickerName; title: string; body: string }[] = [
   { sticker: 'target', title: 'Personal to you', body: 'Your goals, budget, favourite foods and allergies shape every plan.' },
@@ -47,6 +47,7 @@ function Crowd() {
 
 export function WelcomeScreen() {
   const { spacing } = useTheme();
+  const { actions } = useWelcomeViewModel();
   return (
     <Screen
       field="yolk"
@@ -65,8 +66,8 @@ export function WelcomeScreen() {
       footer={
         <>
           <BiometricSignIn />
-          <Button title="Create an account" onPress={() => router.push('/sign-up')} />
-          <Button title="I already have an account" variant="ghost" onPress={() => router.push('/sign-in')} />
+          <Button title="Create an account" onPress={actions.signUp} />
+          <Button title="I already have an account" variant="ghost" onPress={actions.signIn} />
         </>
       }>
       <Appear order={3}>

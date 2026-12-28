@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 
 import { useToday } from '@/hooks/useToday';
 import { useSessionStore } from '@/stores/session-store';
-import { openPaywall } from '../components/UpgradePrompt';
+import { openPaywall } from '../openPaywall';
 import { canShowPrompt, useSubscriptionStore } from '../state/subscriptionStore';
 import { useSubscription } from './useSubscription';
 

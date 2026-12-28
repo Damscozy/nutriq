@@ -1,0 +1,9 @@
+import { authRepository, biometrics, googleSignIn } from './data/repositories/AuthRepositoryImpl';
+import { sessionRepository } from './data/repositories/SessionRepositoryImpl';
+import { createAuthUseCases } from './domain/usecases/auth';
+import { createSessionUseCases } from './domain/usecases/session';
+
+export const authUseCases = createAuthUseCases(authRepository, googleSignIn);
+export const sessionUseCases = createSessionUseCases(sessionRepository);
+/** Nothing to decide here, so view models use the phone's check directly. */
+export { biometrics };

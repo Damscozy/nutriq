@@ -12,7 +12,8 @@
  */
 import { Platform } from 'react-native';
 
-export type GoogleResult = { type: 'success'; idToken: string } | { type: 'cancelled' } | { type: 'unavailable'; reason: string };
+import type { GoogleResult } from '../../domain/repositories/AuthRepository';
+
 
 export const googleClientConfig = {
   webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || null,

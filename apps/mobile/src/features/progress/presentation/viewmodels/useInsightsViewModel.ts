@@ -1,5 +1,5 @@
 import { errorMessage } from '@/core/domain/errors';
-import { useAssistantStatus } from '@/features/profile/presentation/queries';
+import { useAssistantStatus } from '@/features/assistant/presentation/queries';
 import { upgradeTriggerFor } from '@/features/subscriptions/domain/usecases/upgradeErrors';
 import { useSubscription } from '@/features/subscriptions/presentation/hooks/useSubscription';
 

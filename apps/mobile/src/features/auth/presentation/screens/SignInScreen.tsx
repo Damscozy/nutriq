@@ -1,7 +1,4 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, router } from 'expo-router';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Link } from 'expo-router';
 
 import { FormError } from '@/components/forms/FormError';
 import { FormField } from '@/components/forms/FormField';
@@ -12,32 +9,22 @@ import { useTheme } from '@/theme';
 import { AuthHeader, usePeek } from '../components/AuthHeader';
 import { BiometricSignIn } from '../components/BiometricSignIn';
 import { GoogleButton } from '../components/GoogleButton';
-import { applyServerErrors, useSignIn } from '../queries';
-import { signInSchema, type SignInValues } from '../../domain/validators/schemas';
+import { useSignInViewModel } from '../viewmodels/useSignInViewModel';
 
 export function SignInScreen() {
   const { spacing } = useTheme();
-  const signIn = useSignIn();
-  const [formError, setFormError] = useState<string | null>(null);
   const peek = usePeek();
-  const { control, handleSubmit, setError } = useForm<SignInValues>({
-    resolver: zodResolver(signInSchema),
-    defaultValues: { email: '', password: '' },
-  });
-  const onSubmit = handleSubmit((v) => {
-    if (signIn.isPending) return;
-    setFormError(null);
-    signIn.mutate(v, { onError: (e) => setFormError(applyServerErrors(e, setError, ['email', 'password'])) });
-  });
+  const { state, actions } = useSignInViewModel();
+  const { control } = state;
   return (
     <Screen
       field="yolk"
       keyboard
-      top={<Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}
+      top={<Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={actions.back} />}
       stage={<AuthHeader title="Welcome back" subtitle="Sign in to continue with your plan." mood={peek.mood} />}
-      footer={<Button title="Sign in" loading={signIn.isPending} onPress={() => void onSubmit()} />}>
+      footer={<Button title="Sign in" loading={state.submitting} onPress={actions.submit} />}>
       <BiometricSignIn />
-      <FormError message={formError} />
+      <FormError message={state.formError} />
       <FormField control={control} name="email" label="Email" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" />
       <FormField
         control={control}
@@ -49,7 +36,7 @@ export function SignInScreen() {
         {...peek.field}
         textContentType="password"
         returnKeyType="go"
-        onSubmitEditing={() => void onSubmit()}
+        onSubmitEditing={actions.submit}
       />
       <Link href="/forgot-password" style={{ alignSelf: 'flex-end', paddingVertical: spacing.sm }}>
         <Text variant="label" tone="primary">

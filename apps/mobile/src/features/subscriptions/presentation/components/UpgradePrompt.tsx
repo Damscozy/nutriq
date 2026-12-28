@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -8,6 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 import type { PaywallTrigger } from '../../domain/models/subscription';
 import { TRIGGER_LOOK } from '../look';
+import { openPaywall } from '../openPaywall';
 
 /** Inline card shown where a locked feature would be. The user opens the paywall themselves. */
 export function UpgradePrompt({ trigger, title, message, cta = 'See plans' }: { trigger: PaywallTrigger; title: string; message: string; cta?: string }) {
@@ -25,8 +25,4 @@ export function UpgradePrompt({ trigger, title, message, cta = 'See plans' }: { 
       <Button title={cta} size="sm" onPress={() => openPaywall(trigger)} />
     </Card>
   );
-}
-
-export function openPaywall(trigger: PaywallTrigger): void {
-  router.push({ pathname: '/subscriptions/paywall', params: { trigger } });
 }

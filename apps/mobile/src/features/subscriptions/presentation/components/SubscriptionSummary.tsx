@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 import { useSubscription } from '../hooks/useSubscription';
 import { renewalText, statusLabel } from '../../domain/usecases/subscriptionHelpers';
-import { openPaywall } from './UpgradePrompt';
+import { openPaywall } from '../openPaywall';
 
 /** Profile entry point: current plan and the way to manage or upgrade it. */
 export function SubscriptionSummary() {

@@ -1,8 +1,7 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, router, Stack } from 'expo-router';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { BackHandler, View, type TextInput } from 'react-native';
+import { Link, Stack } from 'expo-router';
+import { useRef, type ComponentRef } from 'react';
+import { Controller } from 'react-hook-form';
+import { View, type TextInput } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { FormField } from '@/components/forms/FormField';
@@ -11,64 +10,21 @@ import { Appear } from '@/components/ui/motion';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { OnboardingProgress } from '@/features/onboarding/presentation/components/chrome';
-import { ApiError } from '@/core/domain/errors';
 import { useTheme } from '@/theme';
 import { AuthHeader, usePeek } from '../components/AuthHeader';
 import { GoogleButton } from '../components/GoogleButton';
 import { PasswordRules } from '../components/PasswordRules';
 import { TermsCheckbox } from '../components/TermsCheckbox';
-import { applyServerErrors, useAuthConfig, useRegister } from '../queries';
-import { makeRegisterSchema, type RegisterValues } from '../../domain/validators/schemas';
-
-const FIELDS = ['full_name', 'email', 'password', 'confirm_password', 'accept_terms'] as const;
+import { useSignUpViewModel } from '../viewmodels/useSignUpViewModel';
 
 /** Two short steps, so each fits the screen with the keyboard open: who you are, then your password. */
 export function SignUpScreen() {
   const { spacing } = useTheme();
-  const { config } = useAuthConfig();
-  const policy = config.password_policy;
-  const schema = useMemo(() => makeRegisterSchema(policy), [policy]);
-  const register = useRegister();
-  const [step, setStep] = useState<1 | 2>(1);
+  const { state, actions } = useSignUpViewModel();
+  const { control, step } = state;
   const peek = usePeek();
-  const [formError, setFormError] = useState<string | null>(null);
   const emailInput = useRef<ComponentRef<typeof TextInput>>(null);
   const confirmInput = useRef<ComponentRef<typeof TextInput>>(null);
-  const { control, handleSubmit, setError, trigger } = useForm<RegisterValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { full_name: '', email: '', password: '', confirm_password: '', accept_terms: false },
-  });
-  const password = useWatch({ control, name: 'password' });
-  const email = useWatch({ control, name: 'email' });
-
-  useEffect(() => {
-    if (step === 1) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStep(1);
-      return true;
-    });
-    return () => sub.remove();
-  }, [step]);
-
-  const back = () => {
-    if (step === 2) setStep(1);
-    else if (router.canGoBack()) router.back();
-    else router.replace('/');
-  };
-  const next = async () => {
-    setFormError(null);
-    if (await trigger(['full_name', 'email'])) setStep(2);
-  };
-  const onSubmit = handleSubmit((v) => {
-    if (register.isPending) return;
-    setFormError(null);
-    register.mutate(v, {
-      onError: (e) => {
-        setFormError(applyServerErrors(e, setError, FIELDS));
-        if (e instanceof ApiError && (e.code === 'EMAIL_TAKEN' || 'email' in e.details || 'full_name' in e.details)) setStep(1);
-      },
-    });
-  });
 
   return (
     <Screen
@@ -77,7 +33,7 @@ export function SignUpScreen() {
       keyboard
       top={
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.lg }}>
-          <Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={back} />
+          <Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={actions.back} />
           <OnboardingProgress step={step} total={2} />
         </View>
       }
@@ -85,14 +41,14 @@ export function SignUpScreen() {
         step === 1 ? (
           <AuthHeader title="Create your account" subtitle="We’ll send a 6-digit code to confirm your email." />
         ) : (
-          <AuthHeader title="Choose a password" subtitle={`For ${email.trim()}`} mood={peek.mood} />
+          <AuthHeader title="Choose a password" subtitle={`For ${state.email}`} mood={peek.mood} />
         )
       }
       footer={
         step === 1 ? (
-          <Button title="Continue" onPress={() => void next()} />
+          <Button title="Continue" onPress={actions.next} />
         ) : (
-          <Button title="Create account" loading={register.isPending} onPress={() => void onSubmit()} />
+          <Button title="Create account" loading={state.submitting} onPress={actions.submit} />
         )
       }>
       {/* Swiping back on step 2 would close sign-up and lose what was typed. */}
@@ -100,7 +56,7 @@ export function SignUpScreen() {
       <Appear key={step} style={{ gap: spacing.lg }}>
         {step === 1 ? (
           <>
-            <FormError message={formError} />
+            <FormError message={state.formError} />
             <FormField
               control={control}
               name="full_name"
@@ -122,7 +78,7 @@ export function SignUpScreen() {
               keyboardType="email-address"
               textContentType="emailAddress"
               returnKeyType="next"
-              onSubmitEditing={() => void next()}
+              onSubmitEditing={actions.next}
             />
             <GoogleButton />
             <Link href="/sign-in" style={{ alignSelf: 'center', paddingVertical: spacing.sm }}>
@@ -133,7 +89,7 @@ export function SignUpScreen() {
           </>
         ) : (
           <>
-            <FormError message={formError} />
+            <FormError message={state.formError} />
             <FormField
               {...peek.field}
               control={control}
@@ -147,7 +103,7 @@ export function SignUpScreen() {
               submitBehavior="submit"
               onSubmitEditing={() => confirmInput.current?.focus()}
             />
-            <PasswordRules password={password} policy={policy} />
+            <PasswordRules password={state.password} policy={state.policy} />
             <FormField
               {...peek.field}
               ref={confirmInput}
