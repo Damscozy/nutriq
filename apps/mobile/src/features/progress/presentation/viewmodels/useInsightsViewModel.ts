@@ -1,7 +1,7 @@
 import { errorMessage } from '@/core/domain/errors';
 import { useAssistantStatus } from '@/features/assistant/presentation/queries';
 import { upgradeTriggerFor } from '@/features/subscriptions/domain/usecases/upgradeErrors';
-import { useSubscription } from '@/features/subscriptions/presentation/hooks/useSubscription';
+import { useSubscription } from '@/features/subscriptions/presentation/queries';
 
 import type { Period } from '../../domain/repositories/ProgressRepository';
 import { useInsights } from '../queries';

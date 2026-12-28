@@ -81,3 +81,8 @@ export function storeManagementUrl(platform: string, productId: string | null | 
 export function managementUrl(status: SubscriptionStatus | null | undefined, platform: string): string {
   return status?.management_url || storeManagementUrl(platform, status?.product_id);
 }
+
+/** What a paid plan includes. The ones with a daily limit say so themselves. */
+export function includedFeatures(s: SubscriptionStatus) {
+  return s.entitlements.map((e) => ({ ...e, description: e.daily_limit ? '' : 'Included.' }));
+}

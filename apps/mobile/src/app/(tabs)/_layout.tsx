@@ -6,7 +6,7 @@ import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useReminderSync } from '@/features/reminders/presentation/viewmodels/useReminderSync';
 import { useSeasonEnd } from '@/features/seasons/presentation/useSeason';
-import { useAutoPaywall } from '@/features/subscriptions/presentation/hooks/useAutoPaywall';
+import { useAutoPaywall } from '@/features/subscriptions/presentation/viewmodels/useAutoPaywall';
 import { useWidgetSync } from '@/features/widget/presentation/useWidgetSync';
 import { fontFamilies, useTheme, type FieldName } from '@/theme';
 

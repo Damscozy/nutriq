@@ -5,12 +5,13 @@ let mockPath = '/';
 const mockStatus = { status: { has_premium_access: false } as { has_premium_access: boolean } | null };
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: () => mockPath }));
 jest.mock('@/hooks/useToday', () => ({ useToday: () => '2026-12-27' }));
-jest.mock('../presentation/hooks/useSubscription', () => ({ useSubscription: () => mockStatus }));
+jest.mock('../presentation/queries', () => ({ useSubscription: () => mockStatus }));
 
 import { router } from 'expo-router';
 
 import { useSessionStore } from '@/stores/session-store';
-import { paywallAfterDays, paywallDue, useAutoPaywall } from '../presentation/hooks/useAutoPaywall';
+import { paywallAfterDays, paywallDue } from '../domain/usecases/paywall';
+import { useAutoPaywall } from '../presentation/viewmodels/useAutoPaywall';
 import { useSubscriptionStore } from '../presentation/state/subscriptionStore';
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000 - 1000).toISOString();

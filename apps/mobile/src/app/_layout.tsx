@@ -13,7 +13,7 @@ import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { ToastHost } from '@/components/ui/Toast';
 import { AuthLoading } from '@/features/auth/presentation/components/AuthLoading';
 import { startTokenRefresh } from '@/features/auth/data/datasources/token-refresh';
-import { SubscriptionLifecycle } from '@/features/subscriptions/presentation/hooks/useSubscriptionLifecycle';
+import { SubscriptionLifecycle } from '@/features/subscriptions/presentation/components/SubscriptionLifecycle';
 import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
 import { useAnalyticsSession } from '@/services/analytics/hooks';

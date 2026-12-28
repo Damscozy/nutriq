@@ -78,3 +78,6 @@ export type PurchaseFlowResult =
   | { kind: 'cancelled' }
   | { kind: 'store_pending' }
   | { kind: 'failed'; reason: PurchaseFailure };
+
+/** How far a purchase has got on this phone. */
+export type PurchasePhase = 'idle' | 'purchasing' | 'verifying' | 'awaiting_verification' | 'store_pending';

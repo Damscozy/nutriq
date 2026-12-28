@@ -2,14 +2,13 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { zustandStorage } from '@/services/storage/async';
-import type { PaywallTrigger } from '../../domain/models/subscription';
+import type { PaywallTrigger, PurchasePhase } from '../../domain/models/subscription';
+import { PROMPT_COOLDOWN_MS } from '../../domain/usecases/paywall';
 
 /**
  * Client-only subscription UI state. Access itself is never stored here: it always comes from the server
  * (TanStack Query), so a stale device can't unlock anything.
  */
-export type PurchasePhase = 'idle' | 'purchasing' | 'verifying' | 'awaiting_verification' | 'store_pending';
-
 interface SubscriptionUIState {
   phase: PurchasePhase;
   /** The plan a completed purchase is waiting on the server to confirm. */
@@ -22,8 +21,6 @@ interface SubscriptionUIState {
   markPromptShown: (trigger: PaywallTrigger, at?: number) => void;
   reset: () => void;
 }
-
-export const PROMPT_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
 
 export const useSubscriptionStore = create<SubscriptionUIState>()(
   persist(

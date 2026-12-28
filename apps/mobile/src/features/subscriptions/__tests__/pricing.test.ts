@@ -1,4 +1,4 @@
-import { buildPaywallPlans } from '../presentation/hooks/useOfferings';
+import { buildPaywallPlans } from '../domain/usecases/paywall';
 import { effectiveMonthly, isoPeriodLabel, pricePerInterval, trialLabel, yearlySavingsPercent } from '../domain/usecases/priceFormatter';
 import { iosPackages, offerings, pkg, product } from '../test-fixtures';
 

@@ -4,11 +4,11 @@ import { AppState, Platform } from 'react-native';
 
 import { track } from '@/services/analytics/analytics';
 import { queryKeys } from '@/services/query/client';
-import { onSignOut, useSessionStore } from '@/stores/session-store';
-import { billingProvider } from '../../data/datasources/revenueCatService';
-import { subscriptionService } from '../../data/repositories/subscriptionService';
+import { onSignOut, useSessionStore } from '@/features/auth/presentation/state/session-store';
+
+import { subscriptionUseCases } from '../../di';
+import { useSubscription } from '../queries';
 import { useSubscriptionStore } from '../state/subscriptionStore';
-import { useSubscription } from './useSubscription';
 
 /**
  * Keeps the subscription in step with the store and the server: identifies the user to RevenueCat after sign-in,
@@ -24,10 +24,9 @@ export function useSubscriptionLifecycle() {
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    const provider = billingProvider();
     const sync = async () => {
       try {
-        const { status: s } = await subscriptionService.refresh('sync');
+        const s = await subscriptionUseCases.sync();
         if (cancelled) return;
         qc.setQueryData(queryKeys.subscriptionStatus, s);
         const pending = useSubscriptionStore.getState();
@@ -39,12 +38,12 @@ export function useSubscriptionLifecycle() {
     let unsubscribeStore = () => {};
     void (async () => {
       try {
-        await provider.identify(userId);
+        await subscriptionUseCases.identify(userId);
       } catch {
         // The store is optional for using the app; purchases show as unavailable.
       }
       if (cancelled) return;
-      unsubscribeStore = provider.onChange(() => void sync());
+      unsubscribeStore = subscriptionUseCases.onStoreChange(() => void sync());
       await sync();
     })();
     const appState = AppState.addEventListener('change', (next) => {
@@ -61,9 +60,7 @@ export function useSubscriptionLifecycle() {
     () =>
       onSignOut(() => {
         useSubscriptionStore.getState().reset();
-        void billingProvider()
-          .reset()
-          .catch(() => undefined);
+        void subscriptionUseCases.forgetUser().catch(() => undefined);
       }),
     [],
   );
@@ -80,10 +77,4 @@ export function useSubscriptionLifecycle() {
       platform: Platform.OS,
     });
   }, [status]);
-}
-
-/** Renders nothing; mounts the lifecycle hook. */
-export function SubscriptionLifecycle() {
-  useSubscriptionLifecycle();
-  return null;
 }

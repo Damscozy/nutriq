@@ -1,35 +1,31 @@
-import { router } from 'expo-router';
-
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
-import { useSubscription } from '../hooks/useSubscription';
-import { renewalText, statusLabel } from '../../domain/usecases/subscriptionHelpers';
-import { openPaywall } from '../openPaywall';
+
+import { useSubscriptionSummaryViewModel } from '../viewmodels/useSubscriptionSummaryViewModel';
 
 /** Profile entry point: current plan and the way to manage or upgrade it. */
 export function SubscriptionSummary() {
   const { spacing } = useTheme();
-  const { status, isPending } = useSubscription();
+  const { state, actions } = useSubscriptionSummaryViewModel();
+  const { plan } = state;
   return (
     <Card style={{ gap: spacing.sm }}>
       <Text variant="h2">Subscription</Text>
-      {isPending && !status ? (
+      {state.loading ? (
         <Skeleton height={20} />
-      ) : status ? (
+      ) : plan ? (
         <>
-          <Text>
-            NutriQ {status.tier_name} · {statusLabel(status)}
-          </Text>
-          {renewalText(status) ? <Text tone="secondary">{renewalText(status)}</Text> : null}
-          {status.has_premium_access ? (
-            <Button title="Manage subscription" variant="secondary" onPress={() => router.push('/subscriptions/manage')} />
+          <Text>{plan.label}</Text>
+          {plan.renewal ? <Text tone="secondary">{plan.renewal}</Text> : null}
+          {plan.paid ? (
+            <Button title="Manage subscription" variant="secondary" onPress={actions.manage} />
           ) : (
             <>
-              <Button title="See plans" onPress={() => openPaywall('profile')} />
-              <Button title="Restore or view subscription" variant="ghost" onPress={() => router.push('/subscriptions/manage')} />
+              <Button title="See plans" onPress={actions.seePlans} />
+              <Button title="Restore or view subscription" variant="ghost" onPress={actions.manage} />
             </>
           )}
         </>

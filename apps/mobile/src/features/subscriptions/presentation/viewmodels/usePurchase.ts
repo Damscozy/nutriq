@@ -5,9 +5,11 @@ import { Platform } from 'react-native';
 import { track } from '@/services/analytics/analytics';
 import { queryKeys } from '@/services/query/client';
 import type { SubscriptionStatus } from '@/types/api';
-import { purchaseAndVerify, restoreAndVerify, verifyWithBackend } from '../../domain/usecases/purchaseService';
-import { useSubscriptionStore } from '../state/subscriptionStore';
+
+import { subscriptionUseCases } from '../../di';
 import type { PaywallPlan, PaywallTrigger, PurchaseFlowResult } from '../../domain/models/subscription';
+import { isWaiting } from '../../domain/usecases/paywall';
+import { useSubscriptionStore } from '../state/subscriptionStore';
 
 /** Purchase flow with backend verification. Only one purchase can run at a time. */
 export function usePurchase(trigger: PaywallTrigger) {
@@ -23,13 +25,13 @@ export function usePurchase(trigger: PaywallTrigger) {
 
   const purchase = async (p: PaywallPlan, replaceProductId?: string | null): Promise<PurchaseFlowResult | null> => {
     // No second purchase while one is running or a completed one is waiting for verification.
-    if (inFlight.current || !p.pkg || phase === 'awaiting_verification' || phase === 'store_pending') return null;
+    if (inFlight.current || !p.pkg || isWaiting(phase)) return null;
     inFlight.current = true;
     setResult(null);
     track('purchase_started', { ...base(p), has_trial: p.trialEligible });
     setPhase('purchasing', p.plan.code);
     try {
-      const r = await purchaseAndVerify(p.pkg, p.tier, onStatus, { onVerifying: () => setPhase('verifying'), replaceProductId });
+      const r = await subscriptionUseCases.purchase(p.pkg, p.tier, onStatus, { onVerifying: () => setPhase('verifying'), replaceProductId });
       setResult(r);
       switch (r.kind) {
         case 'verified':
@@ -66,13 +68,12 @@ export function usePurchase(trigger: PaywallTrigger) {
     }
   };
 
-  return { purchase, result, phase, busy: phase === 'purchasing' || phase === 'verifying', clearResult: () => setResult(null) };
+  return { purchase, result, phase, busy: phase === 'purchasing' || phase === 'verifying' };
 }
 
 /** Re-checks a purchase the server has not confirmed yet. */
 export function useCheckPendingPurchase() {
   const qc = useQueryClient();
-  const pendingPlan = useSubscriptionStore((s) => s.pendingPlanCode);
   const setPhase = useSubscriptionStore((s) => s.setPhase);
   const clearPending = useSubscriptionStore((s) => s.clearPending);
   const [checking, setChecking] = useState(false);
@@ -82,7 +83,7 @@ export function useCheckPendingPurchase() {
     const previous = useSubscriptionStore.getState().phase;
     setPhase('verifying');
     try {
-      const ok = await verifyWithBackend(tier, (s) => qc.setQueryData(queryKeys.subscriptionStatus, s), { attempts: 1 });
+      const ok = await subscriptionUseCases.verify(tier, (s) => qc.setQueryData(queryKeys.subscriptionStatus, s), { attempts: 1 });
       if (ok) {
         clearPending();
         void qc.invalidateQueries({ queryKey: ['subscriptions'] });
@@ -92,46 +93,5 @@ export function useCheckPendingPurchase() {
       setChecking(false);
     }
   };
-  return { check, checking, pendingPlan };
-}
-
-export type RestoreResult = { kind: 'restored'; status: SubscriptionStatus } | { kind: 'nothing' } | { kind: 'error'; message: string };
-
-export function useRestorePurchases() {
-  const qc = useQueryClient();
-  const [restoring, setRestoring] = useState(false);
-  const [result, setResult] = useState<RestoreResult | null>(null);
-  const restore = async (): Promise<RestoreResult | null> => {
-    if (restoring) return null;
-    setRestoring(true);
-    setResult(null);
-    try {
-      const status = await restoreAndVerify((s) => qc.setQueryData(queryKeys.subscriptionStatus, s));
-      const r: RestoreResult = status.has_premium_access ? { kind: 'restored', status } : { kind: 'nothing' };
-      if (r.kind === 'restored') {
-        track('purchase_restored', { tier: status.tier, plan_code: status.plan_code ?? undefined, platform: Platform.OS });
-        useSubscriptionStore.getState().clearPending();
-      }
-      void qc.invalidateQueries({ queryKey: ['subscriptions'] });
-      setResult(r);
-      return r;
-    } catch (e) {
-      const r: RestoreResult = { kind: 'error', message: restoreErrorMessage(e) };
-      setResult(r);
-      return r;
-    } finally {
-      setRestoring(false);
-    }
-  };
-  return { restore, restoring, result };
-}
-
-function restoreErrorMessage(e: unknown): string {
-  const code = (e as { code?: string })?.code;
-  if (code === 'STORE_UNAVAILABLE') return 'Purchases aren’t available on this device or build.';
-  if (code === 'NETWORK_ERROR' || code === 'OFFLINE' || code === 'TIMEOUT' || code === '10' || code === '35') {
-    return 'We couldn’t reach the store. Check your connection and try again.';
-  }
-  if (code === 'SERVICE_UNAVAILABLE') return 'We couldn’t confirm your purchases right now. Please try again shortly.';
-  return 'We couldn’t restore your purchases. Please try again.';
+  return { check, checking };
 }

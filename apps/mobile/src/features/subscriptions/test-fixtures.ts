@@ -1,5 +1,5 @@
 import type { SubscriptionOfferings, SubscriptionPlan, SubscriptionStatus } from '@/types/api';
-import type { BillingProvider } from './data/datasources/revenueCatService';
+import type { BillingProvider } from './domain/repositories/BillingProvider';
 import type { PurchaseOutcome, StorePackage, StoreProduct } from './domain/models/subscription';
 
 const feature = (code: string, name: string, daily_limit: number | null = null) => ({ code, name, description: `${name} description.`, daily_limit });

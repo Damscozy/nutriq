@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ApiError, errorMessage } from '@/core/domain/errors';
 import { useAssistantStatus } from '@/features/assistant/presentation/queries';
 import { upgradeTriggerFor } from '@/features/subscriptions/domain/usecases/upgradeErrors';
-import { useSubscription } from '@/features/subscriptions/presentation/hooks/useSubscription';
+import { useSubscription } from '@/features/subscriptions/presentation/queries';
 import { useIsOnline } from '@/stores/network-store';
 import type { PlanPeriod } from '@/types/api';
 import { addDaysISO, nextMonday } from '@/utils/dates';
