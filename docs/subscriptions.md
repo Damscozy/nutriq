@@ -70,8 +70,9 @@ API (`services/api/.env`, server only):
 
 Mobile (`apps/mobile/.env.local` or EAS environment variables): `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and
 `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (public app-specific SDK keys, safe to ship), `EXPO_PUBLIC_REVENUECAT_TEST_KEY` (development builds only, see
-[Test Store](#practice-purchases-with-the-test-store)), `EXPO_PUBLIC_PAYWALL_AFTER_DAYS`, plus `EXPO_PUBLIC_TERMS_URL`,
-`EXPO_PUBLIC_PRIVACY_URL` and `EXPO_PUBLIC_SUBSCRIPTION_TERMS_URL` for the paywall's legal links (required by both stores).
+[Test Store](#practice-purchases-with-the-test-store)), `EXPO_PUBLIC_PAYWALL_AFTER_DAYS`. The paywall's legal
+links (required by both stores) open the [Terms and Privacy pages](landing-page.md#terms-and-privacy-policy) beside the API;
+`EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` and `EXPO_PUBLIC_SUBSCRIPTION_TERMS_URL` override them.
 
 With no webhook secret and no secret key, the API refuses webhooks (503), reports `purchases_enabled: false`, and the
 app shows "Purchases unavailable" instead of selling.

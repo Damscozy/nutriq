@@ -69,6 +69,8 @@ export function ProfileScreen() {
           onPress={account.actions.download}
         />
         <AnalyticsRow />
+        {actions.openPrivacy ? <ListRow title="Privacy Policy" onPress={actions.openPrivacy} /> : null}
+        {actions.openTerms ? <ListRow title="Terms of Service" onPress={actions.openTerms} /> : null}
       </ListSection>
       <ListSection title="Account">
         <ListRow title="Sign out" onPress={account.actions.signOut} />

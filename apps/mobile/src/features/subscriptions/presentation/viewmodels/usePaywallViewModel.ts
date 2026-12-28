@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 
+import { legalUrls } from '@/config/legal';
 import { track } from '@/services/analytics/analytics';
 import type { SubscriptionTier } from '@/types/api';
 
 import type { PaywallPlan } from '../../domain/models/subscription';
 import { atLeast, choosePlan, defaultTier, disclosureText, FAILURE_TEXT, HEADLINE, isWaiting, lowestOffer, parseTrigger, purchaseLabel, UNAVAILABLE_TEXT } from '../../domain/usecases/paywall';
 import { pricePerInterval } from '../../domain/usecases/priceFormatter';
-import { legalUrls } from '../legal';
 import { useOfferings, useSubscription } from '../queries';
 import { useCheckPendingPurchase, usePurchase } from './usePurchase';
 

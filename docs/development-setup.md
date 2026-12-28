@@ -112,7 +112,7 @@ API_URL=http://localhost:8080/api/v1 API_LOG=/tmp/api.log make smoke
 
 ## Environment variables
 
-Backend variables and their production values are listed in [deployment.md](deployment.md#2-configure). The mobile app reads `EXPO_PUBLIC_API_URL` and, optionally, the Google client IDs above and `EXPO_PUBLIC_TERMS_URL` / `EXPO_PUBLIC_PRIVACY_URL` (links on the sign-up screen). Anything prefixed `EXPO_PUBLIC_` is bundled into the app and is public, so never put secrets there.
+Backend variables and their production values are listed in [deployment.md](deployment.md#2-configure). The mobile app reads `EXPO_PUBLIC_API_URL` and, optionally, the Google client IDs above and `EXPO_PUBLIC_TERMS_URL` / `EXPO_PUBLIC_PRIVACY_URL` (they replace the pages beside the API, which need an https address). Anything prefixed `EXPO_PUBLIC_` is bundled into the app and is public, so never put secrets there.
 
 ## Troubleshooting
 

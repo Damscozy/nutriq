@@ -3,5 +3,8 @@ node_modules/
 .dev.vars*
 worker-configuration.d.ts
 public/admin/
+public/delete-account.html
 public/index.html
+public/privacy.html
+public/terms.html
 public/landing/

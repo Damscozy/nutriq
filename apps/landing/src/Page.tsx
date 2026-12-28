@@ -1,5 +1,6 @@
 import { APPLE, PLAY, Rodo, Sticker } from './art';
 import { FOODS, START, total } from './foods';
+import { Base } from './Legal';
 import { site as live, type Site } from './site';
 
 const NAV = [
@@ -273,13 +274,7 @@ export function Page({ site = live }: { site?: Site }) {
           </div>
           <Rodo id="r4" className="lead" />
         </div>
-        <div className="base">
-          <div className="wrap">
-            <span>© 2026 NutriQ</span>
-            {site.termsUrl && <a href={site.termsUrl}>Terms</a>}
-            {site.privacyUrl && <a href={site.privacyUrl}>Privacy</a>}
-          </div>
-        </div>
+        <Base />
       </footer>
     </>
   );
