@@ -133,3 +133,28 @@ export const FOOD_TYPE_LABELS: Record<FoodType, string> = {
   recipe: 'Recipe',
   beverage: 'Drink',
 };
+
+/** The number in the amount box: servings, or a quantity of the chosen unit. */
+export const amountOf = (sel: PortionSelection): number => (sel.kind === 'serving' ? sel.count : sel.quantity);
+
+export const withAmount = (sel: PortionSelection, n: number): PortionSelection => (sel.kind === 'serving' ? { ...sel, count: n } : { ...sel, quantity: n });
+
+const isMetric = (unit: string) => unit === 'g' || unit === 'ml';
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** How far one tap on + or − moves the amount; it never goes below one step. */
+export const amountStep = (sel: PortionSelection): number => (sel.kind === 'unit' && isMetric(sel.unit) ? 10 : 0.5);
+
+export function nudgeAmount(sel: PortionSelection, direction: 1 | -1): PortionSelection {
+  const step = amountStep(sel);
+  const amount = Math.max(amountOf(sel) || 0, 0);
+  return withAmount(sel, Math.max(step, round2(amount + direction * step)));
+}
+
+export const pickServing = (sel: PortionSelection, servingId: string): PortionSelection => ({ kind: 'serving', servingId, count: sel.kind === 'serving' ? sel.count : 1 });
+
+export const pickUnit = (unit: UnitConversion['unit']): PortionSelection => ({ kind: 'unit', unit, quantity: isMetric(unit) ? 100 : 1 });
+
+/** Units worth offering: those measured for this food, plus kitchen measures taken from a serving. */
+export const offeredUnits = (conversions: UnitConversion[]): UnitConversion[] =>
+  conversions.filter((c) => c.basis !== 'serving' || ['cup', 'tbsp', 'tsp', 'fl_oz'].includes(c.unit));

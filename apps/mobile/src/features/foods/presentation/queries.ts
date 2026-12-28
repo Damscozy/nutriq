@@ -2,24 +2,23 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { useEffect, useMemo } from 'react';
 
 import { useProfile } from '@/features/profile/presentation/queries';
-import { foodsApi, type FoodQuery } from '@/services/api/endpoints';
 import { queryKeys } from '@/services/query/client';
 import type { FoodDetail } from '@/types/api';
+
+import { foodUseCases } from '../di';
+import type { FoodQuery } from '../domain/models/food';
+import { catalogueRequest } from '../domain/usecases/foods';
 import { catalogueAllergen } from '../domain/usecases/portion';
-import { readRecentlyViewed, recordViewed } from '../data/datasources/recentlyViewed';
 
 /**
  * Catalogue browsing and ranked search with infinite scroll. With a query of 2+ characters it uses /foods/search.
  * Items carry the user's eligibility and favourite flag (for_me).
  */
 export function useFoodCatalogue(query: FoodQuery, options: { enabled?: boolean } = {}) {
-  const term = (query.q ?? '').trim();
-  const searching = term.length >= 2;
-  const q = { ...query, q: searching ? term : undefined, limit: 20, for_me: true };
+  const request = catalogueRequest(query);
   return useInfiniteQuery({
-    queryKey: queryKeys.foods({ ...q, mode: searching ? 'search' : 'list' }),
-    queryFn: ({ pageParam, signal }) =>
-      searching ? foodsApi.search({ ...q, q: term, cursor: pageParam }, { signal }) : foodsApi.list({ ...q, cursor: pageParam }, { signal }),
+    queryKey: queryKeys.foods({ ...request, mode: request.q ? 'search' : 'list' }),
+    queryFn: ({ pageParam, signal }) => foodUseCases.browse(request, pageParam, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_cursor,
     placeholderData: keepPreviousData,
@@ -30,37 +29,37 @@ export function useFoodCatalogue(query: FoodQuery, options: { enabled?: boolean 
 }
 
 export function useFoodCategories() {
-  return useQuery({ queryKey: queryKeys.foodCategories, queryFn: ({ signal }) => foodsApi.categories({ signal }), staleTime: 60 * 60_000 });
+  return useQuery({ queryKey: queryKeys.foodCategories, queryFn: ({ signal }) => foodUseCases.categories(signal), staleTime: 60 * 60_000 });
 }
 
 export function useRecentFoodSearches() {
-  return useQuery({ queryKey: queryKeys.foodRecent, queryFn: ({ signal }) => foodsApi.recentSearches({ signal }) });
+  return useQuery({ queryKey: queryKeys.foodRecent, queryFn: ({ signal }) => foodUseCases.recentSearches(signal) });
 }
 
 export function useClearRecentFoodSearches() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => foodsApi.clearRecentSearches(),
+    mutationFn: () => foodUseCases.clearRecentSearches(),
     onSuccess: () => qc.setQueryData(queryKeys.foodRecent, []),
   });
 }
 
 export function usePopularCatalogueFoods() {
-  return useQuery({ queryKey: queryKeys.foodPopular, queryFn: ({ signal }) => foodsApi.popular({ signal }), staleTime: 30 * 60_000 });
+  return useQuery({ queryKey: queryKeys.foodPopular, queryFn: ({ signal }) => foodUseCases.popular(signal), staleTime: 30 * 60_000 });
 }
 
 export function useFoodDetail(id: string) {
-  return useQuery({ queryKey: queryKeys.food(id), queryFn: ({ signal }) => foodsApi.get(id, { signal }), enabled: !!id });
+  return useQuery({ queryKey: queryKeys.food(id), queryFn: ({ signal }) => foodUseCases.detail(id, signal), enabled: !!id });
 }
 
 export function useFoodServings(id: string) {
-  return useQuery({ queryKey: queryKeys.foodServings(id), queryFn: ({ signal }) => foodsApi.servings(id, { signal }), enabled: !!id });
+  return useQuery({ queryKey: queryKeys.foodServings(id), queryFn: ({ signal }) => foodUseCases.servings(id, signal), enabled: !!id });
 }
 
 export function useFoodCategory(slug: string) {
   return useQuery({
     queryKey: queryKeys.foodCategory(slug),
-    queryFn: ({ signal }) => foodsApi.category(slug, { signal }),
+    queryFn: ({ signal }) => foodUseCases.category(slug, signal),
     enabled: !!slug,
     staleTime: 60 * 60_000,
   });
@@ -70,7 +69,7 @@ export function useFoodCategory(slug: string) {
 export function useFavouriteFoods(limit = 20) {
   return useInfiniteQuery({
     queryKey: [...queryKeys.foodFavourites, limit],
-    queryFn: ({ pageParam, signal }) => foodsApi.favourites({ limit, cursor: pageParam }, { signal }),
+    queryFn: ({ pageParam, signal }) => foodUseCases.favourites({ limit, cursor: pageParam }, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_cursor,
   });
@@ -83,10 +82,7 @@ export function useFavouriteFoods(limit = 20) {
 export function useToggleFavourite(foodId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (next: boolean) => {
-      if (next) await foodsApi.addFavourite(foodId);
-      else await foodsApi.removeFavourite(foodId);
-    },
+    mutationFn: (next: boolean) => foodUseCases.setFavourite(foodId, next),
     onMutate: async (next: boolean) => {
       await qc.cancelQueries({ queryKey: queryKeys.food(foodId) });
       const prev = qc.getQueryData<FoodDetail>(queryKeys.food(foodId));
@@ -104,7 +100,7 @@ export function useToggleFavourite(foodId: string) {
 }
 
 export function useRecentlyViewedFoods() {
-  return useQuery({ queryKey: queryKeys.foodRecentlyViewed, queryFn: readRecentlyViewed, staleTime: Infinity });
+  return useQuery({ queryKey: queryKeys.foodRecentlyViewed, queryFn: () => foodUseCases.recentlyViewed(), staleTime: Infinity });
 }
 
 /** Remembers that the user opened a food (on this device only). */
@@ -114,7 +110,7 @@ export function useRecordFoodView(food: { id: string; name: string } | undefined
   const name = food?.name;
   useEffect(() => {
     if (!id || !name) return;
-    void recordViewed({ id, name }).then((list) => qc.setQueryData(queryKeys.foodRecentlyViewed, list));
+    void foodUseCases.recordViewed({ id, name }).then((list) => qc.setQueryData(queryKeys.foodRecentlyViewed, list));
   }, [id, name, qc]);
 }
 
@@ -122,7 +118,7 @@ export function useRecordFoodView(food: { id: string; name: string } | undefined
 export function useFeaturedNigerianFoods() {
   return useQuery({
     queryKey: queryKeys.foods({ featured: 'NG' }),
-    queryFn: ({ signal }) => foodsApi.list({ cuisine: 'Nigerian', food_type: 'prepared_food', has_nutrition: true, limit: 10, for_me: true }, { signal }),
+    queryFn: ({ signal }) => foodUseCases.featuredNigerian(signal),
     staleTime: 30 * 60_000,
   });
 }

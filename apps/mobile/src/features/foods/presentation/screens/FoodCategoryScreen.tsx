@@ -1,96 +1,60 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState, type ReactElement } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { Stack } from 'expo-router';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/ui/Chip';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
-import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
+import { EmptyState, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
+import { TextButton } from '@/components/ui/TextButton';
+import { Wrap } from '@/components/ui/Wrap';
 import { useTheme } from '@/theme';
-import { contentFrame } from '@/utils/responsive';
-import type { Food } from '@/types/api';
-import { activeFilterCount, EMPTY_FILTERS, FoodCard, FoodFilterSheet, filtersToQuery, type FoodFilters } from '../components';
-import { useFoodCatalogue, useFoodCategory, useMyCatalogueAllergens } from '../queries';
+
+import { FoodCount, FoodFilterSheet, FoodList } from '../components';
+import { useFoodCategoryViewModel } from '../viewmodels/useFoodCategoryViewModel';
 
 /** One category: its path, subcategories and foods (including those in subcategories), with filters. */
 export function FoodCategoryScreen() {
   const { colors, spacing } = useTheme();
-  const { slug = '' } = useLocalSearchParams<{ slug: string }>();
-  const category = useFoodCategory(slug);
-  const [sub, setSub] = useState<string | undefined>();
-  const [filters, setFilters] = useState<FoodFilters>(EMPTY_FILTERS);
-  const [sheet, setSheet] = useState(false);
-  const myAllergens = useMyCatalogueAllergens();
-  const catalogue = useFoodCatalogue({ category: sub ?? slug, ...filtersToQuery(filters, myAllergens) }, { enabled: !!slug });
-  const items: Food[] = useMemo(() => catalogue.data?.pages.flatMap((p) => p.items) ?? [], [catalogue.data]);
-  const total = catalogue.data?.pages[0]?.total;
-  const count = activeFilterCount(filters);
-  const c = category.data;
+  const { state, actions } = useFoodCategoryViewModel();
 
   const header = (
     <View style={{ gap: spacing.md, paddingBottom: spacing.sm }}>
-      {category.isError ? <ErrorState error={category.error} onRetry={() => void category.refetch()} title="Couldn't load this category" /> : null}
-      {c && c.path.length > 1 ? (
+      {state.error ? <ErrorState error={state.error} onRetry={actions.retry} title="Couldn't load this category" /> : null}
+      {state.path ? (
         <Text variant="caption" tone="secondary">
-          {c.path.map((p) => p.name).join(' › ')}
+          {state.path}
         </Text>
       ) : null}
-      {c?.description ? <Text tone="secondary">{c.description}</Text> : null}
-      {c && c.subcategories.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }} accessibilityRole="radiogroup">
-          <Chip label={`All (${c.count})`} selected={!sub} onPress={() => setSub(undefined)} />
-          {c.subcategories
-            .filter((s) => s.count > 0)
-            .map((s) => (
-              <Chip key={s.slug} label={`${s.name} (${s.count})`} selected={sub === s.slug} onPress={() => setSub(sub === s.slug ? undefined : s.slug)} />
-            ))}
-        </View>
+      {state.description ? <Text tone="secondary">{state.description}</Text> : null}
+      {state.hasSubcategories ? (
+        <Wrap accessibilityRole="radiogroup">
+          <Chip label={`All (${state.count})`} selected={!state.selected} onPress={actions.showAll} />
+          {state.subcategories.map((s) => (
+            <Chip key={s.slug} label={`${s.name} (${s.count})`} selected={state.selected === s.slug} onPress={() => actions.toggleSubcategory(s.slug)} />
+          ))}
+        </Wrap>
       ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" onPress={() => setSheet(true)} hitSlop={8}>
-          <Text tone="primary" variant="label">
-            {count > 0 ? `Filters and sorting (${count})` : 'Filters and sorting'}
-          </Text>
-        </Pressable>
-        {total !== undefined && !catalogue.isPending ? (
-          <Text variant="caption" tone="secondary" accessibilityLiveRegion="polite">
-            {total} {total === 1 ? 'food' : 'foods'}
-          </Text>
-        ) : null}
+        <TextButton title={state.filters.label} onPress={state.filters.show} />
+        <FoodCount total={state.foods.total} />
       </View>
     </View>
   );
 
-  let empty: ReactElement | undefined;
-  if (category.isError) {
-    empty = undefined;
-  } else if (catalogue.isPending || category.isPending) {
-    empty = <CardSkeleton />;
-  } else if (catalogue.isError && items.length === 0) {
-    empty = <ErrorState error={catalogue.error} onRetry={() => void catalogue.refetch()} title="Couldn't load foods" />;
-  } else if (items.length === 0) {
-    empty = <EmptyState sticker="plate" title="No foods here yet" message="No foods match these filters." />;
-  }
-
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen options={{ headerShown: true, title: c?.name ?? 'Category', headerBackTitle: 'Foods' }} />
+      <Stack.Screen options={{ headerShown: true, title: state.name, headerBackTitle: 'Foods' }} />
       <OfflineBanner />
-      <FlatList
-        data={items}
-        keyExtractor={(f) => f.id}
-        renderItem={({ item }) => <FoodCard food={item} onPress={() => router.push({ pathname: '/foods/[id]', params: { id: item.id } })} />}
-        ListHeaderComponent={header}
-        ListEmptyComponent={empty}
-        ListFooterComponent={catalogue.isFetchingNextPage ? <ActivityIndicator style={{ margin: spacing.lg }} /> : undefined}
-        onEndReached={() => {
-          if (catalogue.hasNextPage && !catalogue.isFetchingNextPage) void catalogue.fetchNextPage();
-        }}
-        onEndReachedThreshold={0.4}
-        contentContainerStyle={[contentFrame, { padding: spacing.xl }]}
+      <FoodList
+        foods={state.foods}
+        onOpen={actions.openFood}
+        header={header}
+        hidden={!!state.error}
+        errorTitle="Couldn't load foods"
+        empty={<EmptyState sticker="plate" title="No foods here yet" message="No foods match these filters." />}
       />
-      <FoodFilterSheet visible={sheet} value={filters} onChange={setFilters} onClose={() => setSheet(false)} myAllergens={myAllergens} />
+      <FoodFilterSheet {...state.filters.sheet} />
     </SafeAreaView>
   );
 }

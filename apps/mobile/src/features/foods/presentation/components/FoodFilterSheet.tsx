@@ -1,26 +1,17 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Text } from '@/components/ui/Text';
+import { TextButton } from '@/components/ui/TextButton';
+import { Wrap } from '@/components/ui/Wrap';
 import { useTheme } from '@/theme';
 import type { FoodSort, FoodType } from '@/types/api';
-import type { FoodQuery } from '@/services/api/endpoints';
+import { clearFilters, toggleFilter, type FoodFilters } from '../../domain/usecases/filters';
 import { allergenLabel, FOOD_TYPE_LABELS } from '../../domain/usecases/portion';
 
-export interface FoodFilters {
-  foodType?: FoodType;
-  preparationMethod?: string;
-  attribute?: string;
-  nutrition?: 'high_protein' | 'lower_energy';
-  sort?: FoodSort;
-  hideMyAllergens: boolean;
-}
-
-export const EMPTY_FILTERS: FoodFilters = { hideMyAllergens: true };
-
-export const SORTS: { value: FoodSort; label: string }[] = [
+const SORTS: { value: FoodSort; label: string }[] = [
   { value: 'name', label: 'A–Z' },
   { value: 'popular', label: 'Popular' },
   { value: 'newest', label: 'Recently added' },
@@ -37,24 +28,6 @@ const ATTRIBUTES: { code: string; label: string }[] = [
   { code: 'gluten_free', label: 'Gluten-free' },
   { code: 'dairy_free', label: 'Dairy-free' },
 ];
-
-/** Count of filters that narrow results (sort and the allergen default are not counted). */
-export function activeFilterCount(f: FoodFilters): number {
-  return [f.foodType, f.preparationMethod, f.attribute, f.nutrition].filter(Boolean).length;
-}
-
-/** Turns sheet state into API query parameters. */
-export function filtersToQuery(f: FoodFilters, myAllergens: string[]): Partial<FoodQuery> {
-  return {
-    food_type: f.foodType,
-    preparation_method: f.preparationMethod,
-    attribute: f.attribute,
-    min_protein: f.nutrition === 'high_protein' ? 15 : undefined,
-    max_kcal: f.nutrition === 'lower_energy' ? 150 : undefined,
-    sort: f.sort,
-    exclude_allergens: f.hideMyAllergens && myAllergens.length > 0 ? myAllergens : undefined,
-  };
-}
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ');
 
@@ -73,11 +46,11 @@ export function FoodFilterSheet({
   myAllergens: string[];
 }) {
   const { spacing } = useTheme();
-  const toggle = <K extends keyof FoodFilters>(key: K, v: FoodFilters[K]) => onChange({ ...value, [key]: value[key] === v ? undefined : v });
+  const toggle = <K extends keyof FoodFilters>(key: K, v: FoodFilters[K]) => onChange(toggleFilter(value, key, v));
   const section = (title: string, children: React.ReactNode) => (
     <View style={{ gap: spacing.xs }}>
       <Text variant="label">{title}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>{children}</View>
+      <Wrap>{children}</Wrap>
     </View>
   );
   return (
@@ -86,11 +59,7 @@ export function FoodFilterSheet({
       onClose={onClose}
       title="Filters and sorting"
       action={
-        <Pressable accessibilityRole="button" hitSlop={12} onPress={() => onChange({ ...EMPTY_FILTERS, sort: value.sort, hideMyAllergens: value.hideMyAllergens })}>
-          <Text tone="primary" variant="label">
-            Clear
-          </Text>
-        </Pressable>
+        <TextButton title="Clear" onPress={() => onChange(clearFilters(value))} />
       }>
       {section(
         'Type',

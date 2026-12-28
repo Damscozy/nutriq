@@ -1,46 +1,26 @@
-import { router, Stack } from 'expo-router';
-import { useMemo, type ReactElement } from 'react';
-import { ActivityIndicator, FlatList } from 'react-native';
+import { Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/States';
+import { EmptyState } from '@/components/ui/States';
 import { useTheme } from '@/theme';
-import { contentFrame } from '@/utils/responsive';
-import { FoodCard } from '../components';
-import { useFavouriteFoods } from '../queries';
+
+import { FoodList } from '../components';
+import { useFavouriteFoodsViewModel } from '../viewmodels/useFavouriteFoodsViewModel';
 
 /** The user's favourite foods, newest first. Favourites are stored on the server and private to the user. */
 export function FavouriteFoodsScreen() {
-  const { colors, spacing } = useTheme();
-  const favs = useFavouriteFoods();
-  const items = useMemo(() => favs.data?.pages.flatMap((p) => p.items) ?? [], [favs.data]);
-  let empty: ReactElement | undefined;
-  if (favs.isPending) empty = <CardSkeleton />;
-  else if (favs.isError) empty = <ErrorState error={favs.error} onRetry={() => void favs.refetch()} title="Couldn't load favourites" />;
-  else if (items.length === 0)
-    empty = (
-      <EmptyState
-        sticker="heart"
-        title="No favourites yet"
-        message="Tap the heart on any food to keep it here."
-        actionLabel="Browse foods"
-        onAction={() => router.push('/foods/search')}
-      />
-    );
+  const { colors } = useTheme();
+  const { state, actions } = useFavouriteFoodsViewModel();
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: true, title: 'Favourite foods', headerBackTitle: 'Foods' }} />
-      <FlatList
-        data={items}
-        keyExtractor={(f) => f.id}
-        renderItem={({ item }) => <FoodCard food={item} onPress={() => router.push({ pathname: '/foods/[id]', params: { id: item.id } })} />}
-        ListEmptyComponent={empty}
-        ListFooterComponent={favs.isFetchingNextPage ? <ActivityIndicator style={{ margin: spacing.lg }} /> : undefined}
-        onEndReached={() => {
-          if (favs.hasNextPage && !favs.isFetchingNextPage) void favs.fetchNextPage();
-        }}
-        onEndReachedThreshold={0.4}
-        contentContainerStyle={[contentFrame, { padding: spacing.xl }]}
+      <FoodList
+        foods={state.foods}
+        onOpen={actions.openFood}
+        errorTitle="Couldn't load favourites"
+        empty={
+          <EmptyState sticker="heart" title="No favourites yet" message="Tap the heart on any food to keep it here." actionLabel="Browse foods" onAction={actions.browse} />
+        }
       />
     </SafeAreaView>
   );

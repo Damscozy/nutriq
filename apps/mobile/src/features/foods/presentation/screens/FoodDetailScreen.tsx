@@ -1,12 +1,13 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Stack } from 'expo-router';
+import { View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
+import { TextButton } from '@/components/ui/TextButton';
 import { Pill } from '@/components/ui/Pill';
+import { Wrap } from '@/components/ui/Wrap';
 import { useTheme } from '@/theme';
 import type { FoodDetail, FoodServings } from '@/types/api';
 import {
@@ -19,71 +20,38 @@ import {
   NutritionSummary,
   ServingSizeSelector,
 } from '../components';
-import { useHousehold } from '@/features/households/presentation/queries';
-
-import { useFoodDetail, useFoodServings, useRecordFoodView, useToggleFavourite } from '../queries';
-import { allergenLabel, defaultSelection, FOOD_TYPE_LABELS, gramsFor, scaleNutrients, type PortionSelection } from '../../domain/usecases/portion';
+import { allergenLabel, FOOD_TYPE_LABELS } from '../../domain/usecases/portion';
+import { useFoodDetailViewModel, useFoodPortionViewModel } from '../viewmodels/useFoodDetailViewModel';
 
 const LANGUAGES: Record<string, string> = { en: 'English', yo: 'Yoruba', ig: 'Igbo', ha: 'Hausa', pcm: 'Nigerian Pidgin', fr: 'French' };
 
 export function FoodDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const detail = useFoodDetail(id ?? '');
-  const servings = useFoodServings(id ?? '');
-  useRecordFoodView(detail.data);
-  const title = detail.data?.name ?? 'Food';
+  const { state, actions } = useFoodDetailViewModel();
   return (
     <>
-      <Stack.Screen options={{ title, headerShown: true, headerBackTitle: 'Foods' }} />
-      {detail.isPending || servings.isPending ? (
-        <Screen edges={['bottom']}>
-          <CardSkeleton />
-          <CardSkeleton />
-        </Screen>
-      ) : detail.isError || servings.isError ? (
-        <Screen edges={['bottom']}>
-          <ErrorState
-            error={detail.error ?? servings.error}
-            onRetry={() => {
-              void detail.refetch();
-              void servings.refetch();
-            }}
-            title="Couldn't load this food"
-          />
-        </Screen>
+      <Stack.Screen options={{ title: state.title, headerShown: true, headerBackTitle: 'Foods' }} />
+      {state.food && state.servings ? (
+        <FoodDetailBody food={state.food} servings={state.servings} />
       ) : (
-        <FoodDetailBody food={detail.data} servings={servings.data} />
+        <Screen edges={['bottom']}>
+          {state.loading ? (
+            <>
+              <CardSkeleton />
+              <CardSkeleton />
+            </>
+          ) : (
+            <ErrorState error={state.error} onRetry={actions.retry} title="Couldn't load this food" />
+          )}
+        </Screen>
       )}
     </>
   );
 }
 
-/** Shown only to people in a household. */
-function HouseholdCheckLink({ foodId }: { foodId: string }) {
-  const household = useHousehold();
-  if (!household.data) return null;
-  return (
-    <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/household/food/[id]', params: { id: foodId } })}>
-      <Text tone="primary" align="center">
-        Check this for my household
-      </Text>
-    </Pressable>
-  );
-}
-
-export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings: FoodServings }) {
+function FoodDetailBody({ food, servings }: { food: FoodDetail; servings: FoodServings }) {
   const { spacing } = useTheme();
-  const [selection, setSelection] = useState<PortionSelection>(() => defaultSelection(servings.servings));
-  const grams = gramsFor(selection, servings.servings, servings.conversions);
-  const scaled = useMemo(() => (grams === null ? [] : scaleNutrients(food.nutrients, grams, servings.conversions)), [food.nutrients, grams, servings.conversions]);
-  const names = useMemo(() => Object.fromEntries(food.nutrient_definitions.map((d) => [d.code, d.name])), [food.nutrient_definitions]);
-  const favourite = useToggleFavourite(food.id);
-  const isFav = food.is_favourite === true;
-  const suitable = food.dietary_attributes.filter((a) => a.value);
-  const notSuitable = food.dietary_attributes.filter((a) => !a.value && ['vegan', 'vegetarian', 'pescatarian', 'halal'].includes(a.code));
-  const otherNames = food.translations.filter((t) => t.language_code !== 'en' || t.region);
-  const sourceName = (sid: string) => food.sources.find((s) => s.id === sid)?.name ?? 'Unknown source';
-  const hasData = food.nutrients.length > 0;
+  const { state, actions } = useFoodPortionViewModel(food, servings);
+  const { grams, nutrients, hasData, suitable, notSuitable, otherNames } = state;
 
   return (
     <Screen edges={['bottom']} keyboard>
@@ -94,20 +62,20 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
             <Text variant="h1" accessibilityRole="header" style={{ flex: 1 }}>
               {food.name}
             </Text>
-            <FavouriteButton active={isFav} disabled={favourite.isPending} onPress={() => favourite.mutate(!isFav)} />
+            <FavouriteButton active={state.isFavourite} disabled={state.savingFavourite} onPress={actions.toggleFavourite} />
           </View>
           {food.local_names.length > 0 ? (
             <Text variant="caption" tone="secondary">
               Also called {food.local_names.join(', ')}
             </Text>
           ) : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          <Wrap>
             <Pill label={food.category_name} />
             {food.cuisine ? <Pill label={food.cuisine} tone="info" /> : null}
             {food.preparation_method_detail ? <Pill label={food.preparation_method_detail.name} /> : null}
             <Pill label={FOOD_TYPE_LABELS[food.food_type] ?? food.food_type} />
             {food.region ? <Pill label={food.region} /> : null}
-          </View>
+          </Wrap>
         </View>
       </View>
 
@@ -125,13 +93,13 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
         </Text>
         {hasData ? (
           <>
-            <ServingSizeSelector servings={servings.servings} conversions={servings.conversions} value={selection} onChange={setSelection} />
+            <ServingSizeSelector servings={servings.servings} conversions={servings.conversions} value={state.selection} onChange={actions.select} />
             {grams === null ? (
               <Text tone="error">Enter an amount greater than zero.</Text>
             ) : (
               <>
-                <NutritionSummary nutrients={scaled} grams={grams} />
-                <MacroBreakdown nutrients={scaled} />
+                <NutritionSummary nutrients={nutrients} grams={grams} />
+                <MacroBreakdown nutrients={nutrients} />
               </>
             )}
           </>
@@ -141,7 +109,7 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
           </Text>
         )}
       </Card>
-      {hasData && grams !== null ? <NutrientTable nutrients={scaled} missing={food.missing_nutrients} names={names} /> : null}
+      {hasData && grams !== null ? <NutrientTable nutrients={nutrients} missing={food.missing_nutrients} names={state.nutrientNames} /> : null}
 
       <Card style={{ gap: spacing.xs }}>
         <Text variant="h2">Allergens</Text>
@@ -173,11 +141,11 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
       {suitable.length > 0 || notSuitable.length > 0 ? (
         <View style={{ gap: spacing.xs }}>
           {suitable.length > 0 ? <Text variant="h2">Suitable for</Text> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          <Wrap>
             {suitable.map((d) => (
               <Pill key={d.code} label={d.name} tone="success" />
             ))}
-          </View>
+          </Wrap>
           {notSuitable.length > 0 ? (
             <Text variant="caption" tone="secondary">
               Not {notSuitable.map((d) => d.name.toLowerCase()).join(', ')}.
@@ -206,24 +174,15 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
       {food.ingredient_details.length > 0 ? (
         <Card style={{ gap: spacing.xs }}>
           <Text variant="h2">Ingredients</Text>
-          {food.ingredient_details.map((i) =>
-            i.food_id ? (
-              <Pressable
-                key={i.position}
-                accessibilityRole="link"
-                onPress={() => router.push({ pathname: '/foods/[id]', params: { id: i.food_id as string } })}>
-                <Text tone="primary">
-                  • {i.name}
-                  {i.quantity !== null && i.unit ? ` · ${i.quantity} ${i.unit}` : ''}
-                </Text>
-              </Pressable>
+          {food.ingredient_details.map((i) => {
+            const line = `• ${i.name}${i.quantity !== null && i.unit ? ` · ${i.quantity} ${i.unit}` : ''}`;
+            const { food_id: id } = i;
+            return id ? (
+              <TextButton key={i.position} role="link" variant="body" title={line} onPress={() => actions.openFood(id)} />
             ) : (
-              <Text key={i.position}>
-                • {i.name}
-                {i.quantity !== null && i.unit ? ` · ${i.quantity} ${i.unit}` : ''}
-              </Text>
-            ),
-          )}
+              <Text key={i.position}>{line}</Text>
+            );
+          })}
         </Card>
       ) : null}
 
@@ -249,29 +208,17 @@ export function FoodDetailBody({ food, servings }: { food: FoodDetail; servings:
                 {s.attribution}
               </Text>
             ) : null}
-            {s.url ? (
-              <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(s.url as string)}>
-                <Text variant="caption" tone="primary">
-                  {s.url}
-                </Text>
-              </Pressable>
-            ) : null}
+            {s.url ? <TextButton role="link" variant="caption" title={s.url} onPress={() => actions.openSource(s.url as string)} /> : null}
           </View>
         ))}
-        {food.nutrients[0]?.source_reference ? (
+        {state.sourceRecord ? (
           <Text variant="caption" tone="secondary">
-            Record: {food.nutrients[0].source_reference} ({sourceName(food.nutrients[0].source_id)})
+            Record: {state.sourceRecord}
           </Text>
         ) : null}
       </Card>
-      <HouseholdCheckLink foodId={food.id} />
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push({ pathname: '/feedback/food/[id]', params: { id: food.id, name: food.name } })}>
-        <Text tone="primary" align="center">
-          Something wrong with this food? Tell us
-        </Text>
-      </Pressable>
+      {state.inHousehold ? <TextButton variant="body" align="center" title="Check this for my household" onPress={actions.checkForHousehold} /> : null}
+      <TextButton variant="body" align="center" title="Something wrong with this food? Tell us" onPress={actions.reportProblem} />
     </Screen>
   );
 }

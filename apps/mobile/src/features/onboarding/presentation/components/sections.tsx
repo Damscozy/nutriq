@@ -58,7 +58,8 @@ import { feetInchesToCm, kgToLb, lbToKg, round1 } from '@/utils/units';
 import { defaultSlots, normaliseRoutine } from '../../domain/usecases/steps';
 import type { SectionEditorProps } from '../../domain/models/onboarding';
 import { splitDob } from '../../domain/validators/sections';
-import { ChoiceChips, FieldGroup, MultiChips, NumberField, Wrap } from './fields';
+import { ChoiceChips, FieldGroup, MultiChips, NumberField } from '@/components/forms/fields';
+import { Wrap } from '@/components/ui/Wrap';
 
 function Stack({ children, gap = 'xl' }: { children: React.ReactNode; gap?: 'lg' | 'xl' }) {
   const { spacing } = useTheme();

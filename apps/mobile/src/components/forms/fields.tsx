@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Chip } from '@/components/ui/Chip';
 import { Text } from '@/components/ui/Text';
 import { TextField, type TextFieldProps } from '@/components/ui/TextField';
+import { Wrap } from '@/components/ui/Wrap';
 import type { Option } from '@/constants/profile-options';
 import { useTheme } from '@/theme';
 
@@ -32,11 +33,6 @@ export function ErrorText({ message }: { message?: string }) {
       {message}
     </Text>
   );
-}
-
-export function Wrap({ children }: { children: ReactNode }) {
-  const { spacing } = useTheme();
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>{children}</View>;
 }
 
 /** Single choice as chips. Tapping the selected chip again clears it when `clearable`. */

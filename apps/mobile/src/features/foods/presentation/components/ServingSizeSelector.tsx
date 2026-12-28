@@ -4,7 +4,7 @@ import { Chip } from '@/components/ui/Chip';
 import { Text } from '@/components/ui/Text';
 import { MIN_TOUCH, useTheme } from '@/theme';
 import type { FoodServing, UnitConversion } from '@/types/api';
-import { UNIT_LABELS, type PortionSelection } from '../../domain/usecases/portion';
+import { amountOf, amountStep, nudgeAmount, offeredUnits, pickServing, pickUnit, UNIT_LABELS, withAmount, type PortionSelection } from '../../domain/usecases/portion';
 
 /** Serving chips (the food's own records) plus measurement units the backend says this food supports. */
 export function ServingSizeSelector({
@@ -19,12 +19,8 @@ export function ServingSizeSelector({
   onChange: (next: PortionSelection) => void;
 }) {
   const { colors, spacing, radii, typography } = useTheme();
-  const amount = value.kind === 'serving' ? value.count : value.quantity;
-  const setAmount = (n: number) =>
-    onChange(value.kind === 'serving' ? { ...value, count: n } : { ...value, quantity: n });
-  const step = value.kind === 'serving' ? 0.5 : value.unit === 'g' || value.unit === 'ml' ? 10 : 0.5;
+  const amount = amountOf(value);
   const text = Number.isFinite(amount) && amount > 0 ? String(Math.round(amount * 100) / 100) : '';
-  const units = conversions.filter((c) => c.basis !== 'serving' || ['cup', 'tbsp', 'tsp', 'fl_oz'].includes(c.unit));
   return (
     <View style={{ gap: spacing.sm }}>
       <Text variant="bodyStrong">Serving size</Text>
@@ -35,36 +31,36 @@ export function ServingSizeSelector({
               key={s.id}
               label={`${s.label} (${Math.round(s.grams)} g)`}
               selected={value.kind === 'serving' && value.servingId === s.id}
-              onPress={() => onChange({ kind: 'serving', servingId: s.id, count: value.kind === 'serving' ? value.count : 1 })}
+              onPress={() => onChange(pickServing(value, s.id))}
             />
           ))}
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        {units.map((c) => (
+        {offeredUnits(conversions).map((c) => (
           <Chip
             key={c.unit}
             label={UNIT_LABELS[c.unit] ?? c.unit}
             selected={value.kind === 'unit' && value.unit === c.unit}
-            onPress={() => onChange({ kind: 'unit', unit: c.unit, quantity: c.unit === 'g' || c.unit === 'ml' ? 100 : 1 })}
+            onPress={() => onChange(pickUnit(c.unit))}
           />
         ))}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm }}>
-        <StepButton label="−" a11y="Decrease amount" onPress={() => setAmount(Math.max(step, Math.round((amount - step) * 100) / 100))} disabled={!(amount > step)} />
+        <StepButton label="−" a11y="Decrease amount" onPress={() => onChange(nudgeAmount(value, -1))} disabled={!(amount > amountStep(value))} />
         <TextInput
           accessibilityLabel={value.kind === 'serving' ? 'Number of servings' : `Amount in ${UNIT_LABELS[value.unit] ?? value.unit}`}
           testID="portion-amount"
           keyboardType="decimal-pad"
           value={text}
-          onChangeText={(t) => setAmount(Number(t.replace(',', '.')))}
+          onChangeText={(t) => onChange(withAmount(value, Number(t.replace(',', '.'))))}
           maxFontSizeMultiplier={1.6}
           style={[
             typography.bodyStrong,
             { width: 88, minHeight: MIN_TOUCH, textAlign: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text },
           ]}
         />
-        <StepButton label="+" a11y="Increase amount" onPress={() => setAmount(Math.round(((amount > 0 ? amount : 0) + step) * 100) / 100)} />
+        <StepButton label="+" a11y="Increase amount" onPress={() => onChange(nudgeAmount(value, 1))} />
         <Text tone="secondary">{value.kind === 'serving' ? 'serving(s)' : (UNIT_LABELS[value.unit] ?? value.unit)}</Text>
       </View>
     </View>

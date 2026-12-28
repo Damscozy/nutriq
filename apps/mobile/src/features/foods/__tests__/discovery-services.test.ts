@@ -1,6 +1,7 @@
 import type { FoodCategory } from '@/types/api';
 import { recommendedCategories } from '../domain/usecases/recommend';
-import { addViewed, clearRecentlyViewed, readRecentlyViewed, recordViewed, RECENTLY_VIEWED_MAX } from '../data/datasources/recentlyViewed';
+import { foodUseCases } from '../di';
+import { addViewed, catalogueRequest, RECENTLY_VIEWED_MAX } from '../domain/usecases/foods';
 
 const cat = (slug: string, count: number, parent: string | null = null): FoodCategory => ({
   slug,
@@ -40,11 +41,15 @@ describe('recently viewed', () => {
     expect(list[0]?.id).toBe('x19');
   });
 
-  it('persists on the device and clears', async () => {
-    await clearRecentlyViewed();
-    await recordViewed({ id: 'a', name: 'Amala' });
-    expect((await readRecentlyViewed()).map((f) => f.name)).toEqual(['Amala']);
-    await clearRecentlyViewed();
-    expect(await readRecentlyViewed()).toEqual([]);
+  it('persists on the device', async () => {
+    await foodUseCases.recordViewed({ id: 'a', name: 'Amala' });
+    expect((await foodUseCases.recentlyViewed()).map((f) => f.name)).toEqual(['Amala']);
+  });
+});
+
+describe('catalogue request', () => {
+  it('searches only when the trimmed term is long enough', () => {
+    expect(catalogueRequest({ q: '  jollof ' })).toMatchObject({ q: 'jollof', for_me: true });
+    expect(catalogueRequest({ q: ' j ' }).q).toBeUndefined();
   });
 });
