@@ -46,7 +46,11 @@ func Recoverer(next http.Handler) http.Handler {
 type statusWriter struct {
 	http.ResponseWriter
 	status int
+	code   string
 }
+
+// NoteError keeps the error code of the answer for the log (see httpx.Fail).
+func (s *statusWriter) NoteError(code string) { s.code = code }
 
 func (s *statusWriter) WriteHeader(code int) {
 	s.status = code
@@ -62,7 +66,12 @@ func (s *statusWriter) Flush() {
 func (s *statusWriter) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 // AccessLog logs method, route pattern (never raw paths with ids, query strings or bodies), status and latency.
-func AccessLog(next http.Handler) http.Handler {
+// observe, if set, is told the same about each request.
+func AccessLog(observe func(r *http.Request, route string, status int, code string, took time.Duration)) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler { return accessLog(observe, next) }
+}
+
+func accessLog(observe func(*http.Request, string, int, string, time.Duration), next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
@@ -72,9 +81,13 @@ func AccessLog(next http.Handler) http.Handler {
 		if route != nil {
 			pattern = route.RoutePattern()
 		}
+		took := time.Since(start)
 		slog.InfoContext(r.Context(), "http",
 			"method", r.Method, "route", pattern, "status", sw.status,
-			"duration_ms", time.Since(start).Milliseconds(), "request_id", httpx.RequestID(r.Context()))
+			"duration_ms", took.Milliseconds(), "request_id", httpx.RequestID(r.Context()))
+		if observe != nil {
+			observe(r, pattern, sw.status, sw.code, took)
+		}
 	})
 }
 

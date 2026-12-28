@@ -25,6 +25,7 @@ func (h Handler) AdminRoutes(r chi.Router) {
 	r.Get("/admin/analytics/overview", h.overview)
 	r.Get("/admin/analytics/events", h.events)
 	r.Get("/admin/analytics/funnel", h.funnel)
+	r.Get("/admin/analytics/screens", h.screens)
 	r.Get("/admin/analytics/retention", h.retention)
 	r.Get("/admin/analytics/export.csv", h.export)
 }
@@ -96,6 +97,18 @@ func (h Handler) events(w http.ResponseWriter, r *http.Request) {
 		var out []EventCount
 		if out, err = h.S.EventCounts(r.Context(), rg); err == nil {
 			httpx.JSON(w, http.StatusOK, map[string]any{"from": day(rg.From), "to": day(rg.To), "events": out})
+			return
+		}
+	}
+	httpx.Fail(w, r, err)
+}
+
+func (h Handler) screens(w http.ResponseWriter, r *http.Request) {
+	rg, err := h.rng(r)
+	if err == nil {
+		var out Screens
+		if out, err = h.S.Screens(r.Context(), rg); err == nil {
+			httpx.JSON(w, http.StatusOK, out)
 			return
 		}
 	}

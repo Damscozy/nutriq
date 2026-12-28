@@ -19,10 +19,13 @@ import (
 	"github.com/nutriq/backend/migrations"
 )
 
-func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
+func Connect(ctx context.Context, url string, tracer ...pgx.QueryTracer) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, fmt.Errorf("parse database url: %w", err)
+	}
+	if len(tracer) > 0 {
+		cfg.ConnConfig.Tracer = tracer[0]
 	}
 	// Defaults suit one API instance; override per deployment with pool_max_conns / pool_max_conn_idle_time in the URL.
 	if !strings.Contains(url, "pool_max_conns") {

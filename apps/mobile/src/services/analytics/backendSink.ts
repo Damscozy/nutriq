@@ -10,6 +10,7 @@ import { analyticsApi } from '@/services/api/endpoints';
 import type { AnalyticsEventInput } from '@/types/api';
 
 import { setAnalyticsSink, type AnalyticsEvent, type AnalyticsProps } from './analytics';
+import { appLeft, screenStillOpen } from './screens';
 
 const BATCH = 20;
 const MAX_QUEUE = 200;
@@ -20,6 +21,7 @@ let retry: AnalyticsEventInput[] = [];
 let timer: ReturnType<typeof setInterval> | null = null;
 let appStateSub: { remove: () => void } | null = null;
 let flushing = false;
+let away = false;
 
 function platform(): AnalyticsEventInput['platform'] {
   return Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web';
@@ -57,7 +59,14 @@ export function startBackendAnalytics(): void {
   setAnalyticsSink(enqueue);
   if (!timer) timer = setInterval(() => void flushAnalytics(), FLUSH_MS);
   appStateSub ??= AppState.addEventListener('change', (s) => {
-    if (s === 'background') void flushAnalytics();
+    if (s === 'background') {
+      away = true;
+      appLeft();
+      void flushAnalytics();
+    } else if (s === 'active' && away) {
+      away = false;
+      screenStillOpen();
+    }
   });
 }
 
@@ -70,6 +79,7 @@ export function stopBackendAnalytics(): void {
   timer = null;
   appStateSub?.remove();
   appStateSub = null;
+  away = false;
 }
 
 /** Test helper. */

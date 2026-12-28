@@ -7,6 +7,8 @@ import { routeFor, useSessionStore } from '@/features/auth/presentation/state/se
 import { useUpdateNotice } from '@/features/updates/presentation/viewmodels/useUpdateNotice';
 import { usePreferencesStore } from '@/stores/preferences-store';
 
+import { useScreenTracking } from './useScreenTracking';
+
 /** Which part of the app is open to this person, and what runs for as long as the app is open. */
 export function useRootViewModel() {
   const status = useSessionStore((s) => s.status);
@@ -14,6 +16,7 @@ export function useRootViewModel() {
   const route = routeFor(status, user);
   useAnalyticsSession(route === 'app' || route === 'onboarding' || route === 'verify-email');
   useUpdateNotice();
+  useScreenTracking();
 
   useEffect(() => {
     void SplashScreen.hideAsync();

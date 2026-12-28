@@ -13,7 +13,7 @@ import (
 // Events is the closed list of event names. Adding one is a code change, reviewed for privacy.
 var Events = []string{
 	// Lifecycle
-	"app_opened", "screen_viewed", "signup_completed", "onboarding_started", "onboarding_step_completed",
+	"app_opened", "app_left", "screen_viewed", "signup_completed", "onboarding_started", "onboarding_step_completed",
 	"onboarding_completed",
 	// Core usage (no food, nutrient or amount details)
 	"meal_plan_generated", "meal_logged", "water_logged", "food_searched", "food_viewed", "assistant_message_sent",

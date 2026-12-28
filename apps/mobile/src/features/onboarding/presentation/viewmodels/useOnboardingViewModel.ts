@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
 import { useSessionStore } from '@/features/auth/presentation/state/session-store';
+import { track } from '@/services/analytics/analytics';
+import { screenOpened } from '@/services/analytics/screens';
 import { useIsOnline } from '@/stores/network-store';
 import type { OnboardingCompleteResponse } from '@/types/api';
 
@@ -58,6 +60,10 @@ export function useOnboardingViewModel() {
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
   const reaction = useReaction(step, answers);
+
+  useEffect(() => {
+    if (ready) screenOpened('onboarding', step);
+  }, [ready, step]);
 
   const goTo = useCallback(
     (s: number) => {
@@ -121,7 +127,10 @@ export function useOnboardingViewModel() {
     }
     setFormError(null);
     complete.mutate(undefined, {
-      onSuccess: setResult,
+      onSuccess: (r) => {
+        track('onboarding_completed');
+        setResult(r);
+      },
       onError: (err) => {
         const failure = completionFailure(err);
         setFormError(failure.message);

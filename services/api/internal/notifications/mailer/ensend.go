@@ -15,7 +15,8 @@ import (
 // Ensend sends email through Ensend's REST API (https://docs.ensend.co/email-reference).
 type Ensend struct {
 	APIKey, From string
-	BaseURL      string // tests only; empty means https://api.ensend.co
+	BaseURL      string       // tests only; empty means https://api.ensend.co
+	HTTP         *http.Client // empty means http.DefaultClient
 }
 
 type ensendParty struct {
@@ -56,7 +57,11 @@ func (e Ensend) Send(ctx context.Context, m Message) error {
 	}
 	req.Header.Set("Authorization", "Bearer "+e.APIKey)
 	req.Header.Set("Content-Type", "application/json")
-	res, err := http.DefaultClient.Do(req)
+	client := e.HTTP
+	if client == nil {
+		client = http.DefaultClient
+	}
+	res, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("ensend: %w", err)
 	}

@@ -19,6 +19,7 @@ import (
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/foods"
+	"github.com/nutriq/backend/internal/health"
 	"github.com/nutriq/backend/internal/jobs"
 	"github.com/nutriq/backend/internal/logging"
 	"github.com/nutriq/backend/internal/platform/ratelimit"
@@ -38,7 +39,8 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := database.Connect(ctx, cfg.DatabaseURL)
+	rec := health.New()
+	pool, err := database.Connect(ctx, cfg.DatabaseURL, rec)
 	if err != nil {
 		slog.Error("database connection failed", "err", err)
 		os.Exit(1)
@@ -58,12 +60,13 @@ func main() {
 		}
 	}
 
-	m := app.Mailer(cfg)
+	go rec.Run(ctx, database.PoolTx{Pool: pool})
+	m := app.Mailer(cfg, rec)
 	var rdb *redis.Client
 	var limiter ratelimit.Limiter = ratelimit.NewMemory()
 	if cfg.RedisURL == config.NoRedis {
 		// One instance and no separate worker: this process also runs the background jobs.
-		go jobs.Runner{Jobs: app.Jobs(cfg, pool, m)}.Start(ctx)
+		go jobs.Runner{Jobs: app.Jobs(cfg, pool, m, rec)}.Start(ctx)
 	} else {
 		ropts, err := redis.ParseURL(cfg.RedisURL)
 		if err != nil {
@@ -79,7 +82,7 @@ func main() {
 		slog.Warn("OPENAI_API_KEY not set: AI assistant endpoints will return 503 AI_NOT_CONFIGURED")
 	}
 
-	a := app.New(app.Deps{Config: cfg, Pool: pool, Redis: rdb, Limiter: limiter, Mailer: m})
+	a := app.New(app.Deps{Config: cfg, Pool: pool, Redis: rdb, Limiter: limiter, Mailer: m, Health: rec})
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr, Handler: a.Router,
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 120 * time.Second,
@@ -97,6 +100,9 @@ func main() {
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)
 	m.Wait()
+	if err := rec.Flush(shutdownCtx, database.PoolTx{Pool: pool}); err != nil {
+		slog.Warn("last health counts not written", "err", err)
+	}
 	slog.Info("api stopped")
 }
 

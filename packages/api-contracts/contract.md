@@ -449,7 +449,13 @@ user's country and tier added on the server. Health, diet, allergy, weight, amou
 - Admin (role `admin` or `analyst`, aggregates only): `GET /admin/analytics/overview?from&to` (DAU series, WAU, MAU,
   active in range, signups, paid starts, churn, paid subscribers, active by country with groups under 5 suppressed),
   `GET /admin/analytics/events?from&to`, `GET /admin/analytics/funnel?steps=a,b,c&from&to&window_hours`,
-  `GET /admin/analytics/retention?weeks` (weekly cohorts), `GET /admin/analytics/export.csv?from&to` (daily aggregates).
+  `GET /admin/analytics/retention?weeks` (weekly cohorts), `GET /admin/analytics/export.csv?from&to` (daily aggregates),
+  `GET /admin/analytics/screens?from&to` (screens open now, use and exits per screen, sign-up and onboarding steps).
+
+### Live health
+- `GET /admin/health?minutes=60` (role `admin`, 1–10080) → `{ as_of, minutes, endpoints, providers, failures }`. An endpoint
+  is a method and route pattern. A 5xx answer is a failure; a 4xx answer, or a 503 because something is not set up, counts
+  as `refused`. `state` is `failing` when the latest call failed and `unsteady` when only earlier ones did.
 
 ### Feedback and food corrections (Phase 11)
 docs/user-feedback.md. Requires a verified email; 30 requests an hour and 20 submissions a day per user.
