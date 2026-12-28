@@ -41,19 +41,24 @@ WHERE day BETWEEN sqlc.arg(from_day)::date AND sqlc.arg(to_day)::date
 GROUP BY day ORDER BY day;
 
 -- name: DistinctActiveBetween :one
-SELECT count(DISTINCT subject_id)::bigint FROM analytics_daily_active
-WHERE day BETWEEN sqlc.arg(from_day)::date AND sqlc.arg(to_day)::date;
+SELECT count(*)::bigint FROM (
+    SELECT DISTINCT subject_id FROM analytics_daily_active WHERE day BETWEEN sqlc.arg(from_day)::date AND sqlc.arg(to_day)::date
+) active;
 
 -- name: ActiveByCountry :many
-SELECT coalesce(country_code, 'unknown')::text AS country_code, count(DISTINCT subject_id)::bigint AS users
-FROM analytics_daily_active
-WHERE day BETWEEN sqlc.arg(from_day)::date AND sqlc.arg(to_day)::date
+SELECT coalesce(country_code, 'unknown')::text AS country_code, count(*)::bigint AS users FROM (
+    SELECT DISTINCT country_code, subject_id FROM analytics_daily_active
+    WHERE day BETWEEN sqlc.arg(from_day)::date AND sqlc.arg(to_day)::date
+) active
 GROUP BY 1 ORDER BY 2 DESC;
 
 -- name: EventCounts :many
-SELECT event_name, count(*)::bigint AS events, count(DISTINCT subject_id)::bigint AS users
-FROM analytics_events
-WHERE occurred_at >= sqlc.arg(from_ts) AND occurred_at < sqlc.arg(to_ts)
+-- Counts per person first: that is several times faster than count(DISTINCT), which sorts every event.
+SELECT event_name, sum(n)::bigint AS events, count(*)::bigint AS users FROM (
+    SELECT event_name, subject_id, count(*) AS n FROM analytics_events
+    WHERE occurred_at >= sqlc.arg(from_ts) AND occurred_at < sqlc.arg(to_ts)
+    GROUP BY event_name, subject_id
+) per_person
 GROUP BY event_name ORDER BY events DESC;
 
 -- name: FirstOccurrences :many

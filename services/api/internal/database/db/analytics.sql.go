@@ -13,9 +13,10 @@ import (
 )
 
 const activeByCountry = `-- name: ActiveByCountry :many
-SELECT coalesce(country_code, 'unknown')::text AS country_code, count(DISTINCT subject_id)::bigint AS users
-FROM analytics_daily_active
-WHERE day BETWEEN $1::date AND $2::date
+SELECT coalesce(country_code, 'unknown')::text AS country_code, count(*)::bigint AS users FROM (
+    SELECT DISTINCT country_code, subject_id FROM analytics_daily_active
+    WHERE day BETWEEN $1::date AND $2::date
+) active
 GROUP BY 1 ORDER BY 2 DESC
 `
 
@@ -170,8 +171,9 @@ func (q *Queries) DeleteSubjectEvents(ctx context.Context, subjectID uuid.UUID) 
 }
 
 const distinctActiveBetween = `-- name: DistinctActiveBetween :one
-SELECT count(DISTINCT subject_id)::bigint FROM analytics_daily_active
-WHERE day BETWEEN $1::date AND $2::date
+SELECT count(*)::bigint FROM (
+    SELECT DISTINCT subject_id FROM analytics_daily_active WHERE day BETWEEN $1::date AND $2::date
+) active
 `
 
 type DistinctActiveBetweenParams struct {
@@ -207,9 +209,11 @@ func (q *Queries) EnsureAnalyticsSubject(ctx context.Context, userID uuid.UUID) 
 }
 
 const eventCounts = `-- name: EventCounts :many
-SELECT event_name, count(*)::bigint AS events, count(DISTINCT subject_id)::bigint AS users
-FROM analytics_events
-WHERE occurred_at >= $1 AND occurred_at < $2
+SELECT event_name, sum(n)::bigint AS events, count(*)::bigint AS users FROM (
+    SELECT event_name, subject_id, count(*) AS n FROM analytics_events
+    WHERE occurred_at >= $1 AND occurred_at < $2
+    GROUP BY event_name, subject_id
+) per_person
 GROUP BY event_name ORDER BY events DESC
 `
 
@@ -224,6 +228,7 @@ type EventCountsRow struct {
 	Users     int64
 }
 
+// Counts per person first: that is several times faster than count(DISTINCT), which sorts every event.
 func (q *Queries) EventCounts(ctx context.Context, arg EventCountsParams) ([]EventCountsRow, error) {
 	rows, err := q.db.Query(ctx, eventCounts, arg.FromTs, arg.ToTs)
 	if err != nil {

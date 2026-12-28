@@ -2,10 +2,12 @@ package app_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/nutriq/backend/internal/database/db"
+	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/nutrition"
 )
 
@@ -157,6 +159,64 @@ func TestFoodFiltersAndSorting(t *testing.T) {
 	cats := dataList(h.do("GET", "/api/v1/foods/categories", s.access, nil))
 	if len(cats) != 28 { // 16 top-level categories, breakfast, desserts and 10 subcategories
 		t.Fatalf("%d categories", len(cats))
+	}
+}
+
+// Popularity is counted by a job, one vote per person, and not again while the last count is recent.
+func TestPopularFoodsAreCountedByTheJob(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	refresh := foods.RefreshPopularity(db.New(h.pool))
+	rice, eba := foodIDBySlug(h, "white-rice-boiled"), foodIDBySlug(h, "eba")
+	eat := func(user session, food string, times int, status string) {
+		t.Helper()
+		_, err := h.pool.Exec(ctx, `WITH p AS (
+			INSERT INTO meal_plans (user_id, title, period, status, source, start_date, end_date, targets) VALUES ($1, 'x', 'daily', 'archived', 'engine', current_date, current_date, '{}') RETURNING id
+		), m AS (
+			INSERT INTO meals (plan_id, user_id, date, slot, scheduled_time, name, status)
+			SELECT p.id, $1, current_date, 'lunch', '13:00', 'x', $4 FROM p, generate_series(1, $3::int) RETURNING id
+		) INSERT INTO meal_items (meal_id, food_id, grams) SELECT id, $2, 100 FROM m`, user.userID, food, times, status)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	a, b := h.signup("eats1@example.com"), h.signup("eats2@example.com")
+	eat(a, rice, 1, "completed")
+	eat(b, rice, 1, "completed")
+	eat(a, eba, 5, "completed")
+	eat(b, eba, 1, "planned") // only suggested
+	popular := func() string {
+		var out []string
+		for _, f := range dataList(h.do("GET", "/api/v1/foods/popular", a.access, nil)) {
+			m := f.(map[string]any)
+			out = append(out, fmt.Sprintf("%v=%v", m["slug"], m["users"]))
+		}
+		return strings.Join(out, " ")
+	}
+	if err := refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := popular(); got != "white-rice-boiled=2 eba=1" {
+		t.Fatalf("popular = %q", got)
+	}
+	if first := names(h.do("GET", "/api/v1/foods?sort=popular&limit=2", a.access, nil)); len(first) != 2 || !strings.Contains(first[1], "Eba") {
+		t.Errorf("sorted by popularity: %v", first)
+	}
+	eat(b, eba, 1, "completed")
+	if err := refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := popular(); got != "white-rice-boiled=2 eba=1" {
+		t.Errorf("counted again too soon: %q", got)
+	}
+	if _, err := h.pool.Exec(ctx, `UPDATE food_popularity SET refreshed_at = now() - interval '7 hours'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := popular(); !strings.Contains(got, "eba=2") {
+		t.Errorf("not counted again: %q", got)
 	}
 }
 

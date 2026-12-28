@@ -24,6 +24,7 @@ export function useFoodCatalogue(query: FoodQuery, options: { enabled?: boolean 
     placeholderData: keepPreviousData,
     // Items carry the user's eligibility result, so they are refreshed often (and on any profile change).
     staleTime: 60_000,
+    gcTime: 10 * 60_000, // each search is a list of its own, and nobody goes back to all of them
     enabled: options.enabled ?? true,
   });
 }

@@ -104,7 +104,7 @@ func New(d Deps) *App {
 	}
 	gate := subscriptions.Gate{Q: q, AIEnabled: llm != nil}
 	expSvc := experiments.Service{Q: q, Tx: tx, Tiers: gate, Env: cfg.Env}
-	analyticsSvc := productanalytics.Service{Q: q, Tx: tx, Tiers: gate}
+	analyticsSvc := productanalytics.Service{Q: q, Tx: tx, Tiers: gate, Reports: productanalytics.NewReports()}
 	feedbackSvc := feedback.Service{Q: q, Tx: tx, Mailer: d.Mailer}
 	householdH := households.Handler{S: households.Service{Q: q, Tx: tx, Eligibility: eligibility.Checker{Q: q}}}
 	planSvc := mealplans.Service{Q: q, Tx: tx}

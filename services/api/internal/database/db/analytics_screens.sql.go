@@ -92,7 +92,7 @@ WITH moves AS (
     SELECT subject_id, occurred_at, properties ->> 'screen' AS screen,
            lag(occurred_at) OVER (PARTITION BY subject_id ORDER BY occurred_at, id) AS before_at, id
     FROM analytics_events
-    WHERE event_name IN ('screen_viewed', 'app_left') AND occurred_at >= $2 AND occurred_at < $3
+    WHERE event_name IN ('screen_viewed', 'app_left') AND occurred_at >= $1 AND occurred_at < $2
 ), numbered AS (
     SELECT subject_id, occurred_at, screen, before_at, id, count(*) FILTER (WHERE before_at IS NULL OR occurred_at - before_at > interval '30 minutes')
                OVER (PARTITION BY subject_id ORDER BY occurred_at, id) AS visit
@@ -103,20 +103,24 @@ WITH moves AS (
            max(occurred_at) OVER (PARTITION BY subject_id, visit) AS ended_at
     FROM numbered WHERE screen IS NOT NULL
     WINDOW w AS (PARTITION BY subject_id, visit ORDER BY occurred_at, id)
+), per_visit AS (
+    -- Coming back to the app shows the same screen again, which is not a new view.
+    SELECT subject_id, screen, count(*) FILTER (WHERE previous IS DISTINCT FROM screen) AS views,
+           count(*) FILTER (WHERE following IS NULL) AS exits, max(ended_at) < $3::timestamptz AS ended
+    FROM views GROUP BY subject_id, visit, screen
+), per_person AS (
+    SELECT screen, sum(views) AS views, count(*) FILTER (WHERE ended) AS visits, sum(exits) FILTER (WHERE ended) AS exits
+    FROM per_visit GROUP BY subject_id, screen
 )
-SELECT screen::text AS screen,
-       count(DISTINCT subject_id)::bigint AS people,
-       -- Coming back to the app shows the same screen again, which is not a new view.
-       count(*) FILTER (WHERE previous IS DISTINCT FROM screen)::bigint AS views,
-       count(DISTINCT (subject_id, visit)) FILTER (WHERE ended_at < $1::timestamptz)::bigint AS visits,
-       count(*) FILTER (WHERE following IS NULL AND ended_at < $1::timestamptz)::bigint AS exits
-FROM views GROUP BY screen ORDER BY people DESC, views DESC, screen
+SELECT screen::text AS screen, count(*)::bigint AS people, sum(views)::bigint AS views, sum(visits)::bigint AS visits,
+       coalesce(sum(exits), 0)::bigint AS exits
+FROM per_person GROUP BY screen ORDER BY people DESC, views DESC, screen
 `
 
 type ScreenStatsParams struct {
-	EndedBefore time.Time
 	FromTs      time.Time
 	ToTs        time.Time
+	EndedBefore time.Time
 }
 
 type ScreenStatsRow struct {
@@ -129,7 +133,7 @@ type ScreenStatsRow struct {
 
 // Visits are split where nothing was opened for 30 minutes. A visit that may still be going on has no last screen yet.
 func (q *Queries) ScreenStats(ctx context.Context, arg ScreenStatsParams) ([]ScreenStatsRow, error) {
-	rows, err := q.db.Query(ctx, screenStats, arg.EndedBefore, arg.FromTs, arg.ToTs)
+	rows, err := q.db.Query(ctx, screenStats, arg.FromTs, arg.ToTs, arg.EndedBefore)
 	if err != nil {
 		return nil, err
 	}

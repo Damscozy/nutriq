@@ -5,6 +5,7 @@ import { useSessionStore } from '@/features/auth/presentation/state/session-stor
 import { useAppFeature } from '@/features/experiments/presentation/queries';
 import { consumedFrom, nextMeal } from '@/features/plans/domain/models/plan';
 import { useDashboard, useMealAction } from '@/features/plans/presentation/queries';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useOutboxStore } from '@/services/outbox/outbox';
 import { longDate } from '@/utils/dates';
 import { greetingFor, hhmm, todayISO } from '@/utils/format';
@@ -26,6 +27,7 @@ export function useHomeViewModel() {
   const user = useSessionStore((s) => s.user);
   const date = todayISO();
   const dash = useDashboard(date);
+  const { refreshing, refresh } = usePullToRefresh(dash.refetch);
   const act = useMealAction();
   const stuckChanges = useStuckChanges();
   const rejected = useOutboxStore((s) => s.rejected);
@@ -46,7 +48,7 @@ export function useHomeViewModel() {
       rejectedMessage: rejected[0]?.message ?? null,
       hasRejected: rejected.length > 0,
       loading: dash.isPending,
-      refreshing: dash.isRefetching,
+      refreshing,
       error: dash.isError && !data ? dash.error : null,
       dashboard: data,
       /** Null until the profile has what daily targets need. */
@@ -62,7 +64,7 @@ export function useHomeViewModel() {
       showSuggestions,
     },
     actions: {
-      refresh: () => void dash.refetch(),
+      refresh,
       dismissRejected,
       complete: (id: string) => act(id, 'complete'),
       skip: (id: string) => act(id, 'skip'),

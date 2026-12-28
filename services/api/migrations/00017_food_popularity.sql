@@ -7,9 +7,5 @@ CREATE TABLE food_popularity (
     refreshed_at  timestamptz NOT NULL DEFAULT now()
 );
 
--- The dashboard's Screens page reads only these events, newest first.
-CREATE INDEX analytics_events_received_idx ON analytics_events (received_at) WHERE event_name IN ('screen_viewed', 'app_left');
-
 -- +goose Down
-DROP INDEX analytics_events_received_idx;
 DROP TABLE food_popularity;

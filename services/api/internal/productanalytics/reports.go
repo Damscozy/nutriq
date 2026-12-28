@@ -80,6 +80,10 @@ func day(t time.Time) string { return t.UTC().Format("2006-01-02") }
 // Overview: DAU series, WAU and MAU ending on `to`, signups, paid starts and churn (from the subscription audit
 // trail), current paid subscribers, and active users by country with small groups suppressed.
 func (s Service) Overview(ctx context.Context, r Range) (Overview, error) {
+	return reuse(ctx, s.Reports, "overview", r, func(ctx context.Context) (Overview, error) { return s.overview(ctx, r) })
+}
+
+func (s Service) overview(ctx context.Context, r Range) (Overview, error) {
 	out := Overview{From: day(r.From), To: day(r.To), DAU: []DayValue{}, ActiveByCountry: []CountryValue{}, PaidMovementDays: []Movement{}}
 	series, err := s.Q.DailyActiveSeries(ctx, db.DailyActiveSeriesParams{FromDay: r.From, ToDay: r.To})
 	if err != nil {
@@ -140,7 +144,9 @@ type EventCount struct {
 }
 
 func (s Service) EventCounts(ctx context.Context, r Range) ([]EventCount, error) {
-	rows, err := s.Q.EventCounts(ctx, db.EventCountsParams{FromTs: r.From, ToTs: r.endExclusive()})
+	rows, err := reuse(ctx, s.Reports, "events", r, func(ctx context.Context) ([]db.EventCountsRow, error) {
+		return s.Q.EventCounts(ctx, db.EventCountsParams{FromTs: r.From, ToTs: r.endExclusive()})
+	})
 	out := make([]EventCount, 0, len(rows))
 	for _, x := range rows {
 		out = append(out, EventCount{Event: x.EventName, Events: x.Events, Users: x.Users})
@@ -176,6 +182,12 @@ func (s Service) Funnel(ctx context.Context, r Range, rawSteps string, windowHou
 	if err := v.Err(); err != nil {
 		return Funnel{}, err
 	}
+	return reuse(ctx, s.Reports, "funnel", []any{r, steps, windowHours}, func(ctx context.Context) (Funnel, error) {
+		return s.funnel(ctx, r, steps, windowHours)
+	})
+}
+
+func (s Service) funnel(ctx context.Context, r Range, steps []string, windowHours int) (Funnel, error) {
 	window := time.Duration(windowHours) * time.Hour
 	out := Funnel{Steps: []FunnelStep{}, WindowHours: windowHours}
 	firsts, err := s.Q.FirstOccurrences(ctx, db.FirstOccurrencesParams{EventName: steps[0], FromTs: r.From, ToTs: r.endExclusive()})
@@ -244,7 +256,9 @@ func (s Service) Retention(ctx context.Context, weeks int) ([]Cohort, error) {
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	monday := today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7))
 	from := monday.AddDate(0, 0, -7*(weeks-1))
-	rows, err := s.Q.CohortRetention(ctx, from)
+	rows, err := reuse(ctx, s.Reports, "retention", from, func(ctx context.Context) ([]db.CohortRetentionRow, error) {
+		return s.Q.CohortRetention(ctx, from)
+	})
 	if err != nil {
 		return nil, err
 	}

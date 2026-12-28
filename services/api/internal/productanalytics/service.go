@@ -24,6 +24,8 @@ type Service struct {
 	Tx    database.TxRunner
 	Tiers TierSource
 	Now   func() time.Time
+	// Reports keeps slow dashboard reports for a while. Optional.
+	Reports *Reports
 }
 
 func (s Service) now() time.Time {

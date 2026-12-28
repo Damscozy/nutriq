@@ -113,7 +113,8 @@ export function ChatScreen() {
             keyExtractor={(r) => r.key}
             renderItem={render}
             contentContainerStyle={[contentFrame, { padding: spacing.lg, gap: spacing.md, flexGrow: 1 }]}
-            onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
+            // Words arrive many times a second. Animating to each one would never let the list settle.
+            onContentSizeChange={() => list.current?.scrollToEnd({ animated: !turn?.streamed })}
             ListEmptyComponent={
               state.loading ? (
                 <ActivityIndicator />

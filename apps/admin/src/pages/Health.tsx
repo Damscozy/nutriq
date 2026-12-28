@@ -72,7 +72,8 @@ export const useHealth = (minutes: number, every: number) =>
 export function Health() {
   const [minutes, setMinutes] = useState(60);
   const [all, setAll] = useState(false);
-  const q = useHealth(minutes, 5_000);
+  // A day or a week barely moves in five seconds, and adding it up is a lot of work for the database.
+  const q = useHealth(minutes, minutes > 60 ? 60_000 : 5_000);
   const failing = q.data && [...q.data.providers, ...q.data.endpoints].filter((i) => i.state === 'failing').length;
   return (
     <Page title="Live health" lead={{ label: 'failing now', value: failing === undefined ? '–' : number(failing) }}>
