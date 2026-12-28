@@ -8,7 +8,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/httpx"
 	"github.com/nutriq/backend/internal/middleware"
 	"github.com/nutriq/backend/internal/nutrition"
@@ -184,23 +183,11 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	f, err := h.S.Detail(ctx, id, false)
+	f, err := h.S.DetailFor(ctx, middleware.MustUserID(ctx), id)
 	if err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
-	// The detail screen always shows the signed-in user's own suitability result and favourite state.
-	row, err := h.S.Q.GetFood(ctx, id)
-	if err != nil {
-		httpx.Fail(w, r, err)
-		return
-	}
-	items := []Food{f.Food}
-	if err := h.S.personalise(ctx, middleware.MustUserID(ctx), []db.Food{row}, items); err != nil {
-		httpx.Fail(w, r, err)
-		return
-	}
-	f.Food = items[0]
 	httpx.JSON(w, http.StatusOK, f)
 }
 

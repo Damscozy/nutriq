@@ -97,11 +97,13 @@ func (s Service) HydrationDay(ctx context.Context, userID uuid.UUID, dateParam s
 		return HydrationDay{}, err
 	}
 	from, to := dayBounds(date, loc)
-	rows, err := s.Q.ListHydrationEntries(ctx, db.ListHydrationEntriesParams{UserID: userID, FromTs: from, ToTs: to})
-	if err != nil {
-		return HydrationDay{}, err
-	}
-	target, err := s.targetMl(ctx, userID)
+	var rows []db.HydrationEntry
+	var target int
+	err = database.Together(s.Q,
+		database.Into(&rows, func() ([]db.HydrationEntry, error) {
+			return s.Q.ListHydrationEntries(ctx, db.ListHydrationEntriesParams{UserID: userID, FromTs: from, ToTs: to})
+		}),
+		database.Into(&target, func() (int, error) { return s.targetMl(ctx, userID) }))
 	if err != nil {
 		return HydrationDay{}, err
 	}
@@ -373,35 +375,39 @@ func (s Service) Summary(ctx context.Context, userID uuid.UUID, period, endP str
 	from := end.AddDate(0, 0, -(days - 1))
 	out := ProgressSummary{Period: period, From: from.Format(time.DateOnly), To: end.Format(time.DateOnly), Days: []ProgressDay{}}
 
-	stats, err := s.Q.MealStatsInRange(ctx, db.MealStatsInRangeParams{UserID: userID, FromDate: from, ToDate: end})
+	start, _ := dayBounds(from, loc)
+	_, endTs := dayBounds(end, loc)
+	var stats []db.MealStatsInRangeRow
+	consumed := map[string]nutrition.Macros{}
+	var water map[string]int
+	var target int
+	err = database.Together(s.Q,
+		database.Into(&stats, func() ([]db.MealStatsInRangeRow, error) {
+			return s.Q.MealStatsInRange(ctx, db.MealStatsInRangeParams{UserID: userID, FromDate: from, ToDate: end})
+		}),
+		func() error {
+			completed, err := s.Q.ListCompletedMealsInRange(ctx, db.ListCompletedMealsInRangeParams{UserID: userID, FromDate: from, ToDate: end})
+			if err != nil || len(completed) == 0 {
+				return err
+			}
+			meals, err := s.Plans.MealsByRows(ctx, userID, completed)
+			for _, m := range meals {
+				consumed[m.Date] = consumed[m.Date].Add(m.Totals)
+			}
+			return err
+		},
+		database.Into(&water, func() (map[string]int, error) { return s.dailyWater(ctx, userID, from, end, loc) }),
+		database.Into(&target, func() (int, error) { return s.targetMl(ctx, userID) }),
+		func() error {
+			s.weights(ctx, &out, userID, start, endTs)
+			return nil
+		})
 	if err != nil {
 		return out, err
 	}
 	statByDate := map[string]db.MealStatsInRangeRow{}
 	for _, r := range stats {
 		statByDate[r.Date.Format(time.DateOnly)] = r
-	}
-	completed, err := s.Q.ListCompletedMealsInRange(ctx, db.ListCompletedMealsInRangeParams{UserID: userID, FromDate: from, ToDate: end})
-	if err != nil {
-		return out, err
-	}
-	consumed := map[string]nutrition.Macros{}
-	if len(completed) > 0 {
-		meals, err := s.Plans.MealsByRows(ctx, userID, completed)
-		if err != nil {
-			return out, err
-		}
-		for _, m := range meals {
-			consumed[m.Date] = consumed[m.Date].Add(m.Totals)
-		}
-	}
-	water, err := s.dailyWater(ctx, userID, from, end, loc)
-	if err != nil {
-		return out, err
-	}
-	target, err := s.targetMl(ctx, userID)
-	if err != nil {
-		return out, err
 	}
 	var sum nutrition.Macros
 	trackedDays, waterTotal := 0, 0
@@ -431,15 +437,18 @@ func (s Service) Summary(ctx context.Context, userID uuid.UUID, period, endP str
 	}
 	out.Hydration.AverageMl = waterTotal / days
 
-	// Weight: last entry before the period (or first inside it) vs latest entry up to the end.
-	start, _ := dayBounds(from, loc)
-	_, endTs := dayBounds(end, loc)
-	if w, err := s.Q.LatestWeightBefore(ctx, db.LatestWeightBeforeParams{UserID: userID, RecordedAt: endTs}); err == nil {
+	return out, nil
+}
+
+// weights fills the progress weight: the last entry before the period (or the first inside it) against the latest entry
+// up to its end.
+func (s Service) weights(ctx context.Context, out *ProgressSummary, userID uuid.UUID, start, end time.Time) {
+	if w, err := s.Q.LatestWeightBefore(ctx, db.LatestWeightBeforeParams{UserID: userID, RecordedAt: end}); err == nil {
 		out.Weight.CurrentKg = &w.WeightKg
 	}
 	if w, err := s.Q.LatestWeightBefore(ctx, db.LatestWeightBeforeParams{UserID: userID, RecordedAt: start}); err == nil {
 		out.Weight.StartKg = &w.WeightKg
-	} else if rows, err := s.Q.ListWeightEntries(ctx, db.ListWeightEntriesParams{UserID: userID, FromTs: start, ToTs: endTs}); err == nil && len(rows) > 0 {
+	} else if rows, err := s.Q.ListWeightEntries(ctx, db.ListWeightEntriesParams{UserID: userID, FromTs: start, ToTs: end}); err == nil && len(rows) > 0 {
 		out.Weight.StartKg = &rows[0].WeightKg
 	}
 	if out.Weight.StartKg != nil && out.Weight.CurrentKg != nil {
@@ -449,7 +458,6 @@ func (s Service) Summary(ctx context.Context, userID uuid.UUID, period, endP str
 	if p, err := s.Q.GetProfile(ctx, userID); err == nil {
 		out.Weight.TargetKg = p.TargetWeightKg
 	}
-	return out, nil
 }
 
 // ---------- Reminder settings & devices ----------

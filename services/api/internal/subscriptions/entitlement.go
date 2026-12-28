@@ -27,24 +27,19 @@ type catalogue struct {
 var aiFeatures = map[string]bool{EntAIChat: true, EntInsights: true}
 
 func loadCatalogue(ctx context.Context, q *db.Queries, allPlans, aiEnabled bool) (*catalogue, error) {
-	tiers, err := q.ListSubscriptionTiers(ctx)
-	if err != nil {
-		return nil, err
-	}
-	feats, err := q.ListSubscriptionEntitlements(ctx)
-	if err != nil {
-		return nil, err
-	}
-	grants, err := q.ListTierEntitlements(ctx)
-	if err != nil {
-		return nil, err
-	}
+	var tiers []db.SubscriptionTier
+	var feats []db.SubscriptionEntitlement
+	var grants []db.SubscriptionTierEntitlement
 	var plans []db.SubscriptionPlan
+	listPlans := q.ListActiveSubscriptionPlans
 	if allPlans {
-		plans, err = q.ListAllSubscriptionPlans(ctx)
-	} else {
-		plans, err = q.ListActiveSubscriptionPlans(ctx)
+		listPlans = q.ListAllSubscriptionPlans
 	}
+	err := database.Together(q,
+		database.Into(&tiers, func() ([]db.SubscriptionTier, error) { return q.ListSubscriptionTiers(ctx) }),
+		database.Into(&feats, func() ([]db.SubscriptionEntitlement, error) { return q.ListSubscriptionEntitlements(ctx) }),
+		database.Into(&grants, func() ([]db.SubscriptionTierEntitlement, error) { return q.ListTierEntitlements(ctx) }),
+		database.Into(&plans, func() ([]db.SubscriptionPlan, error) { return listPlans(ctx) }))
 	if err != nil {
 		return nil, err
 	}
@@ -188,13 +183,16 @@ func (g Gate) tier(ctx context.Context, uid uuid.UUID) (string, error) {
 	return EffectiveTier(s, g.now()), nil
 }
 
+func (g Gate) tierAndCatalogue(ctx context.Context, uid uuid.UUID) (tier string, c *catalogue, err error) {
+	err = database.Together(g.Q,
+		database.Into(&tier, func() (string, error) { return g.tier(ctx, uid) }),
+		database.Into(&c, func() (*catalogue, error) { return loadCatalogue(ctx, g.Q, false, g.AIEnabled) }))
+	return tier, c, err
+}
+
 // Require returns 403 PREMIUM_REQUIRED unless the user's current tier grants the entitlement.
 func (g Gate) Require(ctx context.Context, uid uuid.UUID, code string) error {
-	tier, err := g.tier(ctx, uid)
-	if err != nil {
-		return err
-	}
-	c, err := loadCatalogue(ctx, g.Q, false, g.AIEnabled)
+	tier, c, err := g.tierAndCatalogue(ctx, uid)
 	if err != nil {
 		return err
 	}
@@ -212,11 +210,7 @@ func (g Gate) Require(ctx context.Context, uid uuid.UUID, code string) error {
 // CheckAIChat enforces the AI assistant's rolling 24-hour message allowance for the user's tier. It returns
 // 429 AI_LIMIT_REACHED when the allowance is used up, and PREMIUM_REQUIRED if the tier has no AI access at all.
 func (g Gate) CheckAIChat(ctx context.Context, uid uuid.UUID) error {
-	tier, err := g.tier(ctx, uid)
-	if err != nil {
-		return err
-	}
-	c, err := loadCatalogue(ctx, g.Q, false, g.AIEnabled)
+	tier, c, err := g.tierAndCatalogue(ctx, uid)
 	if err != nil {
 		return err
 	}

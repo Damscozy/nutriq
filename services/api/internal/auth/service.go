@@ -214,11 +214,10 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (AuthResponse,
 	if err := v.Err(); err != nil {
 		return AuthResponse{}, err
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), s.BcryptCost)
+	hs, err := hashPassword(ctx, in.Password, s.BcryptCost)
 	if err != nil {
 		return AuthResponse{}, err
 	}
-	hs := string(hash)
 	var user db.User
 	var code string
 	err = s.Tx.InTx(ctx, func(q *db.Queries) error {
@@ -635,7 +634,7 @@ func (s *Service) ResetPassword(ctx context.Context, token, newPassword, confirm
 	if err := v.Err(); err != nil {
 		return err
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), s.BcryptCost)
+	hs, err := hashPassword(ctx, newPassword, s.BcryptCost)
 	if err != nil {
 		return err
 	}
@@ -657,7 +656,6 @@ func (s *Service) ResetPassword(ctx context.Context, token, newPassword, confirm
 		if err := q.InvalidatePasswordResetTokens(ctx, t.UserID); err != nil {
 			return err
 		}
-		hs := string(hash)
 		if err := q.SetPasswordHash(ctx, db.SetPasswordHashParams{ID: t.UserID, PasswordHash: &hs}); err != nil {
 			return err
 		}
@@ -692,14 +690,15 @@ func (s *Service) ChangePassword(ctx context.Context, userID uuid.UUID, current,
 	if user.PasswordHash == nil {
 		return Tokens{}, errNoPassword
 	}
-	if bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(current)) != nil {
+	if ok, err := passwordMatches(ctx, *user.PasswordHash, current); err != nil {
+		return Tokens{}, err
+	} else if !ok {
 		return Tokens{}, httpx.Validation(map[string]string{"current_password": "is incorrect"})
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), s.BcryptCost)
+	hs, err := hashPassword(ctx, newPassword, s.BcryptCost)
 	if err != nil {
 		return Tokens{}, err
 	}
-	hs := string(hash)
 	var tokens Tokens
 	err = s.Tx.InTx(ctx, func(q *db.Queries) error {
 		if err := q.SetPasswordHash(ctx, db.SetPasswordHashParams{ID: userID, PasswordHash: &hs}); err != nil {
@@ -744,8 +743,12 @@ func (s *Service) VerifyPassword(ctx context.Context, userID uuid.UUID, password
 	if err != nil {
 		return err
 	}
-	if u.PasswordHash == nil || bcrypt.CompareHashAndPassword([]byte(*u.PasswordHash), []byte(password)) != nil {
+	if u.PasswordHash == nil {
 		return errInvalidCredentials
 	}
-	return nil
+	ok, err := passwordMatches(ctx, *u.PasswordHash, password)
+	if err == nil && !ok {
+		return errInvalidCredentials
+	}
+	return err
 }

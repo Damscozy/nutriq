@@ -10,6 +10,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/google/uuid"
@@ -189,7 +190,11 @@ func (s Service) List(ctx context.Context, in Query) (Page, error) {
 	if p.Ids == nil {
 		p.Ids = []uuid.UUID{}
 	}
-	rows, err := s.Q.SearchCatalogue(ctx, p)
+	var rows []db.SearchCatalogueRow
+	var names map[string]string
+	err := database.Together(s.Q,
+		database.Into(&rows, func() ([]db.SearchCatalogueRow, error) { return s.Q.SearchCatalogue(ctx, p) }),
+		database.Into(&names, func() (map[string]string, error) { return s.categoryNames(ctx) }))
 	if err != nil {
 		return Page{}, err
 	}
@@ -215,10 +220,6 @@ func (s Service) List(ctx context.Context, in Query) (Page, error) {
 	for _, f := range foods {
 		byID[f.ID] = f
 	}
-	names, err := s.categoryNames(ctx)
-	if err != nil {
-		return Page{}, err
-	}
 	ordered := make([]db.Food, 0, len(ids))
 	for _, id := range ids {
 		if f, ok := byID[id]; ok {
@@ -236,21 +237,20 @@ func (s Service) List(ctx context.Context, in Query) (Page, error) {
 
 // personalise adds the user's eligibility result and favourite flag to out (same order as fs).
 func (s Service) personalise(ctx context.Context, userID uuid.UUID, fs []db.Food, out []Food) error {
+	var el map[uuid.UUID]Eligibility
+	var favs []uuid.UUID
+	reads := []func() error{database.Into(&favs, func() ([]uuid.UUID, error) { return s.Q.ListFavouriteFoodIDs(ctx, userID) })}
 	if s.Eligibility != nil {
-		el, err := s.Eligibility.Check(ctx, userID, fs)
-		if err != nil {
-			return err
-		}
-		for i := range out {
-			e := el[out[i].ID]
-			out[i].Eligibility = &e
-		}
+		reads = append(reads, database.Into(&el, func() (map[uuid.UUID]Eligibility, error) { return s.Eligibility.Check(ctx, userID, fs) }))
 	}
-	favs, err := s.Q.ListFavouriteFoodIDs(ctx, userID)
-	if err != nil {
+	if err := database.Together(s.Q, reads...); err != nil {
 		return err
 	}
 	for i := range out {
+		if s.Eligibility != nil {
+			e := el[out[i].ID]
+			out[i].Eligibility = &e
+		}
 		v := slices.Contains(favs, out[i].ID)
 		out[i].IsFavourite = &v
 	}
@@ -281,10 +281,7 @@ func (s Service) Search(ctx context.Context, userID uuid.UUID, in Query) (Page, 
 		return Page{}, err
 	}
 	if in.Cursor == "" {
-		if err := s.Q.UpsertRecentSearch(ctx, db.UpsertRecentSearchParams{UserID: userID, Query: q, Normalised: strings.Join(tokens(q), " ")}); err != nil {
-			return Page{}, err
-		}
-		if err := s.Q.TrimRecentSearches(ctx, userID); err != nil {
+		if err := s.Q.SaveRecentSearch(ctx, db.SaveRecentSearchParams{UserID: userID, Query: q, Normalised: strings.Join(tokens(q), " ")}); err != nil {
 			return Page{}, err
 		}
 	}
@@ -312,6 +309,17 @@ func (s Service) ClearRecent(ctx context.Context, userID uuid.UUID) error {
 	return s.Q.ClearRecentSearches(ctx, userID)
 }
 
+// popularityAge is how old the popularity counts may get.
+const popularityAge = 6 * time.Hour
+
+// RefreshPopularity is the job that recounts how many people eat each food.
+func RefreshPopularity(q *db.Queries) func(context.Context) error {
+	return func(ctx context.Context) error {
+		_, err := q.RefreshFoodPopularity(ctx, time.Now().Add(-popularityAge))
+		return err
+	}
+}
+
 type PopularFood struct {
 	Food
 	Users int32 `json:"users"`
@@ -330,11 +338,11 @@ func (s Service) Popular(ctx context.Context, limit int) ([]PopularFood, error) 
 	for i, r := range rows {
 		ids[i] = r.FoodID
 	}
-	foods, err := s.GetMany(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	names, err := s.categoryNames(ctx)
+	var foods map[uuid.UUID]db.Food
+	var names map[string]string
+	err = database.Together(s.Q,
+		database.Into(&foods, func() (map[uuid.UUID]db.Food, error) { return s.GetMany(ctx, ids) }),
+		database.Into(&names, func() (map[string]string, error) { return s.categoryNames(ctx) }))
 	if err != nil {
 		return nil, err
 	}
@@ -386,13 +394,42 @@ func (s Service) GetMany(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]db
 	return out, nil
 }
 
-// Detail returns the full record behind the food detail screen.
+// Detail returns the full record of a food.
 func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool) (FoodDetail, error) {
-	f, err := s.getRow(ctx, id, includeArchived)
-	if err != nil {
-		return FoodDetail{}, err
-	}
-	names, err := s.categoryNames(ctx)
+	return s.detail(ctx, id, includeArchived, nil)
+}
+
+// DetailFor returns the record behind the food detail screen: an active food with the user's own suitability result and
+// favourite state.
+func (s Service) DetailFor(ctx context.Context, userID, id uuid.UUID) (FoodDetail, error) {
+	return s.detail(ctx, id, false, &userID)
+}
+
+func (s Service) detail(ctx context.Context, id uuid.UUID, includeArchived bool, forUser *uuid.UUID) (FoodDetail, error) {
+	var f db.Food
+	var names map[string]string
+	var defs []nutrition.NutrientDef
+	var ns []db.ListFoodNutrientsRow
+	var sv []db.FoodServingSize
+	var al []db.FoodAllergen
+	var eff []db.ListEffectiveAllergensRow
+	var attrs []db.FoodDietaryAttribute
+	var trs []db.FoodTranslation
+	var ings []db.ListFoodIngredientsRow
+	var ims []db.FoodImage
+	one := []uuid.UUID{id}
+	err := database.Together(s.Q,
+		database.Into(&f, func() (db.Food, error) { return s.getRow(ctx, id, includeArchived) }),
+		database.Into(&names, func() (map[string]string, error) { return s.categoryNames(ctx) }),
+		database.Into(&defs, func() ([]nutrition.NutrientDef, error) { return NutrientDefsFromDB(ctx, s.Q) }),
+		database.Into(&ns, func() ([]db.ListFoodNutrientsRow, error) { return s.Q.ListFoodNutrients(ctx, one) }),
+		database.Into(&sv, func() ([]db.FoodServingSize, error) { return s.Q.ListFoodServings(ctx, one) }),
+		database.Into(&al, func() ([]db.FoodAllergen, error) { return s.Q.ListFoodAllergens(ctx, id) }),
+		database.Into(&eff, func() ([]db.ListEffectiveAllergensRow, error) { return s.Q.ListEffectiveAllergens(ctx, one) }),
+		database.Into(&attrs, func() ([]db.FoodDietaryAttribute, error) { return s.Q.ListFoodDietaryAttributes(ctx, one) }),
+		database.Into(&trs, func() ([]db.FoodTranslation, error) { return s.Q.ListFoodTranslations(ctx, id) }),
+		database.Into(&ings, func() ([]db.ListFoodIngredientsRow, error) { return s.Q.ListFoodIngredients(ctx, id) }),
+		database.Into(&ims, func() ([]db.FoodImage, error) { return s.Q.ListFoodImages(ctx, id) }))
 	if err != nil {
 		return FoodDetail{}, err
 	}
@@ -400,16 +437,8 @@ func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool)
 		AllergenDetails: []AllergenOut{}, DietaryAttributes: []AttributeOut{}, IngredientDetails: []IngredientOut{}, Images: []ImageOut{},
 		Translations: []TranslationOut{},
 		Sources:      []nutrition.Source{}, NutrientDefinitions: []NutrientDefOut{}}
-	defs, err := NutrientDefsFromDB(ctx, s.Q)
-	if err != nil {
-		return FoodDetail{}, err
-	}
 	for _, def := range defs {
 		d.NutrientDefinitions = append(d.NutrientDefinitions, NutrientDefOut{Code: def.Code, Name: def.Name, Unit: def.Unit})
-	}
-	ns, err := s.Q.ListFoodNutrients(ctx, []uuid.UUID{id})
-	if err != nil {
-		return FoodDetail{}, err
 	}
 	have := map[string]bool{}
 	sourceIDs := []uuid.UUID{}
@@ -431,27 +460,15 @@ func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool)
 			d.MissingNutrients = append(d.MissingNutrients, def.Code)
 		}
 	}
-	sv, err := s.Q.ListFoodServings(ctx, []uuid.UUID{id})
-	if err != nil {
-		return FoodDetail{}, err
-	}
 	for _, x := range sv {
 		d.Servings = append(d.Servings, servingOut(x))
 		if !slices.Contains(sourceIDs, x.DataSourceID) {
 			sourceIDs = append(sourceIDs, x.DataSourceID)
 		}
 	}
-	al, err := s.Q.ListFoodAllergens(ctx, id)
-	if err != nil {
-		return FoodDetail{}, err
-	}
 	for _, a := range al {
 		d.AllergenDetails = append(d.AllergenDetails, AllergenOut{Allergen: a.Allergen, Name: AllergenNames[a.Allergen], Presence: a.Presence,
 			Notes: a.Notes, VerificationStatus: a.VerificationStatus})
-	}
-	eff, err := s.Q.ListEffectiveAllergens(ctx, []uuid.UUID{id})
-	if err != nil {
-		return FoodDetail{}, err
 	}
 	for _, a := range eff {
 		if a.Via == "" || slices.ContainsFunc(d.AllergenDetails, func(x AllergenOut) bool { return x.Allergen == a.Allergen }) {
@@ -461,10 +478,6 @@ func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool)
 		d.AllergenDetails = append(d.AllergenDetails, AllergenOut{Allergen: a.Allergen, Name: AllergenNames[a.Allergen], Presence: a.Presence,
 			VerificationStatus: "unverified", Via: &via})
 	}
-	attrs, err := s.Q.ListFoodDietaryAttributes(ctx, []uuid.UUID{id})
-	if err != nil {
-		return FoodDetail{}, err
-	}
 	for _, a := range attrs {
 		name := AttributeNames[a.Attribute]
 		if name == "" {
@@ -473,43 +486,35 @@ func (s Service) Detail(ctx context.Context, id uuid.UUID, includeArchived bool)
 		d.DietaryAttributes = append(d.DietaryAttributes, AttributeOut{Code: a.Attribute, Name: name, Value: a.Value, Basis: a.Basis,
 			VerificationStatus: a.VerificationStatus})
 	}
-	trs, err := s.Q.ListFoodTranslations(ctx, id)
-	if err != nil {
-		return FoodDetail{}, err
-	}
 	for _, t := range trs {
 		d.Translations = append(d.Translations, TranslationOut{LanguageCode: t.LanguageCode, Region: t.Region, DisplayName: t.DisplayName,
 			AlternativeNames: t.AlternativeNames, Notes: t.Notes})
-	}
-	ings, err := s.Q.ListFoodIngredients(ctx, id)
-	if err != nil {
-		return FoodDetail{}, err
 	}
 	for _, i := range ings {
 		d.IngredientDetails = append(d.IngredientDetails, IngredientOut{Position: i.Position, Name: i.Name, FoodID: i.IngredientFoodID,
 			FoodSlug: i.IngredientFoodSlug, FoodName: i.IngredientFoodName, Quantity: i.Quantity, Unit: i.Unit, GramsPer100g: i.GramsPer100g, Notes: i.Notes})
 	}
-	ims, err := s.Q.ListFoodImages(ctx, id)
-	if err != nil {
-		return FoodDetail{}, err
-	}
 	for _, im := range ims {
 		d.Images = append(d.Images, ImageOut{URL: im.Url, AltText: im.AltText, ImageType: im.ImageType, Source: im.Source,
 			Attribution: im.Attribution, Licence: im.Licence, IsPrimary: im.IsPrimary})
 	}
+	var ms []db.FoodPreparationMethod
+	reads := []func() error{database.Into(&d.Sources, func() ([]nutrition.Source, error) { return s.sources(ctx, sourceIDs) })}
 	if f.PreparationMethod != nil {
-		ms, err := s.Q.ListPreparationMethods(ctx)
-		if err != nil {
-			return FoodDetail{}, err
-		}
-		for _, m := range ms {
-			if m.Slug == *f.PreparationMethod {
-				d.PreparationMethodDetail = &Named{Slug: m.Slug, Name: m.Name}
-			}
-		}
+		reads = append(reads, database.Into(&ms, func() ([]db.FoodPreparationMethod, error) { return s.Q.ListPreparationMethods(ctx) }))
 	}
-	if d.Sources, err = s.sources(ctx, sourceIDs); err != nil {
+	mine := []Food{d.Food}
+	if forUser != nil {
+		reads = append(reads, func() error { return s.personalise(ctx, *forUser, []db.Food{f}, mine) })
+	}
+	if err := database.Together(s.Q, reads...); err != nil {
 		return FoodDetail{}, err
+	}
+	d.Food = mine[0]
+	for _, m := range ms {
+		if m.Slug == *f.PreparationMethod {
+			d.PreparationMethodDetail = &Named{Slug: m.Slug, Name: m.Name}
+		}
 	}
 	d.Verification = summarise(f, bases, len(have))
 	return d, nil

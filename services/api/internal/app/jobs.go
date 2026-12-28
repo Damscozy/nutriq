@@ -49,6 +49,7 @@ func Jobs(cfg config.Config, pool *pgxpool.Pool, m mailer.Mailer, rec *health.Re
 	analytics := productanalytics.Service{Q: q, Tx: tx}
 	return []jobs.Job{
 		jobs.CleanupAuth(q),
+		{Name: "food_popularity", Interval: time.Hour, Run: foods.RefreshPopularity(q)},
 		{Name: "food_imports", Interval: 15 * time.Second, Run: importer.Tick},
 		{Name: "subscription_webhook_retry", Interval: time.Minute, Run: subs.RetryWebhooks},
 		jobs.PurgeAnalytics(analytics.Purge, cfg.AnalyticsRetention),

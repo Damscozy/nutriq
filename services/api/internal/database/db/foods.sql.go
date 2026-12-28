@@ -1971,14 +1971,10 @@ func (q *Queries) ListRecentSearches(ctx context.Context, arg ListRecentSearches
 }
 
 const popularFoods = `-- name: PopularFoods :many
-SELECT mi.food_id, count(DISTINCT m.user_id)::int AS users
-FROM meal_items mi
-JOIN meals m ON m.id = mi.meal_id
-JOIN foods f ON f.id = mi.food_id
-WHERE m.created_at > now() - interval '90 days' AND f.status = 'active'
-  AND (m.status = 'completed' OR m.review_status = 'accepted')
-GROUP BY mi.food_id
-ORDER BY users DESC, mi.food_id
+SELECT p.food_id, p.users
+FROM food_popularity p JOIN foods f ON f.id = p.food_id
+WHERE p.users > 0 AND f.status = 'active'
+ORDER BY p.users DESC, p.food_id
 LIMIT $1
 `
 
@@ -1987,8 +1983,8 @@ type PopularFoodsRow struct {
 	Users  int32
 }
 
-// Foods most often accepted or eaten in plans over the last 90 days, counted by distinct users so no single
-// account dominates. Only foods with real usage are returned; nothing is promoted without data.
+// Foods most often accepted or eaten in plans over the last 90 days (see RefreshFoodPopularity). Only foods with real
+// usage are returned; nothing is promoted without data.
 func (q *Queries) PopularFoods(ctx context.Context, limit int32) ([]PopularFoodsRow, error) {
 	rows, err := q.db.Query(ctx, popularFoods, limit)
 	if err != nil {
@@ -2007,6 +2003,31 @@ func (q *Queries) PopularFoods(ctx context.Context, limit int32) ([]PopularFoods
 		return nil, err
 	}
 	return items, nil
+}
+
+const refreshFoodPopularity = `-- name: RefreshFoodPopularity :execrows
+INSERT INTO food_popularity (food_id, users, refreshed_at)
+SELECT f.id, coalesce(c.users, 0), now()
+FROM foods f
+LEFT JOIN (
+    SELECT eaten.food_id, count(*)::int AS users FROM (
+        SELECT DISTINCT mi.food_id, m.user_id
+        FROM meal_items mi JOIN meals m ON m.id = mi.meal_id
+        WHERE m.created_at > now() - interval '90 days' AND (m.status = 'completed' OR m.review_status = 'accepted')
+    ) eaten GROUP BY eaten.food_id
+) c ON c.food_id = f.id
+WHERE NOT EXISTS (SELECT 1 FROM food_popularity WHERE refreshed_at > $1::timestamptz)
+ON CONFLICT (food_id) DO UPDATE SET users = EXCLUDED.users, refreshed_at = EXCLUDED.refreshed_at
+`
+
+// Counts distinct users, so no single account dominates. It does nothing while the last count is recent enough: the job
+// also runs each time the API starts, and counting reads every meal of the last 90 days.
+func (q *Queries) RefreshFoodPopularity(ctx context.Context, freshAfter time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, refreshFoodPopularity, freshAfter)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const refreshFoodSearch = `-- name: RefreshFoodSearch :exec
@@ -2122,6 +2143,27 @@ func (q *Queries) RequeueStaleImports(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const saveRecentSearch = `-- name: SaveRecentSearch :exec
+WITH saved AS (
+    INSERT INTO user_food_searches (user_id, query, normalised) VALUES ($1, $2, $3)
+    ON CONFLICT (user_id, normalised) DO UPDATE SET query = EXCLUDED.query, searched_at = now()
+)
+DELETE FROM user_food_searches u WHERE u.user_id = $1 AND u.normalised <> $3 AND u.normalised NOT IN (
+    SELECT o.normalised FROM user_food_searches o WHERE o.user_id = $1 AND o.normalised <> $3 ORDER BY o.searched_at DESC LIMIT 19)
+`
+
+type SaveRecentSearchParams struct {
+	UserID     uuid.UUID
+	Query      string
+	Normalised string
+}
+
+// Saves the search and keeps the user's latest 20. The delete can't see the row saved beside it, so it keeps 19 others.
+func (q *Queries) SaveRecentSearch(ctx context.Context, arg SaveRecentSearchParams) error {
+	_, err := q.db.Exec(ctx, saveRecentSearch, arg.UserID, arg.Query, arg.Normalised)
+	return err
+}
+
 const searchCatalogue = `-- name: SearchCatalogue :many
 SELECT s.id, s.rank::float8 AS rank, s.total::int AS total FROM (
     SELECT f.id, f.name, f.kcal_100g, f.protein_100g, f.created_at, count(*) OVER () AS total,
@@ -2133,12 +2175,7 @@ SELECT s.id, s.rank::float8 AS rank, s.total::int AS total FROM (
         COALESCE(p.users, 0) AS popularity
     FROM foods f
     JOIN food_search fs ON fs.food_id = f.id
-    LEFT JOIN (
-        SELECT mi.food_id, count(DISTINCT m.user_id) AS users
-        FROM meal_items mi JOIN meals m ON m.id = mi.meal_id
-        WHERE m.created_at > now() - interval '90 days' AND (m.status = 'completed' OR m.review_status = 'accepted')
-        GROUP BY mi.food_id
-    ) p ON p.food_id = f.id
+    LEFT JOIN food_popularity p ON p.food_id = f.id
     WHERE ($3::boolean OR f.status = 'active')
       AND ($1::text IS NULL
            OR fs.document @@ to_tsquery('simple', $2::text)
@@ -2324,16 +2361,6 @@ func (q *Queries) SetUserRoleByEmail(ctx context.Context, arg SetUserRoleByEmail
 	return result.RowsAffected(), nil
 }
 
-const trimRecentSearches = `-- name: TrimRecentSearches :exec
-DELETE FROM user_food_searches u WHERE u.user_id = $1 AND u.normalised NOT IN (
-    SELECT normalised FROM user_food_searches WHERE user_id = $1 ORDER BY searched_at DESC LIMIT 20)
-`
-
-func (q *Queries) TrimRecentSearches(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, trimRecentSearches, userID)
-	return err
-}
-
 const updateFoodCategory = `-- name: UpdateFoodCategory :one
 UPDATE food_categories SET name = $2, parent_slug = $3, sort_order = $4, description = $5, image_url = $6,
     is_active = $7, updated_at = now()
@@ -2514,22 +2541,6 @@ func (q *Queries) UpsertFoodNutrient(ctx context.Context, arg UpsertFoodNutrient
 		arg.SourceReference,
 		arg.ReviewedAt,
 	)
-	return err
-}
-
-const upsertRecentSearch = `-- name: UpsertRecentSearch :exec
-INSERT INTO user_food_searches (user_id, query, normalised) VALUES ($1, $2, $3)
-ON CONFLICT (user_id, normalised) DO UPDATE SET query = EXCLUDED.query, searched_at = now()
-`
-
-type UpsertRecentSearchParams struct {
-	UserID     uuid.UUID
-	Query      string
-	Normalised string
-}
-
-func (q *Queries) UpsertRecentSearch(ctx context.Context, arg UpsertRecentSearchParams) error {
-	_, err := q.db.Exec(ctx, upsertRecentSearch, arg.UserID, arg.Query, arg.Normalised)
 	return err
 }
 

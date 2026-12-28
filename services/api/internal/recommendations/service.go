@@ -58,33 +58,29 @@ func (s Service) Foods(ctx context.Context, uid uuid.UUID, slot string, limit in
 	}
 	now := s.now().UTC()
 	in := Input{Now: now, Slot: slot, Country: "NG"}
-	if p, err := s.Q.GetProfile(ctx, uid); err == nil {
-		in.Country = p.CountryCode
-	} else if !database.IsNotFound(err) {
+	var profile db.Profile
+	var prefs db.Preference
+	var hasProfile, hasPrefs bool
+	err := database.Together(s.Q,
+		database.IntoFound(&profile, &hasProfile, func() (db.Profile, error) { return s.Q.GetProfile(ctx, uid) }),
+		database.Into(&in.Foods, func() ([]db.Food, error) { return s.Q.ListAllFoods(ctx) }),
+		database.IntoFound(&prefs, &hasPrefs, func() (db.Preference, error) { return s.Q.GetPreferences(ctx, uid) }),
+		database.Into(&in.Favourites, func() ([]uuid.UUID, error) { return s.Q.ListFavouriteFoodIDs(ctx, uid) }),
+		database.Into(&in.Feedback, func() ([]db.RecommendationFeedback, error) {
+			return s.Q.ListRecommendationFeedback(ctx, db.ListRecommendationFeedbackParams{UserID: uid, CreatedAt: now.Add(-signalMemory)})
+		}),
+		database.Into(&in.Inferred, func() ([]db.InferredPreference, error) { return s.Q.ListInferredPreferences(ctx, uid) }),
+		database.Into(&in.EatenRecent, func() ([]uuid.UUID, error) {
+			return s.Q.RecentlyEatenFoodIDs(ctx, db.RecentlyEatenFoodIDsParams{UserID: uid, Date: now.AddDate(0, 0, -3)})
+		}))
+	if err != nil {
 		return Result{}, err
 	}
-	var err error
-	if in.Foods, err = s.Q.ListAllFoods(ctx); err != nil {
-		return Result{}, err
+	if hasProfile {
+		in.Country = profile.CountryCode
 	}
+	in.Disliked = prefs.DislikedFoodIds
 	if in.Eligibility, err = (eligibility.Checker{Q: s.Q}).Check(ctx, uid, in.Foods); err != nil {
-		return Result{}, err
-	}
-	if prefs, err := s.Q.GetPreferences(ctx, uid); err == nil {
-		in.Disliked = prefs.DislikedFoodIds
-	} else if !database.IsNotFound(err) {
-		return Result{}, err
-	}
-	if in.Favourites, err = s.Q.ListFavouriteFoodIDs(ctx, uid); err != nil {
-		return Result{}, err
-	}
-	if in.Feedback, err = s.Q.ListRecommendationFeedback(ctx, db.ListRecommendationFeedbackParams{UserID: uid, CreatedAt: now.Add(-signalMemory)}); err != nil {
-		return Result{}, err
-	}
-	if in.Inferred, err = s.Q.ListInferredPreferences(ctx, uid); err != nil {
-		return Result{}, err
-	}
-	if in.EatenRecent, err = s.Q.RecentlyEatenFoodIDs(ctx, db.RecentlyEatenFoodIDsParams{UserID: uid, Date: now.AddDate(0, 0, -3)}); err != nil {
 		return Result{}, err
 	}
 	ranked, filtered := Rank(in)

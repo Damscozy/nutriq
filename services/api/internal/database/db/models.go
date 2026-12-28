@@ -398,6 +398,12 @@ type FoodNutrient struct {
 	CreatedAt          time.Time
 }
 
+type FoodPopularity struct {
+	FoodID      uuid.UUID
+	Users       int32
+	RefreshedAt time.Time
+}
+
 type FoodPreparationMethod struct {
 	Slug string
 	Name string

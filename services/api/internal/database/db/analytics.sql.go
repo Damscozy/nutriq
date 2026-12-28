@@ -7,7 +7,6 @@ package db
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -346,44 +345,62 @@ func (q *Queries) GetAnalyticsSubject(ctx context.Context, userID uuid.UUID) (An
 	return i, err
 }
 
-const insertAnalyticsEvent = `-- name: InsertAnalyticsEvent :execrows
+const insertAnalyticsEvents = `-- name: InsertAnalyticsEvents :many
 INSERT INTO analytics_events (subject_id, client_event_id, event_name, properties, platform, app_version, country_code, tier, occurred_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+SELECT $1, e.id, e.name, e.properties::jsonb, e.platform, nullif(e.app_version, ''),
+       $2, $3, e.occurred_at
+FROM (SELECT unnest($4::uuid[]) AS id, unnest($5::text[]) AS name,
+             unnest($6::text[]) AS properties, unnest($7::text[]) AS platform,
+             unnest($8::text[]) AS app_version, unnest($9::timestamptz[]) AS occurred_at) e
 ON CONFLICT (subject_id, client_event_id) DO NOTHING
+RETURNING occurred_at
 `
 
-type InsertAnalyticsEventParams struct {
-	SubjectID     uuid.UUID
-	ClientEventID uuid.UUID
-	EventName     string
-	Properties    json.RawMessage
-	Platform      string
-	AppVersion    *string
-	CountryCode   *string
-	Tier          *string
-	OccurredAt    time.Time
+type InsertAnalyticsEventsParams struct {
+	SubjectID   uuid.UUID
+	CountryCode *string
+	Tier        *string
+	Ids         []uuid.UUID
+	Names       []string
+	Properties  []string
+	Platforms   []string
+	AppVersions []string
+	OccurredAt  []time.Time
 }
 
-func (q *Queries) InsertAnalyticsEvent(ctx context.Context, arg InsertAnalyticsEventParams) (int64, error) {
-	result, err := q.db.Exec(ctx, insertAnalyticsEvent,
+// Returns when each stored event happened. Events that were already stored are left out. An empty app_version stands for none.
+func (q *Queries) InsertAnalyticsEvents(ctx context.Context, arg InsertAnalyticsEventsParams) ([]time.Time, error) {
+	rows, err := q.db.Query(ctx, insertAnalyticsEvents,
 		arg.SubjectID,
-		arg.ClientEventID,
-		arg.EventName,
-		arg.Properties,
-		arg.Platform,
-		arg.AppVersion,
 		arg.CountryCode,
 		arg.Tier,
+		arg.Ids,
+		arg.Names,
+		arg.Properties,
+		arg.Platforms,
+		arg.AppVersions,
 		arg.OccurredAt,
 	)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []time.Time{}
+	for rows.Next() {
+		var occurred_at time.Time
+		if err := rows.Scan(&occurred_at); err != nil {
+			return nil, err
+		}
+		items = append(items, occurred_at)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const markSubjectSeen = `-- name: MarkSubjectSeen :exec
-UPDATE analytics_subjects SET first_seen_at = least(coalesce(first_seen_at, $2), $2) WHERE subject_id = $1
+UPDATE analytics_subjects SET first_seen_at = $2 WHERE subject_id = $1 AND (first_seen_at IS NULL OR first_seen_at > $2)
 `
 
 type MarkSubjectSeenParams struct {

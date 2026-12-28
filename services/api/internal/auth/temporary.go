@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"golang.org/x/crypto/bcrypt"
 
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
@@ -59,11 +58,10 @@ func (s *Service) SetTemporaryPassword(ctx context.Context, q *db.Queries, userI
 	if err != nil {
 		return "", expires, err
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(plain), s.BcryptCost)
+	hs, err := hashPassword(ctx, plain, s.BcryptCost)
 	if err != nil {
 		return "", expires, err
 	}
-	hs := string(hash)
 	if err := q.SetTemporaryPassword(ctx, db.SetTemporaryPasswordParams{ID: userID, PasswordHash: &hs, TempPasswordExpiresAt: &expires}); err != nil {
 		return "", expires, err
 	}
@@ -145,11 +143,10 @@ func (s *Service) FirstPassword(ctx context.Context, in FirstPasswordInput) (Aut
 	if err := v.Err(); err != nil { // before the code is used up
 		return AuthResponse{}, err
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(in.NewPassword), s.BcryptCost)
+	hs, err := hashPassword(ctx, in.NewPassword, s.BcryptCost)
 	if err != nil {
 		return AuthResponse{}, err
 	}
-	hs := string(hash)
 	var tokens Tokens
 	ok := false
 	err = s.Tx.InTx(ctx, func(q *db.Queries) error {
@@ -187,10 +184,14 @@ func (s *Service) byPassword(ctx context.Context, address, password string) (db.
 		return db.User{}, err
 	}
 	if err != nil || user.PasswordHash == nil {
-		_ = bcrypt.CompareHashAndPassword(s.dummyHash, []byte(password))
+		if _, err := passwordMatches(ctx, string(s.dummyHash), password); err != nil {
+			return db.User{}, err
+		}
 		return db.User{}, errInvalidCredentials
 	}
-	if bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(password)) != nil {
+	if ok, err := passwordMatches(ctx, *user.PasswordHash, password); err != nil {
+		return db.User{}, err
+	} else if !ok {
 		return db.User{}, errInvalidCredentials
 	}
 	return user, nil

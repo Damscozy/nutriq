@@ -12,12 +12,7 @@ SELECT s.id, s.rank::float8 AS rank, s.total::int AS total FROM (
         COALESCE(p.users, 0) AS popularity
     FROM foods f
     JOIN food_search fs ON fs.food_id = f.id
-    LEFT JOIN (
-        SELECT mi.food_id, count(DISTINCT m.user_id) AS users
-        FROM meal_items mi JOIN meals m ON m.id = mi.meal_id
-        WHERE m.created_at > now() - interval '90 days' AND (m.status = 'completed' OR m.review_status = 'accepted')
-        GROUP BY mi.food_id
-    ) p ON p.food_id = f.id
+    LEFT JOIN food_popularity p ON p.food_id = f.id
     WHERE (sqlc.arg('include_archived')::boolean OR f.status = 'active')
       AND (sqlc.narg('raw')::text IS NULL
            OR fs.document @@ to_tsquery('simple', sqlc.narg('tsq')::text)
@@ -55,17 +50,29 @@ ORDER BY
 LIMIT sqlc.arg('lim') OFFSET sqlc.arg('off');
 
 -- name: PopularFoods :many
--- Foods most often accepted or eaten in plans over the last 90 days, counted by distinct users so no single
--- account dominates. Only foods with real usage are returned; nothing is promoted without data.
-SELECT mi.food_id, count(DISTINCT m.user_id)::int AS users
-FROM meal_items mi
-JOIN meals m ON m.id = mi.meal_id
-JOIN foods f ON f.id = mi.food_id
-WHERE m.created_at > now() - interval '90 days' AND f.status = 'active'
-  AND (m.status = 'completed' OR m.review_status = 'accepted')
-GROUP BY mi.food_id
-ORDER BY users DESC, mi.food_id
+-- Foods most often accepted or eaten in plans over the last 90 days (see RefreshFoodPopularity). Only foods with real
+-- usage are returned; nothing is promoted without data.
+SELECT p.food_id, p.users
+FROM food_popularity p JOIN foods f ON f.id = p.food_id
+WHERE p.users > 0 AND f.status = 'active'
+ORDER BY p.users DESC, p.food_id
 LIMIT $1;
+
+-- name: RefreshFoodPopularity :execrows
+-- Counts distinct users, so no single account dominates. It does nothing while the last count is recent enough: the job
+-- also runs each time the API starts, and counting reads every meal of the last 90 days.
+INSERT INTO food_popularity (food_id, users, refreshed_at)
+SELECT f.id, coalesce(c.users, 0), now()
+FROM foods f
+LEFT JOIN (
+    SELECT eaten.food_id, count(*)::int AS users FROM (
+        SELECT DISTINCT mi.food_id, m.user_id
+        FROM meal_items mi JOIN meals m ON m.id = mi.meal_id
+        WHERE m.created_at > now() - interval '90 days' AND (m.status = 'completed' OR m.review_status = 'accepted')
+    ) eaten GROUP BY eaten.food_id
+) c ON c.food_id = f.id
+WHERE NOT EXISTS (SELECT 1 FROM food_popularity WHERE refreshed_at > sqlc.arg(fresh_after)::timestamptz)
+ON CONFLICT (food_id) DO UPDATE SET users = EXCLUDED.users, refreshed_at = EXCLUDED.refreshed_at;
 
 -- name: GetFood :one
 SELECT * FROM foods WHERE id = $1;
@@ -331,13 +338,14 @@ SELECT * FROM food_audit_log WHERE entity = $1 AND entity_key = $2 ORDER BY crea
 -- name: ListFoodAudit :many
 SELECT * FROM food_audit_log WHERE food_id = $1 ORDER BY created_at DESC, id DESC LIMIT 100;
 
--- name: UpsertRecentSearch :exec
-INSERT INTO user_food_searches (user_id, query, normalised) VALUES ($1, $2, $3)
-ON CONFLICT (user_id, normalised) DO UPDATE SET query = EXCLUDED.query, searched_at = now();
-
--- name: TrimRecentSearches :exec
-DELETE FROM user_food_searches u WHERE u.user_id = $1 AND u.normalised NOT IN (
-    SELECT normalised FROM user_food_searches WHERE user_id = $1 ORDER BY searched_at DESC LIMIT 20);
+-- name: SaveRecentSearch :exec
+-- Saves the search and keeps the user's latest 20. The delete can't see the row saved beside it, so it keeps 19 others.
+WITH saved AS (
+    INSERT INTO user_food_searches (user_id, query, normalised) VALUES ($1, $2, $3)
+    ON CONFLICT (user_id, normalised) DO UPDATE SET query = EXCLUDED.query, searched_at = now()
+)
+DELETE FROM user_food_searches u WHERE u.user_id = $1 AND u.normalised <> $3 AND u.normalised NOT IN (
+    SELECT o.normalised FROM user_food_searches o WHERE o.user_id = $1 AND o.normalised <> $3 ORDER BY o.searched_at DESC LIMIT 19);
 
 -- name: ListRecentSearches :many
 SELECT query, searched_at FROM user_food_searches WHERE user_id = $1 ORDER BY searched_at DESC LIMIT $2;

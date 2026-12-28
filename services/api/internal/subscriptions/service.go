@@ -59,13 +59,16 @@ func (s *Service) row(ctx context.Context, uid uuid.UUID) (db.Subscription, erro
 	return sub, err
 }
 
+func (s *Service) rowAndCatalogue(ctx context.Context, uid uuid.UUID, allPlans bool) (sub db.Subscription, c *catalogue, err error) {
+	err = database.Together(s.Q,
+		database.Into(&sub, func() (db.Subscription, error) { return s.row(ctx, uid) }),
+		database.Into(&c, func() (*catalogue, error) { return loadCatalogue(ctx, s.Q, allPlans, s.AIEnabled) }))
+	return sub, c, err
+}
+
 // Status returns the user's subscription, with access computed now.
 func (s *Service) Status(ctx context.Context, uid uuid.UUID) (Status, error) {
-	sub, err := s.row(ctx, uid)
-	if err != nil {
-		return Status{}, err
-	}
-	c, err := loadCatalogue(ctx, s.Q, true, s.AIEnabled)
+	sub, c, err := s.rowAndCatalogue(ctx, uid, true)
 	if err != nil {
 		return Status{}, err
 	}
@@ -124,11 +127,7 @@ func (s *Service) Legacy(ctx context.Context, uid uuid.UUID) (LegacySubscription
 }
 
 func (s *Service) Offerings(ctx context.Context, uid uuid.UUID) (Offerings, error) {
-	sub, err := s.row(ctx, uid)
-	if err != nil {
-		return Offerings{}, err
-	}
-	c, err := loadCatalogue(ctx, s.Q, false, s.AIEnabled)
+	sub, c, err := s.rowAndCatalogue(ctx, uid, false)
 	if err != nil {
 		return Offerings{}, err
 	}
@@ -153,11 +152,7 @@ func (s *Service) Offerings(ctx context.Context, uid uuid.UUID) (Offerings, erro
 }
 
 func (s *Service) Entitlements(ctx context.Context, uid uuid.UUID) (Entitlements, error) {
-	sub, err := s.row(ctx, uid)
-	if err != nil {
-		return Entitlements{}, err
-	}
-	c, err := loadCatalogue(ctx, s.Q, false, s.AIEnabled)
+	sub, c, err := s.rowAndCatalogue(ctx, uid, false)
 	if err != nil {
 		return Entitlements{}, err
 	}

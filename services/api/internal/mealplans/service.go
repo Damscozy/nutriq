@@ -71,37 +71,38 @@ type userContext struct {
 
 func (s Service) loadUser(ctx context.Context, q *db.Queries, userID uuid.UUID, withFoods bool) (userContext, error) {
 	uc := userContext{Currency: "NGN", Loc: time.UTC}
-	p, err := q.GetProfile(ctx, userID)
-	switch {
-	case err == nil:
-		uc.Profile, uc.HasProfile = p, true
-		prof := profiles.FromRow(p, "")
-		uc.Slots = prof.MealSlots
-		uc.Currency = p.Currency
-		uc.Targets = profiles.TargetsFor(p, s.now())
-		if loc, err := time.LoadLocation(p.Timezone); err == nil {
-			uc.Loc = loc
-		}
-		if daily := profiles.DailyBudget(p); daily != nil {
-			uc.Budget = &Budget{Daily: *daily, Currency: p.Currency}
-		}
-	case database.IsNotFound(err):
-		uc.Slots = profiles.DefaultSlots(3)
-		uc.Targets = nutrition.Calculate(nutrition.Inputs{}, s.now())
-	default:
-		return uc, err
-	}
-	if uc.R, err = LoadRestrictions(ctx, q, userID); err != nil {
-		return uc, err
+	reads := []func() error{
+		database.IntoFound(&uc.Profile, &uc.HasProfile, func() (db.Profile, error) { return q.GetProfile(ctx, userID) }),
+		database.Into(&uc.R, func() (Restrictions, error) { return LoadRestrictions(ctx, q, userID) }),
 	}
 	if withFoods {
-		uc.AllFoods, err = q.ListAllFoods(ctx)
-		if err != nil {
-			return uc, err
-		}
-		uc.AllowedFoods = filter(uc.AllFoods, uc.R.Allowed)
+		reads = append(reads, database.Into(&uc.AllFoods, func() ([]db.Food, error) { return q.ListAllFoods(ctx) }))
 	}
+	if err := database.Together(q, reads...); err != nil {
+		return uc, err
+	}
+	uc.applyProfile(s.now())
+	uc.AllowedFoods = filter(uc.AllFoods, uc.R.Allowed)
 	return uc, nil
+}
+
+// applyProfile fills what follows from the profile, or the defaults of someone who has none yet.
+func (uc *userContext) applyProfile(now time.Time) {
+	if !uc.HasProfile {
+		uc.Slots = profiles.DefaultSlots(3)
+		uc.Targets = nutrition.Calculate(nutrition.Inputs{}, now)
+		return
+	}
+	p := uc.Profile
+	uc.Slots = profiles.FromRow(p, "").MealSlots
+	uc.Currency = p.Currency
+	uc.Targets = profiles.TargetsFor(p, now)
+	if loc, err := time.LoadLocation(p.Timezone); err == nil {
+		uc.Loc = loc
+	}
+	if daily := profiles.DailyBudget(p); daily != nil {
+		uc.Budget = &Budget{Daily: *daily, Currency: p.Currency}
+	}
 }
 
 // Today returns the user's local calendar date as a UTC-midnight time (the representation of SQL dates).
@@ -196,19 +197,25 @@ func (s Service) Generate(ctx context.Context, userID uuid.UUID, req GenerateReq
 	return s.Get(ctx, userID, planID)
 }
 
-func insertMeal(ctx context.Context, q *db.Queries, userID, planID uuid.UUID, m PlannedMeal, review string) error {
-	var label *string
-	if m.Slot.Slot == "custom" {
-		l := m.Slot.Label
-		label = &l
+// insertMeals stores new meals, still to be reviewed, with their items.
+func insertMeals(ctx context.Context, q *db.Queries, userID, planID uuid.UUID, planned []PlannedMeal) error {
+	meals := make([]db.CreateMealsParams, 0, len(planned))
+	var items []db.CreateMealItemsParams
+	for _, m := range planned {
+		var label *string
+		if m.Slot.Slot == "custom" {
+			label = &m.Slot.Label
+		}
+		id := uuid.New()
+		meals = append(meals, db.CreateMealsParams{ID: id, PlanID: planID, UserID: userID, Date: m.Date, Slot: m.Slot.Slot,
+			CustomLabel: label, ScheduledTime: m.Slot.Time, Name: m.Name, Description: m.Description, Instructions: nonNil(m.Instructions),
+			PrepMinutes: m.PrepMinutes, ReviewStatus: "pending", RecommendationReason: &m.Reason})
+		items = append(items, itemRows(id, m.Items)...)
 	}
-	row, err := q.CreateMeal(ctx, db.CreateMealParams{PlanID: planID, UserID: userID, Date: m.Date, Slot: m.Slot.Slot,
-		CustomLabel: label, ScheduledTime: m.Slot.Time, Name: m.Name, Description: m.Description, Instructions: nonNil(m.Instructions),
-		PrepMinutes: m.PrepMinutes, ReviewStatus: review, RecommendationReason: &m.Reason})
-	if err != nil {
+	if err := database.All(q.CreateMeals(ctx, meals).Exec); err != nil {
 		return err
 	}
-	return insertItems(ctx, q, row.ID, m.Items)
+	return database.All(q.CreateMealItems(ctx, items).Exec)
 }
 
 func nonNil(s []string) []string {
@@ -218,14 +225,13 @@ func nonNil(s []string) []string {
 	return s
 }
 
-func insertItems(ctx context.Context, q *db.Queries, mealID uuid.UUID, items []PlannedItem) error {
+func itemRows(mealID uuid.UUID, items []PlannedItem) []db.CreateMealItemsParams {
+	out := make([]db.CreateMealItemsParams, len(items))
 	for i, it := range items {
-		if _, err := q.CreateMealItem(ctx, db.CreateMealItemParams{MealID: mealID, FoodID: it.Food.ID, Position: int32(i),
-			Grams: it.Grams, HouseholdMeasure: HouseholdMeasure(it.Food, it.Grams)}); err != nil {
-			return err
-		}
+		out[i] = db.CreateMealItemsParams{MealID: mealID, FoodID: it.Food.ID, Position: int32(i), Grams: it.Grams,
+			HouseholdMeasure: HouseholdMeasure(it.Food, it.Grams)}
 	}
-	return nil
+	return out
 }
 
 // ---------- Reading ----------
@@ -321,11 +327,19 @@ func (s Service) Get(ctx context.Context, userID, planID uuid.UUID) (Plan, error
 	if err != nil {
 		return Plan{}, notFound(err)
 	}
-	pd, err := loadPlanData(ctx, s.Q, userID, plan)
+	return s.full(ctx, userID, plan)
+}
+
+func (s Service) full(ctx context.Context, userID uuid.UUID, plan db.MealPlan) (Plan, error) {
+	var pd planData
+	var currency string
+	err := database.Together(s.Q,
+		database.Into(&pd, func() (planData, error) { return loadPlanData(ctx, s.Q, userID, plan) }),
+		func() error { currency = s.currency(ctx, s.Q, userID); return nil })
 	if err != nil {
 		return Plan{}, err
 	}
-	return pd.build(s.currency(ctx, s.Q, userID)), nil
+	return pd.build(currency), nil
 }
 
 func (s Service) Active(ctx context.Context, userID uuid.UUID) (Plan, error) {
@@ -333,7 +347,7 @@ func (s Service) Active(ctx context.Context, userID uuid.UUID) (Plan, error) {
 	if err != nil {
 		return Plan{}, notFound(err)
 	}
-	return s.Get(ctx, userID, plan.ID)
+	return s.full(ctx, userID, plan)
 }
 
 func (s Service) List(ctx context.Context, userID uuid.UUID, status string) ([]PlanSummary, error) {
@@ -606,7 +620,7 @@ func (s Service) replaceCore(ctx context.Context, userID, planID, mealID uuid.UU
 		if err := q.DeleteMealItems(ctx, m.ID); err != nil {
 			return err
 		}
-		if err := insertItems(ctx, q, m.ID, planned.Items); err != nil {
+		if err := database.All(q.CreateMealItems(ctx, itemRows(m.ID, planned.Items)).Exec); err != nil {
 			return err
 		}
 		_, err = s.refreshValidation(ctx, q, userID, plan, uc)

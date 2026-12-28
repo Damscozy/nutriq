@@ -27,13 +27,18 @@ func Connect(ctx context.Context, url string, tracer ...pgx.QueryTracer) (*pgxpo
 	if len(tracer) > 0 {
 		cfg.ConnConfig.Tracer = tracer[0]
 	}
-	// Defaults suit one API instance; override per deployment with pool_max_conns / pool_max_conn_idle_time in the URL.
+	// Defaults suit one API instance; override per deployment with pool_* settings in the URL.
 	if !strings.Contains(url, "pool_max_conns") {
 		cfg.MaxConns = 20
 	}
 	if !strings.Contains(url, "pool_max_conn_idle_time") {
 		cfg.MaxConnIdleTime = 5 * time.Minute
 	}
+	if !strings.Contains(url, "pool_min_idle_conns") {
+		cfg.MinIdleConns = 4 // opening a connection takes several round trips, so a burst should find some ready
+	}
+	// The default checks a connection that rested for a second, which adds a round trip to most requests.
+	cfg.ShouldPing = func(_ context.Context, p pgxpool.ShouldPingParams) bool { return p.IdleDuration > 30*time.Second }
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err

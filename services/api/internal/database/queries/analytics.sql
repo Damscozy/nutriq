@@ -16,12 +16,18 @@ DELETE FROM analytics_events WHERE subject_id = $1;
 DELETE FROM analytics_daily_active WHERE subject_id = $1;
 
 -- name: MarkSubjectSeen :exec
-UPDATE analytics_subjects SET first_seen_at = least(coalesce(first_seen_at, $2), $2) WHERE subject_id = $1;
+UPDATE analytics_subjects SET first_seen_at = $2 WHERE subject_id = $1 AND (first_seen_at IS NULL OR first_seen_at > $2);
 
--- name: InsertAnalyticsEvent :execrows
+-- name: InsertAnalyticsEvents :many
+-- Returns when each stored event happened. Events that were already stored are left out. An empty app_version stands for none.
 INSERT INTO analytics_events (subject_id, client_event_id, event_name, properties, platform, app_version, country_code, tier, occurred_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-ON CONFLICT (subject_id, client_event_id) DO NOTHING;
+SELECT sqlc.arg(subject_id), e.id, e.name, e.properties::jsonb, e.platform, nullif(e.app_version, ''),
+       sqlc.narg(country_code), sqlc.narg(tier), e.occurred_at
+FROM (SELECT unnest(sqlc.arg(ids)::uuid[]) AS id, unnest(sqlc.arg(names)::text[]) AS name,
+             unnest(sqlc.arg(properties)::text[]) AS properties, unnest(sqlc.arg(platforms)::text[]) AS platform,
+             unnest(sqlc.arg(app_versions)::text[]) AS app_version, unnest(sqlc.arg(occurred_at)::timestamptz[]) AS occurred_at) e
+ON CONFLICT (subject_id, client_event_id) DO NOTHING
+RETURNING occurred_at;
 
 -- name: UpsertDailyActive :exec
 INSERT INTO analytics_daily_active (day, subject_id, country_code, tier, event_count)

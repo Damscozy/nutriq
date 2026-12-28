@@ -122,12 +122,24 @@ type Dashboard struct {
 	FlaggedPlan *PlanSummary `json:"flagged_plan"`
 }
 
-func (s Service) Dashboard(ctx context.Context, profilesSvc profiles.Service, userID uuid.UUID, dateParam string) (Dashboard, error) {
-	uc, err := s.loadUser(ctx, s.Q, userID, false)
+func (s Service) Dashboard(ctx context.Context, userID uuid.UUID, dateParam string) (Dashboard, error) {
+	var user db.User
+	var active, flagged db.MealPlan
+	var hasActive, hasFlagged bool
+	uc := userContext{Currency: "NGN", Loc: time.UTC}
+	err := database.Together(s.Q,
+		database.Into(&user, func() (db.User, error) { return s.Q.GetUserByID(ctx, userID) }),
+		database.IntoFound(&uc.Profile, &uc.HasProfile, func() (db.Profile, error) { return s.Q.GetProfile(ctx, userID) }),
+		database.IntoFound(&active, &hasActive, func() (db.MealPlan, error) { return s.Q.GetActiveMealPlan(ctx, userID) }),
+		database.IntoFound(&flagged, &hasFlagged, func() (db.MealPlan, error) { return s.Q.GetFlaggedActivePlan(ctx, userID) }))
+	if database.IsNotFound(err) {
+		return Dashboard{}, httpx.ErrUnauthenticated
+	}
 	if err != nil {
 		return Dashboard{}, err
 	}
 	now := s.now()
+	uc.applyProfile(now)
 	today := Today(now, uc.Loc)
 	date := today
 	if dateParam != "" {
@@ -137,17 +149,39 @@ func (s Service) Dashboard(ctx context.Context, profilesSvc profiles.Service, us
 		}
 		date = d
 	}
-	prof, err := profilesSvc.Get(ctx, userID)
-	if err != nil {
-		return Dashboard{}, err
-	}
-	out := Dashboard{Date: date.Format(time.DateOnly), FirstName: prof.FirstName, Goal: prof.Goal, Targets: uc.Targets, Meals: []Meal{}}
+	out := Dashboard{Date: date.Format(time.DateOnly), FirstName: profiles.FirstNameOf(user.FullName), Goal: uc.Profile.Goal,
+		Targets: uc.Targets, Meals: []Meal{}}
 	if out.Targets.Notes == nil {
 		out.Targets.Notes = []string{}
 	}
-	if out.Meals, err = s.MealsInRange(ctx, userID, date, date); err != nil {
+	if hasActive {
+		sum := Summary(active)
+		out.ActivePlan = &sum
+	}
+	if hasFlagged {
+		sum := Summary(flagged)
+		out.FlaggedPlan = &sum
+	}
+
+	y, mo, d := date.Date()
+	from := time.Date(y, mo, d, 0, 0, 0, 0, uc.Loc)
+	var water int32
+	var stats []db.MealStatsInRangeRow
+	err = database.Together(s.Q,
+		database.Into(&out.Meals, func() ([]Meal, error) { return s.MealsInRange(ctx, userID, date, date) }),
+		// Hydration for the user's local day.
+		database.Into(&water, func() (int32, error) {
+			return s.Q.HydrationTotalBetween(ctx, db.HydrationTotalBetweenParams{UserID: userID, FromTs: from, ToTs: from.AddDate(0, 0, 1)})
+		}),
+		// Last 7 days ending on date.
+		database.Into(&stats, func() ([]db.MealStatsInRangeRow, error) {
+			return s.Q.MealStatsInRange(ctx, db.MealStatsInRangeParams{UserID: userID, FromDate: date.AddDate(0, 0, -6), ToDate: date})
+		}))
+	if err != nil {
 		return Dashboard{}, err
 	}
+	out.Hydration.TotalMl, out.Hydration.TargetMl = int(water), uc.Targets.WaterMl
+
 	var consumed nutrition.Macros
 	localNow := now.In(uc.Loc).Format("15:04")
 	for i, m := range out.Meals {
@@ -162,20 +196,6 @@ func (s Service) Dashboard(ctx context.Context, profilesSvc profiles.Service, us
 	}
 	out.Consumed = consumed.Rounded()
 
-	// Hydration for the user's local day.
-	y, mo, d := date.Date()
-	from := time.Date(y, mo, d, 0, 0, 0, 0, uc.Loc)
-	total, err := s.Q.HydrationTotalBetween(ctx, db.HydrationTotalBetweenParams{UserID: userID, FromTs: from, ToTs: from.AddDate(0, 0, 1)})
-	if err != nil {
-		return Dashboard{}, err
-	}
-	out.Hydration.TotalMl, out.Hydration.TargetMl = int(total), uc.Targets.WaterMl
-
-	// Last 7 days ending on date.
-	stats, err := s.Q.MealStatsInRange(ctx, db.MealStatsInRangeParams{UserID: userID, FromDate: date.AddDate(0, 0, -6), ToDate: date})
-	if err != nil {
-		return Dashboard{}, err
-	}
 	byDate := map[string]db.MealStatsInRangeRow{}
 	for _, r := range stats {
 		byDate[r.Date.Format(time.DateOnly)] = r
@@ -193,17 +213,5 @@ func (s Service) Dashboard(ctx context.Context, profilesSvc profiles.Service, us
 		out.Week.AdherenceRate = math.Round(float64(completed)/float64(planned)*100) / 100
 	}
 
-	if p, err := s.Q.GetActiveMealPlan(ctx, userID); err == nil {
-		sum := Summary(p)
-		out.ActivePlan = &sum
-	} else if !database.IsNotFound(err) {
-		return Dashboard{}, err
-	}
-	if p, err := s.Q.GetFlaggedActivePlan(ctx, userID); err == nil {
-		sum := Summary(p)
-		out.FlaggedPlan = &sum
-	} else if !database.IsNotFound(err) {
-		return Dashboard{}, err
-	}
 	return out, nil
 }

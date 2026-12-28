@@ -36,16 +36,14 @@ WHERE user_id = $1 AND (status = 'active' OR (status = 'needs_revalidation' AND 
 -- name: DeleteMealPlan :execrows
 DELETE FROM meal_plans WHERE id = $1 AND user_id = $2 AND status IN ('draft', 'archived');
 
--- name: CreateMeal :one
-INSERT INTO meals (plan_id, user_id, date, slot, custom_label, scheduled_time, name, description, image_url, instructions,
+-- name: CreateMeals :batchexec
+INSERT INTO meals (id, plan_id, user_id, date, slot, custom_label, scheduled_time, name, description, image_url, instructions,
                    prep_minutes, review_status, recommendation_reason)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-RETURNING *;
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
 
--- name: CreateMealItem :one
+-- name: CreateMealItems :batchexec
 INSERT INTO meal_items (meal_id, food_id, position, grams, household_measure)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING *;
+VALUES ($1, $2, $3, $4, $5);
 
 -- name: DeleteMealItems :exec
 DELETE FROM meal_items WHERE meal_id = $1;
