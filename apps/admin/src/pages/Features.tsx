@@ -2,9 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { api } from '../api';
+import { BottomSheet } from '../BottomSheet';
 import { dateTime, words } from '../format';
+import type { FieldName } from '../look';
+import type { StickerName } from '../Rodo';
 import type { Flag } from '../types';
-import { Badge, Confirm, Dialog, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Switch, Table, useAction } from '../ui';
+import { Badge, Confirm, Disc, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Switch, Table, useAction } from '../ui';
 import { list, Targets, TargetSummary } from '../targets';
 
 const NAMES: Record<string, string> = {
@@ -13,14 +16,26 @@ const NAMES: Record<string, string> = {
   'feature.households': 'Household',
   'feature.auto_paywall': 'Automatic paywall',
 };
+const PICTURES: Record<string, [StickerName, FieldName]> = {
+  'feature.assistant': ['chat', 'lilac'],
+  'feature.recommendations': ['heart', 'peach'],
+  'feature.households': ['house', 'sky'],
+  'feature.auto_paywall': ['wallet', 'yolk'],
+  'season.valentines': ['heart', 'peach'],
+  'season.independence': ['leaf', 'leaf'],
+  'season.ramadan': ['moon', 'lilac'],
+  'season.eid': ['moon', 'sky'],
+};
 const nameOf = (f: Flag) => NAMES[f.key] ?? words(f.key.replace(/^(season|feature)\./, ''));
 
 function Row({ flag, onEdit }: { flag: Flag; onEdit: () => void }) {
   const [asking, setAsking] = useState(false);
   const save = useAction((enabled: boolean) => api.patch(`/admin/flags/${flag.key}`, { enabled }), `${nameOf(flag)} saved.`);
+  const [picture, field] = PICTURES[flag.key] ?? (flag.key.startsWith('season.') ? ['star', 'yolk'] : ['target', 'sky']);
   const released = flag.key.startsWith('feature.');
   return (
     <li className="flag">
+      <Disc sticker={picture} field={field} />
       <div>
         <strong>{nameOf(flag)}</strong>
         <p>{flag.description}</p>
@@ -77,7 +92,7 @@ function Edit({ flag, onClose }: { flag: Flag | null; onClose: () => void }) {
   }, 'Saved.');
   const err = (n: string) => fieldError(save.error, n);
   return (
-    <Dialog title={flag ? `Who gets ${nameOf(flag)}` : 'New switch'} onClose={onClose} wide>
+    <BottomSheet title={flag ? `Who gets ${nameOf(flag)}` : 'New switch'} onClose={onClose} wide>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -134,7 +149,7 @@ function Edit({ flag, onClose }: { flag: Flag | null; onClose: () => void }) {
           )}
         </Load>
       ) : null}
-    </Dialog>
+    </BottomSheet>
   );
 }
 

@@ -2,7 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { api, hasSession, signOut, whenSignedOut } from './api';
+import { BottomSheet } from './BottomSheet';
 import { words } from './format';
+import { LookContext, type Look } from './look';
 import { Activity } from './pages/Activity';
 import { Analytics } from './pages/Analytics';
 import { Experiments } from './pages/Experiments';
@@ -16,41 +18,42 @@ import { Prices } from './pages/Prices';
 import { Regions } from './pages/Regions';
 import { Revenue } from './pages/Revenue';
 import { SignIn } from './pages/SignIn';
+import { Rodo, Scene, Stage, Sticker } from './Rodo';
 import type { Me, Role } from './types';
 import { Badge } from './ui';
 
-type Item = { path: string; title: string; roles: Role[]; page: (me: Me, id?: string) => ReactNode };
+type Item = Look & { path: string; title: string; roles: Role[]; page: (me: Me, id?: string) => ReactNode };
 
 const ADMIN: Role[] = ['admin'];
 const NAV: { group: string; items: Item[] }[] = [
   {
     group: '',
-    items: [{ path: 'overview', title: 'Overview', roles: ADMIN, page: (me) => <Overview me={me} /> }],
+    items: [{ path: 'overview', title: 'Overview', field: 'yolk', sticker: 'house', roles: ADMIN, page: (me) => <Overview me={me} /> }],
   },
   {
     group: 'The app',
     items: [
-      { path: 'features', title: 'App features', roles: ADMIN, page: () => <Features /> },
-      { path: 'experiments', title: 'Experiments', roles: ADMIN, page: () => <Experiments /> },
-      { path: 'regions', title: 'Countries', roles: ADMIN, page: () => <Regions /> },
-      { path: 'foods', title: 'Foods', roles: ['admin', 'nutrition_data_manager'], page: (_, id) => <Foods id={id} /> },
+      { path: 'features', title: 'App features', field: 'leaf', sticker: 'phone', roles: ADMIN, page: () => <Features /> },
+      { path: 'experiments', title: 'Experiments', field: 'lilac', sticker: 'target', roles: ADMIN, page: () => <Experiments /> },
+      { path: 'regions', title: 'Countries', field: 'sky', sticker: 'globe', roles: ADMIN, page: () => <Regions /> },
+      { path: 'foods', title: 'Foods', field: 'peach', sticker: 'pot', roles: ['admin', 'nutrition_data_manager'], page: (_, id) => <Foods id={id} /> },
     ],
   },
   {
     group: 'Money',
     items: [
-      { path: 'prices', title: 'Prices', roles: ADMIN, page: (me) => <Prices me={me} /> },
-      { path: 'plans', title: 'Plans', roles: ADMIN, page: () => <Plans /> },
-      { path: 'revenue', title: 'Revenue', roles: ADMIN, page: () => <Revenue /> },
+      { path: 'prices', title: 'Prices', field: 'yolk', sticker: 'wallet', roles: ADMIN, page: (me) => <Prices me={me} /> },
+      { path: 'plans', title: 'Plans', field: 'leaf', sticker: 'calendar', roles: ADMIN, page: () => <Plans /> },
+      { path: 'revenue', title: 'Revenue', field: 'sky', sticker: 'chart', roles: ADMIN, page: () => <Revenue /> },
     ],
   },
   {
     group: 'People',
     items: [
-      { path: 'users', title: 'Users', roles: ADMIN, page: (me, id) => <People me={me} id={id} /> },
-      { path: 'feedback', title: 'Feedback', roles: ['admin', 'nutrition_data_manager'], page: (_, id) => <Feedback id={id} /> },
-      { path: 'analytics', title: 'Analytics', roles: ['admin', 'analyst'], page: () => <Analytics /> },
-      { path: 'activity', title: 'Activity log', roles: ADMIN, page: () => <Activity /> },
+      { path: 'users', title: 'Users', field: 'peach', sticker: 'person', roles: ADMIN, page: (me, id) => <People me={me} id={id} /> },
+      { path: 'feedback', title: 'Feedback', field: 'lilac', sticker: 'chat', roles: ['admin', 'nutrition_data_manager'], page: (_, id) => <Feedback id={id} /> },
+      { path: 'analytics', title: 'Analytics', field: 'sky', sticker: 'search', roles: ['admin', 'analyst'], page: () => <Analytics /> },
+      { path: 'activity', title: 'Activity log', field: 'yolk', sticker: 'clock', roles: ADMIN, page: () => <Activity /> },
     ],
   },
 ];
@@ -116,23 +119,33 @@ function Shell() {
   }, [current]);
 
   if (me.error && !me.data) {
+    const refused = 'status' in me.error && me.error.status === 403;
     return (
-      <main className="gate">
-        <h1>{'status' in me.error && me.error.status === 403 ? 'This account cannot open the dashboard' : 'The dashboard could not open'}</h1>
-        <p>{'status' in me.error && me.error.status === 403 ? 'An admin has to give it a staff role first.' : me.error.message}</p>
-        <div className="row">
-          <button className="button" onClick={() => void me.refetch()}>
-            Try again
-          </button>
-          <button className="button quiet" onClick={() => void signOut()}>
-            Sign out
-          </button>
-        </div>
+      <Stage
+        title={refused ? 'This account cannot open the dashboard' : 'The dashboard could not open'}
+        intro={refused ? 'An admin has to give it a staff role first.' : me.error.message}
+        scene={<Scene says="Not yet" left="lock" right="alert" mood="calm" />}>
+        <button className="button large" onClick={() => void me.refetch()}>
+          Try again
+        </button>
+        <button className="button quiet large" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </Stage>
+    );
+  }
+  if (!me.data || !current) {
+    return (
+      <main className="opening" role="status">
+        <Rodo size={120} />
+        Opening the dashboard…
       </main>
     );
   }
-  if (!me.data || !current) return <main className="gate" role="status">Opening the dashboard…</main>;
 
+  const pages = (
+    <Nav groups={allowed} current={current} me={me.data} onPick={() => setMenu(false)} />
+  );
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>
@@ -140,37 +153,52 @@ function Shell() {
       </a>
       <aside>
         <div className="brand">
-          <img src="/email/rodo.png" alt="" width={36} height={36} />
+          <Rodo size={44} reactTo={current.path} />
           <span>NutriQ Admin</span>
-          <button className="button quiet menu" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>
+          <button className="button quiet menu" aria-haspopup="dialog" onClick={() => setMenu(true)}>
             Menu
           </button>
         </div>
-        <nav id="nav" className={menu ? 'open' : undefined} aria-label="Pages">
-          {allowed.map((g) => (
-            <div key={g.group}>
-              {g.group ? <h2>{g.group}</h2> : null}
-              {g.items.map((i) => (
-                <a key={i.path} href={`#/${i.path}`} aria-current={i === current ? 'page' : undefined} onClick={() => setMenu(false)}>
-                  {i.title}
-                </a>
-              ))}
-            </div>
-          ))}
-          <div className="who">
-            <span>{me.data.email}</span>
-            <small>
-              {words(me.data.role)} <Badge>{words(me.data.setup.environment)}</Badge>
-            </small>
-            <button className="link" onClick={() => void signOut()}>
-              Sign out
-            </button>
-          </div>
-        </nav>
+        {pages}
       </aside>
-      <main id="main" tabIndex={-1} key={current.path}>
-        {current.page(me.data, id)}
-      </main>
+      <LookContext value={current}>
+        <main id="main" tabIndex={-1} key={current.path}>
+          {current.page(me.data, id)}
+        </main>
+        {menu ? (
+          <BottomSheet title="Pages" mood="happy" onClose={() => setMenu(false)}>
+            {pages}
+          </BottomSheet>
+        ) : null}
+      </LookContext>
     </div>
+  );
+}
+
+/** Every page this role may open. Beside the page on a wide screen, in a sheet on a phone. */
+function Nav({ groups, current, me, onPick }: { groups: { group: string; items: Item[] }[]; current: Item; me: Me; onPick: () => void }) {
+  return (
+    <nav aria-label="Pages">
+      {groups.map((g) => (
+        <div key={g.group}>
+          {g.group ? <h2>{g.group}</h2> : null}
+          {g.items.map((i) => (
+            <a key={i.path} href={`#/${i.path}`} className={i === current ? i.field : undefined} aria-current={i === current ? 'page' : undefined} onClick={onPick}>
+              <Sticker name={i.sticker} size={28} />
+              {i.title}
+            </a>
+          ))}
+        </div>
+      ))}
+      <div className="who">
+        <span>{me.email}</span>
+        <small>
+          {words(me.role)} <Badge>{words(me.setup.environment)}</Badge>
+        </small>
+        <button className="link" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </div>
+    </nav>
   );
 }

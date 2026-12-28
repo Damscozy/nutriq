@@ -33,7 +33,7 @@ function Setup({ me }: { me: Me }) {
 export function Overview({ me }: { me: Me }) {
   const q = useQuery({ queryKey: ['overview'], queryFn: () => api.get<Data>('/admin/overview'), refetchInterval: 60_000 });
   return (
-    <Page title="Overview">
+    <Page title="Overview" lead={{ label: 'accounts', value: q.data ? number(q.data.users.total) : '–' }}>
       <Load query={q}>
         {(d) => {
           const real = d.subscribers.filter((s) => s.environment === 'production' && PAYING.includes(s.status));
@@ -55,12 +55,12 @@ export function Overview({ me }: { me: Me }) {
                 </Notice>
               ) : null}
               <div className="stats">
-                <Stat label="Accounts" value={number(d.users.total)} note={`${number(d.users.onboarded)} finished onboarding`} />
                 <Stat
                   label="New in 7 days"
                   value={number(d.users.last_7_days)}
                   note={change === null ? `${number(d.users.previous_7_days)} the week before` : `${change >= 0 ? '+' : ''}${change}% on the week before`}
                 />
+                <Stat label="Finished onboarding" value={number(d.users.onboarded)} note={`of ${number(d.users.total)} accounts`} />
                 <Stat label="Paying" value={number(paying)} note={`${number(trials)} on a free trial${test ? `, ${number(test)} test purchases` : ''}`} />
                 <Stat label="Open feedback" value={number(d.open_feedback)} note={<a href="#/feedback">Open the inbox</a>} />
               </div>

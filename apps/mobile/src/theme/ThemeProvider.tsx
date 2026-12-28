@@ -19,7 +19,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const preference = usePreferencesStore((s) => s.theme);
   // The phone's own parts (switches, dialogs, keyboard, time picker) follow the app's choice too.
-  useEffect(() => Appearance.setColorScheme(preference === 'system' ? 'auto' : preference), [preference]);
+  // React Native Web has no such call.
+  useEffect(() => Appearance.setColorScheme?.(preference === 'system' ? 'auto' : preference), [preference]);
   const scheme = resolveScheme(preference, system);
   const theme = useMemo(() => (scheme === 'dark' ? darkTheme : lightTheme), [scheme]);
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;

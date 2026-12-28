@@ -2,9 +2,10 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useRef, useState } from 'react';
 
 import { api } from '../api';
+import { BottomSheet } from '../BottomSheet';
 import { dateTime, date, number, words } from '../format';
 import type { Food, FoodDetail, FoodQuality, ImportJob } from '../types';
-import { Badge, Confirm, Dialog, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Stat, Table, useAction, type Tone } from '../ui';
+import { Badge, Confirm, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Stat, Table, useAction, type Tone } from '../ui';
 
 const tone = (s: string): Tone => (s === 'verified' ? 'good' : s === 'rejected' ? 'bad' : s === 'incomplete' || s === 'unverified' ? 'warn' : 'plain');
 
@@ -136,7 +137,7 @@ function Imports() {
         )}
       </Load>
       {open ? (
-        <Dialog title="Foods that were not imported" onClose={() => setOpen(null)} wide>
+        <BottomSheet title="Foods that were not imported" onClose={() => setOpen(null)} wide>
           <Load query={detail}>
             {(d) => (
               <Table label="Problems" head={['Row', 'Food', 'Problem']} empty="No problems.">
@@ -153,7 +154,7 @@ function Imports() {
               </Table>
             )}
           </Load>
-        </Dialog>
+        </BottomSheet>
       ) : null}
     </Section>
   );
@@ -164,7 +165,7 @@ function Edit({ f, onClose }: { f: FoodDetail; onClose: () => void }) {
   const [description, setDescription] = useState(f.description);
   const save = useAction(() => api.patch(`/admin/foods/${f.id}`, { ...(name !== f.name ? { name } : {}), ...(description !== f.description ? { description } : {}) }), 'Food saved.');
   return (
-    <Dialog title={`Edit ${f.name}`} onClose={onClose}>
+    <BottomSheet title={`Edit ${f.name}`} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -186,7 +187,7 @@ function Edit({ f, onClose }: { f: FoodDetail; onClose: () => void }) {
           </button>
         </div>
       </form>
-    </Dialog>
+    </BottomSheet>
   );
 }
 
@@ -196,7 +197,7 @@ function ReviewData({ f, onClose }: { f: FoodDetail; onClose: () => void }) {
   const [notes, setNotes] = useState('');
   const save = useAction(() => api.post(`/admin/foods/${f.id}/review`, { verification_status: verdict, notes }), 'Review recorded.');
   return (
-    <Dialog title={`Review the nutrition data of ${f.name}`} onClose={onClose}>
+    <BottomSheet title={`Review the nutrition data of ${f.name}`} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -224,7 +225,7 @@ function ReviewData({ f, onClose }: { f: FoodDetail; onClose: () => void }) {
           </button>
         </div>
       </form>
-    </Dialog>
+    </BottomSheet>
   );
 }
 

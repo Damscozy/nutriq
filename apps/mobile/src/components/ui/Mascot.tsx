@@ -10,33 +10,22 @@ import Svg, { ClipPath, Defs, Path } from 'react-native-svg';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { stickerColors as k } from '@/theme';
 import { useGlide } from './motion';
-import { PEPPER_PATH, STICKERS, StickerShapes } from './Sticker';
+import { StickerShapes } from './Sticker';
+import { mitt, MOUTHS, OPEN, PEPPER_PATH, SHUT, SMILING, STICKERS, UNDERSIDE, type Mood } from './stickerShapes';
 
-/** `peek` hides both eyes behind its hands; `sneak` lowers one of them. */
-export type Mood = 'calm' | 'happy' | 'laugh' | 'asleep' | 'peek' | 'sneak';
-
-const MOUTHS: Record<Mood, string> = {
-  calm: 'M43 63c4 4 10 4 14 0',
-  happy: 'M41 61c3 9 15 9 18 0z',
-  laugh: 'M39 60c1 15 21 15 22 0z',
-  asleep: 'M47 65h6',
-  peek: 'M46 67c3 2 5 2 8 0',
-  sneak: 'M46 67c3 3 6 2 9-1',
-};
-const OPEN = 'M38 52v1.5M62 52v1.5';
-const SHUT = 'M33 53c2 3 8 3 10 0M57 53c2 3 8 3 10 0';
-const SMILING = 'M33 54c2-4 8-4 10 0M57 54c2-4 8-4 10 0';
+export type { Mood };
 
 const native = Platform.OS !== 'web';
 
 /** A mitt that waits out of sight below and comes up over one eye. */
 function Hand({ x, size, up }: { x: number; size: number; up: number }) {
   const glide = useGlide('transform', 'opacity');
+  const { hand, fingers } = mitt(x);
   return (
     <Reanimated.View style={[glide, { position: 'absolute', opacity: up ? 1 : 0, transform: [{ translateY: size * 0.4 * (1 - up) }] }]}>
       <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Path d={`M${x - 9} 68v-13a9 10 0 0 1 18 0v13a9 7 0 0 1-18 0z`} fill={k.coral} stroke={k.white} strokeWidth={3} />
-        <Path d={`M${x - 3} 47v6M${x + 3} 47v6`} stroke={k.white} strokeWidth={2} strokeLinecap="round" />
+        <Path d={hand} fill={k.coral} stroke={k.white} strokeWidth={3} />
+        <Path d={fingers} stroke={k.white} strokeWidth={2} strokeLinecap="round" />
       </Svg>
     </Reanimated.View>
   );
@@ -126,7 +115,7 @@ export const Mascot = memo(function Mascot({
             </ClipPath>
           </Defs>
           <StickerShapes shapes={STICKERS.pepper} />
-          <Path d="M10 72c20 14 60 14 82-6v34H10z" fill={k.tomatoDeep} clipPath={`url(#${clip})`} />
+          <Path d={UNDERSIDE} fill={k.tomatoDeep} clipPath={`url(#${clip})`} />
           <Path d={eyes} stroke={k.ink} strokeWidth={eyes === OPEN ? 7.5 : 4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <Path d="M27 62h3M70 62h3" stroke={k.blush} strokeWidth={6} strokeLinecap="round" />
           <Path d={MOUTHS[face]} stroke={k.ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill={openMouth ? k.white : 'none'} />

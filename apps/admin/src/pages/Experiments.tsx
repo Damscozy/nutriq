@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { api } from '../api';
+import { BottomSheet } from '../BottomSheet';
 import { date, number, words } from '../format';
 import { list, Targets, TargetSummary } from '../targets';
 import type { Experiment, ExperimentResults } from '../types';
-import { Badge, Confirm, Dialog, Field, fieldError, Load, Notice, OtherErrors, Page, Table, useAction, type Tone } from '../ui';
+import { Badge, Confirm, Empty, Field, fieldError, Load, Notice, OtherErrors, Page, Table, useAction, type Tone } from '../ui';
 
 const TONE: Record<Experiment['status'], Tone> = { draft: 'plain', running: 'good', paused: 'warn', completed: 'good', rolled_back: 'plain' };
 type Step = 'start' | 'pause' | 'complete' | 'rollback';
@@ -47,7 +48,7 @@ function Create({ onClose }: { onClose: () => void }) {
     </Field>
   );
   return (
-    <Dialog title="New experiment" onClose={onClose} wide>
+    <BottomSheet title="New experiment" onClose={onClose} wide>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -80,7 +81,7 @@ function Create({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </form>
-    </Dialog>
+    </BottomSheet>
   );
 }
 
@@ -168,7 +169,7 @@ export function Experiments() {
           New experiment
         </button>
       }>
-      <Load query={q}>{(d) => (d.experiments.length ? <div className="stack">{d.experiments.map((e) => <Item key={e.key} e={e} />)}</div> : <p className="empty">No experiments yet.</p>)}</Load>
+      <Load query={q}>{(d) => (d.experiments.length ? <div className="stack">{d.experiments.map((e) => <Item key={e.key} e={e} />)}</div> : <Empty>No experiments yet.</Empty>)}</Load>
       {open ? <Create onClose={() => setOpen(false)} /> : null}
     </Page>
   );

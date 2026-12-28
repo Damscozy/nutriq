@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { api } from '../api';
+import { BottomSheet } from '../BottomSheet';
 import { words } from '../format';
 import { list } from '../targets';
 import type { Currency, Region } from '../types';
-import { Badge, Dialog, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Switch, Table, useAction } from '../ui';
+import { Badge, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Switch, Table, useAction } from '../ui';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -38,7 +39,7 @@ function Edit({ r, currencies, onClose }: { r: Region; currencies: Currency[]; o
   );
   const plain = (v: string[]): [string, string][] => v.map((x) => [x, words(x)]);
   return (
-    <Dialog title={`Edit ${r.name}`} onClose={onClose} wide>
+    <BottomSheet title={`Edit ${r.name}`} onClose={onClose} wide>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -81,7 +82,7 @@ function Edit({ r, currencies, onClose }: { r: Region; currencies: Currency[]; o
           </button>
         </div>
       </form>
-    </Dialog>
+    </BottomSheet>
   );
 }
 
