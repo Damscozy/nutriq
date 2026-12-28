@@ -17,7 +17,7 @@ describe('ListSection & ListRow', () => {
     const onToggle = jest.fn();
     await wrap(
       <ListSection title="Account">
-        <ListRow title="Profile" subtitle="Edit details" icon="plate" field="mint" onPress={onPress} />
+        <ListRow title="Profile" subtitle="Edit details" icon="plate" field="leaf" onPress={onPress} />
         <ListRow title="Check" action="Verify" tone="warning" onPress={onPress} />
         <ListRow title="Notifications" subtitle="Daily" toggle={{ value: true, onChange: onToggle }} />
         <ListRow title="Danger" tone="error" full disabled>

@@ -51,7 +51,7 @@ describe('API endpoint wrappers', () => {
     await authApi.verifyEmail('123456');
     await authApi.resendVerification();
     await authApi.forgotPassword('a@b.com');
-    await authApi.resetPassword({ token: 't', password: 'Password1', confirm_password: 'Password1' });
+    await authApi.resetPassword({ token: 't', new_password: 'Password1', confirm_password: 'Password1' });
 
     await accountApi.me();
     await accountApi.deleteAccount({ confirm: 'DELETE' });

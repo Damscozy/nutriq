@@ -36,7 +36,7 @@ describe('onboarding sections', () => {
     const onChange = jest.fn();
     await wrap(
       <FoodPreferencesSection
-        value={{ food_categories: ['nigerian'], food_preference_notes: 'Love jollof' }}
+        value={{ food_categories: ['nigerian'], cuisines: [], food_preference_notes: 'Love jollof' }}
         onChange={onChange}
         errors={{}}
       />,
@@ -57,7 +57,7 @@ describe('onboarding sections', () => {
             { slot: 'breakfast', label: 'Breakfast', time: '07:30', enabled: true },
             { slot: 'custom', label: 'Pre-workout', time: '16:00', enabled: true },
           ],
-          meal_preferences: { breakfast: 'light', lunch: 'moderate', dinner: 'light', snacks: 'one' },
+          meal_preferences: { breakfast: 'light', lunch: 'light', dinner: 'light', snacks: 'one' },
           wake_time: '06:30',
           sleep_time: '22:30',
           timezone: 'Africa/Lagos',

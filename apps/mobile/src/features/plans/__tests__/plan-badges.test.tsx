@@ -26,15 +26,17 @@ describe('plan SourceBadge & ValidationPanel', () => {
         <ValidationPanel
           validation={{
             valid: true,
+            checked_at: '2026-12-28T10:00:00Z',
             issues: [],
           }}
         />
         <ValidationPanel
           validation={{
             valid: false,
+            checked_at: '2026-12-28T10:00:00Z',
             issues: [
-              { code: 'LOW_CAL', severity: 'error', message: 'Too few calories', date: '2026-12-28' },
-              { code: 'LOW_FIBER', severity: 'warning', message: 'Low fiber' },
+              { code: 'LOW_CAL', severity: 'error', message: 'Too few calories', meal_id: null, date: '2026-12-28' },
+              { code: 'LOW_FIBER', severity: 'warning', message: 'Low fiber', meal_id: null, date: null },
             ],
           }}
           onValidate={onValidate}
@@ -48,8 +50,9 @@ describe('plan SourceBadge & ValidationPanel', () => {
     expect(screen.getByText('• Too few calories (2026-12-28)')).toBeTruthy();
     expect(screen.getByText('⚠︎ Low fiber')).toBeTruthy();
 
-    const buttons = screen.getAllByRole('button', { name: 'Check again' });
-    await fireEvent.press(buttons[0]);
+    const [firstBtn] = screen.getAllByRole('button', { name: 'Check again' });
+    if (!firstBtn) throw new Error('Expected Check again button');
+    await fireEvent.press(firstBtn);
     expect(onValidate).toHaveBeenCalledTimes(1);
   });
 });
