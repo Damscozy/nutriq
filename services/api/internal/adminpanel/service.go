@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/nutriq/backend/internal/auth"
 	"github.com/nutriq/backend/internal/database"
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/httpx"
@@ -35,12 +36,15 @@ type Setup struct {
 }
 
 type Service struct {
-	Q     *db.Queries
-	Tx    database.TxRunner
-	Subs  *subscriptions.Service
-	Store Pricer // nil when REVENUECAT_V2_API_KEY is not set
-	Setup Setup
-	Now   func() time.Time
+	Q    *db.Queries
+	Tx   database.TxRunner
+	Subs *subscriptions.Service
+	Auth *auth.Service
+	// AdminURL is the dashboard's own address, for emails to staff.
+	AdminURL string
+	Store    Pricer // nil when REVENUECAT_V2_API_KEY is not set
+	Setup    Setup
+	Now      func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -200,6 +204,8 @@ type Person struct {
 	Tier               string    `json:"tier"`
 	SubscriptionStatus string    `json:"subscription_status"`
 	CreatedAt          time.Time `json:"created_at"`
+	// InviteExpiresAt is set until an invited person has chosen their own password.
+	InviteExpiresAt *time.Time `json:"invite_expires_at"`
 }
 
 type PeopleFilter struct {
@@ -241,7 +247,7 @@ func (s *Service) People(ctx context.Context, f PeopleFilter) (People, error) {
 		}
 		out.Items = append(out.Items, Person{ID: r.ID, Email: r.Email, FullName: r.FullName, Role: r.Role, Status: r.Status,
 			EmailVerified: r.EmailVerified, AuthProvider: r.AuthProvider, Onboarded: r.OnboardingCompleted, CountryCode: r.CountryCode,
-			Tier: r.Tier, SubscriptionStatus: r.SubscriptionStatus, CreatedAt: r.CreatedAt.UTC()})
+			Tier: r.Tier, SubscriptionStatus: r.SubscriptionStatus, CreatedAt: r.CreatedAt.UTC(), InviteExpiresAt: r.TempPasswordExpiresAt})
 	}
 	return out, nil
 }
@@ -271,19 +277,20 @@ func (s *Service) transactions(ctx context.Context, uid *uuid.UUID, limit int32)
 }
 
 type PersonDetail struct {
-	ID            uuid.UUID                   `json:"id"`
-	Email         string                      `json:"email"`
-	FullName      string                      `json:"full_name"`
-	Role          string                      `json:"role"`
-	Status        string                      `json:"status"`
-	EmailVerified bool                        `json:"email_verified"`
-	AuthProvider  string                      `json:"auth_provider"`
-	Onboarded     bool                        `json:"onboarded"`
-	CreatedAt     time.Time                   `json:"created_at"`
-	LastSessionAt *time.Time                  `json:"last_session_at"`
-	Subscription  subscriptions.Status        `json:"subscription"`
-	History       []subscriptions.HistoryItem `json:"history"`
-	Transactions  []Transaction               `json:"transactions"`
+	ID              uuid.UUID                   `json:"id"`
+	Email           string                      `json:"email"`
+	FullName        string                      `json:"full_name"`
+	Role            string                      `json:"role"`
+	Status          string                      `json:"status"`
+	EmailVerified   bool                        `json:"email_verified"`
+	AuthProvider    string                      `json:"auth_provider"`
+	Onboarded       bool                        `json:"onboarded"`
+	CreatedAt       time.Time                   `json:"created_at"`
+	LastSessionAt   *time.Time                  `json:"last_session_at"`
+	InviteExpiresAt *time.Time                  `json:"invite_expires_at"`
+	Subscription    subscriptions.Status        `json:"subscription"`
+	History         []subscriptions.HistoryItem `json:"history"`
+	Transactions    []Transaction               `json:"transactions"`
 }
 
 func (s *Service) Person(ctx context.Context, id uuid.UUID) (PersonDetail, error) {
@@ -292,7 +299,7 @@ func (s *Service) Person(ctx context.Context, id uuid.UUID) (PersonDetail, error
 		return PersonDetail{}, err
 	}
 	out := PersonDetail{ID: u.ID, Email: u.Email, FullName: u.FullName, Role: u.Role, Status: u.Status, EmailVerified: u.EmailVerified,
-		AuthProvider: u.AuthProvider, Onboarded: u.OnboardingCompleted, CreatedAt: u.CreatedAt.UTC()}
+		AuthProvider: u.AuthProvider, Onboarded: u.OnboardingCompleted, CreatedAt: u.CreatedAt.UTC(), InviteExpiresAt: u.TempPasswordExpiresAt}
 	if t, err := s.Q.LastSessionAt(ctx, id); err == nil {
 		out.LastSessionAt = &t
 	} else if !database.IsNotFound(err) {
@@ -331,14 +338,7 @@ func (s *Service) SetAccess(ctx context.Context, actor, id uuid.UUID, in AccessI
 	if actor == id {
 		return conflict("You cannot change your own access. Ask another admin.")
 	}
-	return s.Tx.InTx(ctx, func(q *db.Queries) error {
-		admins, err := q.AdminLockAdmins(ctx)
-		if err != nil {
-			return err
-		}
-		if !slices.Contains(admins, actor) {
-			return httpx.ErrForbidden // demoted by another admin a moment ago
-		}
+	return s.staff(ctx, actor, func(q *db.Queries) error {
 		u, err := found(q.GetUserByID(ctx, id))
 		if err != nil {
 			return err
@@ -350,11 +350,14 @@ func (s *Service) SetAccess(ctx context.Context, actor, id uuid.UUID, in AccessI
 		if len(changes) == 0 {
 			return nil
 		}
+		if u.TempPasswordExpiresAt != nil && u.Role != "user" && role == "user" {
+			return conflict("This person has an open invite. Cancel the invite instead.")
+		}
 		if status == "suspended" && role != "user" {
 			return conflict("Remove this person's role before suspending them.")
 		}
 		if role != "user" && u.Role == "user" && !u.EmailVerified {
-			return conflict("This person has not verified their email address yet.")
+			return conflict("This person has not verified their email address yet. Send them an invite instead.")
 		}
 		if _, err := q.AdminUpdateUserAccess(ctx, db.AdminUpdateUserAccessParams{ID: id, Role: role, Status: status}); err != nil {
 			return err

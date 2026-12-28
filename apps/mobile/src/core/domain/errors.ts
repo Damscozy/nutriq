@@ -14,6 +14,8 @@ const USER_MESSAGES: Record<AnyErrorCode, string> = {
   NOT_FOUND: 'We couldn’t find what you were looking for. It may have been removed.',
   CONFLICT: 'This was changed elsewhere. Please refresh and try again.',
   ACCOUNT_DISABLED: 'This account is not active. Contact support if you think this is a mistake.',
+  PASSWORD_CHANGE_REQUIRED: 'This password is temporary. Use Forgot password to choose your own, or sign in to the admin dashboard first.',
+  TEMP_PASSWORD_EXPIRED: 'This temporary password has expired. Use Forgot password to choose your own.',
   SERVICE_UNAVAILABLE: 'This service is temporarily unavailable. Please try again shortly.',
   NOT_IMPLEMENTED: 'This feature is not available yet.',
   EMAIL_TAKEN: 'An account with this email already exists. Try signing in instead.',

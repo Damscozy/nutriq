@@ -25,7 +25,7 @@ ORDER BY a.created_at DESC
 LIMIT sqlc.arg(lim);
 
 -- name: AdminListUsers :many
-SELECT u.id, u.email::text AS email, u.full_name, u.role, u.status, u.email_verified, u.auth_provider, u.onboarding_completed, u.created_at,
+SELECT u.id, u.email::text AS email, u.full_name, u.role, u.status, u.email_verified, u.auth_provider, u.onboarding_completed, u.created_at, u.temp_password_expires_at,
        coalesce(p.country_code, '')::text AS country_code,
        (CASE WHEN s.tier IS NULL OR s.status IN ('expired', 'revoked') OR (s.expires_at <= now()
              AND coalesce(s.grace_period_expires_at, '-infinity') <= now()) THEN 'free' ELSE s.tier END)::text AS tier,

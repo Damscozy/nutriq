@@ -159,7 +159,8 @@ the AI provider is not configured or the user requests regeneration without AI).
 |---|---|---|---|
 | GET | `/auth/config` **public** | – | `200 { password_policy, google_enabled, terms_version, privacy_version, email_verification }` |
 | POST | `/auth/register` **public** | `{full_name, email, password, confirm_password, accept_terms: true}` (password policy from `PASSWORD_*` env, default ≥ 8 chars with a letter and a number) | `201 AuthResponse` (email_verified=false; a 6-digit code is emailed; Terms + Privacy acceptance recorded) |
-| POST | `/auth/login` **public** | `{email, password}` | `200 AuthResponse`; `401 INVALID_CREDENTIALS` (same for unknown email); `403 ACCOUNT_DISABLED` only after a correct password |
+| POST | `/auth/login` **public** | `{email, password}` | `200 AuthResponse`; `401 INVALID_CREDENTIALS` (same for unknown email); `403 ACCOUNT_DISABLED` only after a correct password. A correct temporary password (staff invite) never starts a session: `403 PASSWORD_CHANGE_REQUIRED` and a 6-digit code by email, or `403 TEMP_PASSWORD_EXPIRED` |
+| POST | `/auth/first-password` **public** | `{email, temporary_password, code, new_password, confirm_password}` | `200 AuthResponse`; also verifies the email. `409` if the password was already chosen |
 | POST | `/auth/google` **public** | `{id_token, accept_terms?}` | `200/201 AuthResponse`. Token verified server-side (RS256 via Google JWKS, iss, aud ∈ `GOOGLE_CLIENT_IDS`, exp/iat, email_verified). New accounts need `accept_terms`. `503 NOT_CONFIGURED` without client IDs |
 | POST | `/auth/refresh` **public** | `{refresh_token}` | `200 AuthTokens` |
 | POST | `/auth/logout` | `{refresh_token}` | `204` (revokes that session) |
@@ -167,7 +168,7 @@ the AI provider is not configured or the user requests regeneration without AI).
 | GET | `/auth/me` | – | `200 User` (alias of `/me`) |
 | POST | `/auth/verify-email` | `{code}` | `200 User` |
 | POST | `/auth/resend-verification` | – | `204` |
-| POST | `/auth/forgot-password` **public** | `{email}` | `202` always (no user enumeration) |
+| POST | `/auth/forgot-password` **public** | `{email, client?}` (`admin`: the link opens the dashboard at `ADMIN_URL`) | `202` always (no user enumeration) |
 | POST | `/auth/reset-password` **public** | `{token, new_password, confirm_password}` | `204`; single use; revokes all sessions |
 
 Verification codes: 6 digits, 15 min expiry, max 5 attempts, stored hashed. Password reset: a 256-bit random
@@ -520,6 +521,9 @@ For `apps/admin` (docs/admin-dashboard.md). `GET /admin/me` → `{ id, email, fu
 - `GET /admin/users?q&role&status&paid&before&before_id&limit`; `GET /admin/users/{id}`;
   `PATCH /admin/users/{id}` `{ role?, status?: active|suspended, reason }` → 204 (never your own account; suspending ends
   sessions); `POST /admin/users/{id}/sign-out` → 204; `POST /admin/users/{id}/sync-purchases`.
+- `POST /admin/invites` `{ email, full_name, role }` → `{ user_id, expires_at, email_sent }`. `expires_at` is null when the person
+  already had a verified account and keeps their password. `POST /admin/users/{id}/invite` sends an open invite again;
+  `DELETE` cancels it. 30 invite calls an hour per admin. Users carry `invite_expires_at` until they choose a password.
 - `GET /admin/plans`; `PATCH /admin/plans/{code}` `{ name?, is_active?, recommended?, sort_order? }` (never changes what
   the store charges); `PATCH /admin/plan-features/{code}` `{ name?, description?, available? }` → 204;
   `PUT /admin/plan-features/{code}/tiers/{tier}` `{ granted, daily_limit }` → 204.

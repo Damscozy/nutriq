@@ -19,6 +19,8 @@ const (
 	CodeConflict            = "CONFLICT"
 	CodeEmailTaken          = "EMAIL_TAKEN"
 	CodeAccountDisabled     = "ACCOUNT_DISABLED"
+	CodePasswordChange      = "PASSWORD_CHANGE_REQUIRED"
+	CodeTempPasswordExpired = "TEMP_PASSWORD_EXPIRED"
 	CodeFeatureDisabled     = "FEATURE_DISABLED"
 	CodeNotConfigured       = "NOT_CONFIGURED"
 	CodeServiceUnavailable  = "SERVICE_UNAVAILABLE"

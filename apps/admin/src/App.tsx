@@ -17,7 +17,7 @@ import { Plans } from './pages/Plans';
 import { Prices } from './pages/Prices';
 import { Regions } from './pages/Regions';
 import { Revenue } from './pages/Revenue';
-import { SignIn } from './pages/SignIn';
+import { ResetPassword, SignIn } from './pages/SignIn';
 import { Rodo, Scene, Stage, Sticker } from './Rodo';
 import type { Me, Role } from './types';
 import { Badge } from './ui';
@@ -92,6 +92,14 @@ function useIdleSignOut(active: boolean) {
 
 export function App() {
   const [signedIn, setSignedIn] = useState(hasSession);
+  const [notice, setNotice] = useState('');
+  // The link in a reset email. The token leaves the address bar as soon as it is read.
+  const linked = /^#\/reset-password\?token=([\w-]+)$/.exec(useHash())?.[1];
+  const [reset, setReset] = useState(linked);
+  if (linked && linked !== reset) setReset(linked);
+  useEffect(() => {
+    if (linked) history.replaceState(null, '', '#/');
+  }, [linked]);
   const qc = useQueryClient();
   useEffect(
     () =>
@@ -102,7 +110,14 @@ export function App() {
     [qc],
   );
   useIdleSignOut(signedIn);
-  return signedIn ? <Shell /> : <SignIn onDone={() => setSignedIn(true)} />;
+  if (reset) {
+    const leave = (said: string) => {
+      setNotice(said);
+      setReset(undefined);
+    };
+    return <ResetPassword token={reset} onDone={() => leave('Your password is changed. Sign in with the new one.')} onLeave={() => leave('')} />;
+  }
+  return signedIn ? <Shell /> : <SignIn notice={notice} onDone={() => { setNotice(''); setSignedIn(true); }} />;
 }
 
 function Shell() {

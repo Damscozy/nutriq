@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -14,7 +15,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, password_hash, full_name, first_name, auth_provider, email_verified, email_verified_at)
 VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $6 THEN now() END)
-RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role
+RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role, temp_password_expires_at
 `
 
 type CreateUserParams struct {
@@ -50,6 +51,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Status,
 		&i.EmailVerifiedAt,
 		&i.Role,
+		&i.TempPasswordExpiresAt,
 	)
 	return i, err
 }
@@ -107,7 +109,7 @@ func (q *Queries) GetSubscription(ctx context.Context, userID uuid.UUID) (Subscr
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role FROM users WHERE email = $1
+SELECT id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role, temp_password_expires_at FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -127,12 +129,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.Status,
 		&i.EmailVerifiedAt,
 		&i.Role,
+		&i.TempPasswordExpiresAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role FROM users WHERE id = $1
+SELECT id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role, temp_password_expires_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -152,13 +155,14 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.Status,
 		&i.EmailVerifiedAt,
 		&i.Role,
+		&i.TempPasswordExpiresAt,
 	)
 	return i, err
 }
 
 const setEmailVerified = `-- name: SetEmailVerified :one
 UPDATE users SET email_verified = true, email_verified_at = COALESCE(email_verified_at, now()), updated_at = now()
-WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role
+WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role, temp_password_expires_at
 `
 
 func (q *Queries) SetEmailVerified(ctx context.Context, id uuid.UUID) (User, error) {
@@ -178,12 +182,13 @@ func (q *Queries) SetEmailVerified(ctx context.Context, id uuid.UUID) (User, err
 		&i.Status,
 		&i.EmailVerifiedAt,
 		&i.Role,
+		&i.TempPasswordExpiresAt,
 	)
 	return i, err
 }
 
 const setOnboardingCompleted = `-- name: SetOnboardingCompleted :one
-UPDATE users SET onboarding_completed = true, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role
+UPDATE users SET onboarding_completed = true, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role, temp_password_expires_at
 `
 
 func (q *Queries) SetOnboardingCompleted(ctx context.Context, id uuid.UUID) (User, error) {
@@ -203,12 +208,13 @@ func (q *Queries) SetOnboardingCompleted(ctx context.Context, id uuid.UUID) (Use
 		&i.Status,
 		&i.EmailVerifiedAt,
 		&i.Role,
+		&i.TempPasswordExpiresAt,
 	)
 	return i, err
 }
 
 const setPasswordHash = `-- name: SetPasswordHash :exec
-UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1
+UPDATE users SET password_hash = $2, temp_password_expires_at = NULL, updated_at = now() WHERE id = $1
 `
 
 type SetPasswordHashParams struct {
@@ -216,13 +222,29 @@ type SetPasswordHashParams struct {
 	PasswordHash *string
 }
 
+// The person's own password, so it also ends a temporary one.
 func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams) error {
 	_, err := q.db.Exec(ctx, setPasswordHash, arg.ID, arg.PasswordHash)
 	return err
 }
 
+const setTemporaryPassword = `-- name: SetTemporaryPassword :exec
+UPDATE users SET password_hash = $2, temp_password_expires_at = $3, updated_at = now() WHERE id = $1
+`
+
+type SetTemporaryPasswordParams struct {
+	ID                    uuid.UUID
+	PasswordHash          *string
+	TempPasswordExpiresAt *time.Time
+}
+
+func (q *Queries) SetTemporaryPassword(ctx context.Context, arg SetTemporaryPasswordParams) error {
+	_, err := q.db.Exec(ctx, setTemporaryPassword, arg.ID, arg.PasswordHash, arg.TempPasswordExpiresAt)
+	return err
+}
+
 const setUserStatus = `-- name: SetUserStatus :one
-UPDATE users SET status = $2, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role
+UPDATE users SET status = $2, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role, temp_password_expires_at
 `
 
 type SetUserStatusParams struct {
@@ -247,6 +269,7 @@ func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) (U
 		&i.Status,
 		&i.EmailVerifiedAt,
 		&i.Role,
+		&i.TempPasswordExpiresAt,
 	)
 	return i, err
 }

@@ -92,6 +92,7 @@ type Options struct {
 	Password       config.PasswordPolicy
 	ResetTTL       time.Duration
 	ResetURL       string
+	AdminURL       string // the dashboard's address, ending in /
 	TermsVersion   string
 	PrivacyVersion string
 	GoogleVerifier *google.Verifier
@@ -258,20 +259,12 @@ func firstNameOf(full string) string {
 
 // Login signs in with a password and emails a sign-in alert. Signing in also ends a pause the person chose.
 func (s *Service) Login(ctx context.Context, address, password string, from Origin) (AuthResponse, error) {
-	user, err := s.Q.GetUserByEmail(ctx, normaliseEmail(address))
+	user, err := s.byPassword(ctx, address, password)
 	if err != nil {
-		if database.IsNotFound(err) {
-			_ = bcrypt.CompareHashAndPassword(s.dummyHash, []byte(password))
-			return AuthResponse{}, errInvalidCredentials
-		}
 		return AuthResponse{}, err
 	}
-	if user.PasswordHash == nil {
-		_ = bcrypt.CompareHashAndPassword(s.dummyHash, []byte(password))
-		return AuthResponse{}, errInvalidCredentials
-	}
-	if bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(password)) != nil {
-		return AuthResponse{}, errInvalidCredentials
+	if user.TempPasswordExpiresAt != nil {
+		return AuthResponse{}, s.askForFirstPassword(ctx, user)
 	}
 	// Status is checked only after the password, so it reveals nothing to someone without the password.
 	return s.enter(ctx, user, "Email and password", from)
@@ -595,8 +588,9 @@ func (s *Service) ResendVerification(ctx context.Context, userID uuid.UUID) erro
 }
 
 // ForgotPassword always succeeds from the caller's perspective (no user enumeration). When the account exists it
-// emails a single-use reset link that expires after ResetTTL; earlier links stop working.
-func (s *Service) ForgotPassword(ctx context.Context, address string) error {
+// emails a single-use reset link that expires after ResetTTL; earlier links stop working. The link opens the admin
+// dashboard when the request came from there, and the app otherwise.
+func (s *Service) ForgotPassword(ctx context.Context, address string, fromDashboard bool) error {
 	user, err := s.Q.GetUserByEmail(ctx, normaliseEmail(address))
 	if err != nil {
 		if database.IsNotFound(err) {
@@ -620,8 +614,12 @@ func (s *Service) ForgotPassword(ctx context.Context, address string) error {
 	if err != nil {
 		return err
 	}
-	link := s.ResetURL + "?token=" + url.QueryEscape(raw)
-	s.SendEmail(ctx, user.Email, email.ResetPassword(user.FirstName, link, raw, s.ResetTTL))
+	msg := email.ResetPassword(user.FirstName, s.ResetURL+"?token="+url.QueryEscape(raw), raw, s.ResetTTL)
+	if fromDashboard {
+		// After the #, so the token never reaches a server log.
+		msg = email.AdminResetPassword(user.FirstName, s.AdminURL+"#/reset-password?token="+url.QueryEscape(raw), s.ResetTTL)
+	}
+	s.SendEmail(ctx, user.Email, msg)
 	return nil
 }
 

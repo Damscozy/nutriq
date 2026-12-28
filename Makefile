@@ -13,7 +13,7 @@ API_URL ?= $(PROD_API_URL)
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
-	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke email-samples admin admin-build test-admin landing landing-build test-landing \
+	run api api-stop test-user super-admin worker backend-test test-api test-integration fmt contracts smoke email-samples admin admin-build test-admin landing landing-build test-landing \
 	mobile ios android web deploy prebuild pods apk apk-dev apk-install apk-dev-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
@@ -62,6 +62,16 @@ migrate-version: ## Print the current database schema version
 
 test-user: ## Create (or reset) a verified local test account and print its password (EMAIL=... to choose the address)
 	@$(ENV) cd $(API) && go run ./cmd/admin create-user -email $(or $(EMAIL),tester@nutriq.local)
+
+# Everything secret is typed at a hidden prompt, so it stays out of the shell history and the process list.
+super-admin: ## Create an account with every admin right, or give it to an existing one (EMAIL=... NAME="...")
+	@test -n "$(EMAIL)" || (echo 'usage: make super-admin EMAIL=you@example.com NAME="Your Name"' && exit 1)
+	@$(ENV) read -rsp "Live database address, DATABASE_URL (hidden; empty uses the local database): " url; echo; \
+		[ -z "$$url" ] || export DATABASE_URL="$$url"; \
+		read -rsp "Password for $(EMAIL) (hidden; empty keeps the one the account has): " ADMIN_PASSWORD; echo; \
+		if [ -n "$$ADMIN_PASSWORD" ]; then read -rsp "The same password again: " again; echo; \
+			[ "$$again" = "$$ADMIN_PASSWORD" ] || { echo "The passwords differ. Nothing was changed."; exit 1; }; fi; \
+		export ADMIN_PASSWORD; cd $(API) && go run ./cmd/admin super-admin -email "$(EMAIL)" -name "$(NAME)"
 
 seed: ## Load the development food catalogue
 	@$(ENV) cd $(API) && go run ./cmd/seed

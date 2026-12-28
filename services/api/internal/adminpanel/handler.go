@@ -58,6 +58,25 @@ func (h Handler) AdminRoutes(r chi.Router) {
 	r.Post("/admin/price-changes/{id}/discard", h.discardPrice)
 }
 
+// InviteRoutes must be mounted behind an admin role check.
+func (h Handler) InviteRoutes(r chi.Router) {
+	r.Post("/admin/invites", func(w http.ResponseWriter, r *http.Request) {
+		if in, ok := decode[InviteInput](w, r); ok {
+			out, err := h.S.Invite(r.Context(), middleware.MustUserID(r.Context()), in)
+			reply(w, r, out, err)
+		}
+	})
+	r.Post("/admin/users/{id}/invite", func(w http.ResponseWriter, r *http.Request) {
+		withID(w, r, func(actor, id uuid.UUID) {
+			out, err := h.S.ResendInvite(r.Context(), actor, id)
+			reply(w, r, out, err)
+		})
+	})
+	r.Delete("/admin/users/{id}/invite", func(w http.ResponseWriter, r *http.Request) {
+		withID(w, r, func(actor, id uuid.UUID) { done(w, r, h.S.CancelInvite(r.Context(), actor, id)) })
+	})
+}
+
 func reply(w http.ResponseWriter, r *http.Request, v any, err error) {
 	if err != nil {
 		httpx.Fail(w, r, err)

@@ -41,7 +41,7 @@ func newHarness(t *testing.T) *harness { return newHarnessWith(t, nil) }
 func newHarnessWith(t *testing.T, opt func(*app.Deps)) *harness {
 	pool := testutil.DB(t)
 	rec := &mailer.Recorder{}
-	cfg := config.Config{Env: "test", JWTSecret: []byte(strings.Repeat("k", 32)), AccessTokenTTL: 15 * time.Minute,
+	cfg := config.Config{Env: "test", AdminURL: "https://admin.test/admin/", JWTSecret: []byte(strings.Repeat("k", 32)), AccessTokenTTL: 15 * time.Minute,
 		RefreshTokenTTL: 24 * time.Hour, BcryptCost: 4, MailDriver: "log"}
 	deps := app.Deps{Config: cfg, Pool: pool, Limiter: unlimited{}, Mailer: rec}
 	if opt != nil {

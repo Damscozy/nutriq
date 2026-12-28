@@ -25,6 +25,7 @@ func (h Handler) PublicRoutes(r chi.Router) {
 	r.Post("/auth/google", h.google)
 	r.Post("/auth/forgot-password", h.forgot)
 	r.Post("/auth/reset-password", h.reset)
+	r.Post("/auth/first-password", h.firstPassword)
 }
 
 // RefreshRoutes are public but rate limited separately (refresh runs routinely in the background).
@@ -202,13 +203,14 @@ func (h Handler) resend(w http.ResponseWriter, r *http.Request) {
 
 func (h Handler) forgot(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Email string `json:"email"`
+		Email  string `json:"email"`
+		Client string `json:"client"` // "admin" links to the dashboard; anything else to the app
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
-	if err := h.S.ForgotPassword(r.Context(), in.Email); err != nil {
+	if err := h.S.ForgotPassword(r.Context(), in.Email, in.Client == "admin"); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
@@ -230,4 +232,18 @@ func (h Handler) reset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.NoContent(w)
+}
+
+func (h Handler) firstPassword(w http.ResponseWriter, r *http.Request) {
+	var in FirstPasswordInput
+	if err := httpx.Decode(w, r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	res, err := h.S.FirstPassword(r.Context(), in)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, res)
 }

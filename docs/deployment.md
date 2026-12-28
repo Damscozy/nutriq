@@ -19,7 +19,7 @@ curl https://nutriq-api.oainbloom27.workers.dev/ready
 - **Landing page:** the same two build `apps/landing` into `cloudflare/public`, so it is served at `/`. Store links: [landing-page.md](landing-page.md).
 - **Admin dashboard:** `make deploy` and the deploy job in CI build it into `cloudflare/public/admin`, so it is served at `/admin/`. Setup: [admin-dashboard.md](admin-dashboard.md).
 - **Email** goes through Ensend (`MAIL_DRIVER=ensend`). Set the key with `npx wrangler secret put ENSEND_API_KEY`: use a **live** secret from Ensend under Project > Credentials, because sandbox secrets don't deliver. `MAIL_FROM` must be one of the project's identities in Ensend.
-- **Email pictures and links** are static files of the Worker (`cloudflare/public`). If the API moves to another address, change `host` in `internal/notifications/email/email.go` and `PASSWORD_RESET_URL` in `wrangler.jsonc`.
+- **Email pictures and links** are static files of the Worker (`cloudflare/public`). If the API moves to another address, change `host` in `internal/notifications/email/email.go` and `PASSWORD_RESET_URL` and `ADMIN_URL` in `wrangler.jsonc`.
 - **Logs** are in the Cloudflare dashboard under Workers & Pages > Containers > `nutriq-api-apicontainer` > Logs. Look for `ensend:` if an email doesn't arrive.
 
 The rest of this guide covers any other host.
