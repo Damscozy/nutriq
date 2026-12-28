@@ -1,6 +1,4 @@
-import { Stack } from 'expo-router';
-
-import { CardSkeleton, ErrorState, Screen, Text } from '@/components/ui';
+import { CardSkeleton, ErrorState, PageHead, Screen, Text } from '@/components/ui';
 
 import { Invites } from '../components/Invites';
 import { LeaveCard } from '../components/LeaveCard';
@@ -14,7 +12,7 @@ export function HouseholdScreen() {
   const { joined } = state;
   return (
     <Screen keyboard>
-      <Stack.Screen options={{ title: state.title }} />
+      <PageHead title={state.title} note={joined ? undefined : 'Cook for other people? See what suits everyone.'} field="sky" sticker="house" />
       {state.loading ? (
         <CardSkeleton />
       ) : state.error ? (

@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/Text';
 import { TextButton } from '@/components/ui/TextButton';
 import { Pill } from '@/components/ui/Pill';
 import { Wrap } from '@/components/ui/Wrap';
+import { Title } from '@/components/ui/motion';
 import { useTheme } from '@/theme';
 import type { FoodDetail, FoodServings } from '@/types/api';
 import {
@@ -59,9 +60,9 @@ function FoodDetailBody({ food, servings }: { food: FoodDetail; servings: FoodSe
         <FoodImage uri={food.image_url} name={food.name} size={88} />
         <View style={{ flex: 1, gap: spacing.xxs }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs }}>
-            <Text variant="h1" accessibilityRole="header" style={{ flex: 1 }}>
-              {food.name}
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Title>{food.name}</Title>
+            </View>
             <FavouriteButton active={state.isFavourite} disabled={state.savingFavourite} onPress={actions.toggleFavourite} />
           </View>
           {food.local_names.length > 0 ? (

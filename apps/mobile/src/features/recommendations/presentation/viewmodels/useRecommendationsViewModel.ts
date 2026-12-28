@@ -40,6 +40,7 @@ export function useSuggestionViewModel(item: FoodSuggestion, slot: MealSlotName)
     actions: {
       openFood: () => router.push({ pathname: '/foods/[id]', params: { id: item.food_id } }),
       choose: () => setChoosing(true),
+      close: () => setChoosing(false),
       react: (signal: RecommendationSignal, message: string) =>
         void run(async () => {
           await feedback.mutateAsync({ food_id: item.food_id, signal, slot });

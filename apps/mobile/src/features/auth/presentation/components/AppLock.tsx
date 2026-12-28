@@ -5,6 +5,7 @@ import { FullWindowOverlay } from 'react-native-screens';
 import { SheetsHidden } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Mascot } from '@/components/ui/Mascot';
+import { Title } from '@/components/ui/motion';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
@@ -58,9 +59,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
       }>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxl }}>
         <Mascot size={168} mood="peek" />
-        <Text variant="h1" align="center" accessibilityRole="header">
-          {name ? `Welcome back, ${name}` : 'Welcome back'}
-        </Text>
+        <Title align="center">{name ? `Welcome back, ${name}` : 'Welcome back'}</Title>
         <Text align="center">NutriQ is locked. Unlock it to see your meals.</Text>
       </View>
     </Screen>

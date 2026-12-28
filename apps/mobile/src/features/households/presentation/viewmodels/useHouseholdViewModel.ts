@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Share } from 'react-native';
 
+import { confirm } from '@/components/ui/ConfirmSheet';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import type { Household, HouseholdInvite, HouseholdMember, HouseholdRole } from '@/types/api';
 
@@ -56,15 +57,25 @@ export function useMemberViewModel(m: HouseholdMember, yourRole: HouseholdRole) 
   const setRole = useSetMemberRole();
   const remove = useRemoveMember();
   const { error, run } = useAsyncAction();
-  const [confirming, setConfirming] = useState<'remove' | 'owner' | null>(null);
   return {
-    state: { error, confirming, canManage: yourRole === 'owner' && !m.is_you, safety: safetySummary(m) },
+    state: { error, canManage: yourRole === 'owner' && !m.is_you, safety: safetySummary(m) },
     actions: {
       setRole: (role: InviteRole) => void run(() => setRole.mutateAsync({ userId: m.user_id, role })),
-      ask: setConfirming,
-      cancel: () => setConfirming(null),
-      confirm: () =>
-        void run(() => (confirming === 'owner' ? setRole.mutateAsync({ userId: m.user_id, role: 'owner' }) : remove.mutateAsync(m.user_id))).then(() => setConfirming(null)),
+      makeOwner: () =>
+        confirm({
+          title: `Make ${m.display_name} the owner?`,
+          message: `${m.display_name} will manage the household and you will become an adult.`,
+          action: 'Hand over',
+          onConfirm: () => setRole.mutateAsync({ userId: m.user_id, role: 'owner' }),
+        }),
+      remove: () =>
+        confirm({
+          title: `Remove ${m.display_name}?`,
+          message: `${m.display_name} will leave the household. Their own account is not affected.`,
+          action: 'Remove from household',
+          danger: true,
+          onConfirm: () => remove.mutateAsync(m.user_id),
+        }),
     },
   };
 }
@@ -118,11 +129,18 @@ export function useInvitesViewModel(yourRole: HouseholdRole) {
 
 export function useLeaveHouseholdViewModel(h: Household) {
   const leave = useLeaveHousehold();
-  const { error, run } = useAsyncAction();
-  const [confirming, setConfirming] = useState(false);
   const owner = h.your_role === 'owner';
   return {
-    state: { owner, error, confirming, leaving: leave.isPending, othersRemain: owner && h.members.length > 1 },
-    actions: { ask: () => setConfirming(true), cancel: () => setConfirming(false), confirm: () => void run(() => leave.mutateAsync(h.your_role)) },
+    state: { owner, othersRemain: owner && h.members.length > 1 },
+    actions: {
+      leave: () =>
+        confirm({
+          title: owner ? 'Delete this household?' : 'Leave this household?',
+          message: owner ? 'Everyone’s own account and data stay as they are.' : 'Your own account and data stay as they are.',
+          action: owner ? 'Delete' : 'Leave',
+          danger: true,
+          onConfirm: () => leave.mutateAsync(h.your_role),
+        }),
+    },
   };
 }

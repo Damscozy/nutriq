@@ -1,6 +1,5 @@
-import { Stack } from 'expo-router';
-
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/ui/PageHead';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
@@ -16,24 +15,15 @@ export function HouseholdFoodCheckScreen() {
   const { check } = state;
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Household check' }} />
       {state.loading ? (
         <CardSkeleton />
       ) : !check ? (
         <ErrorState error={state.error} onRetry={actions.retry} />
       ) : (
         <>
-          <Text variant="h2">{check.food_name}</Text>
-          <Card>
-            <Text tone={check.conflict ? 'warning' : 'default'}>
-              {check.verdict}
-            </Text>
-            {check.gap ? (
-              <Text variant="caption" tone="secondary">
-                {check.gap}
-              </Text>
-            ) : null}
-          </Card>
+          <PageHead title={check.food_name} note={check.verdict} field={check.conflict ? 'yolk' : 'leaf'} sticker={check.conflict ? 'alert' : 'house'}>
+            {check.gap ? <Text variant="caption">{check.gap}</Text> : null}
+          </PageHead>
           {check.members.map((m) => (
             <Card key={m.user_id} style={{ gap: spacing.xs }}>
               <Text variant="bodyStrong">{`${m.display_name}${m.is_you ? ' (you)' : ''}`}</Text>

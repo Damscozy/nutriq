@@ -1,7 +1,5 @@
-import { Stack } from 'expo-router';
-
 import { FormError } from '@/components/forms/FormError';
-import { Button, ButtonRow, Card, CardSkeleton, ErrorState, Screen, SectionCard, Text } from '@/components/ui';
+import { Button, ButtonRow, Card, CardSkeleton, EmptyState, ErrorState, PageHead, Screen, SectionCard, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 import { useInferredPreferencesViewModel } from '../viewmodels/useInferredPreferencesViewModel';
@@ -12,10 +10,9 @@ export function InferredPreferencesScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Personalisation' }} />
+      <PageHead title="Personalisation" note="What NutriQ learned from how you react to suggestions." field="peach" sticker="target" />
       <Text tone="secondary">
-        NutriQ learns from how you react to suggestions. These guesses only change the order of suggestions. They never
-        override your allergies, diet or the foods you told us you dislike.
+        These guesses only change the order of suggestions. They never override your allergies, diet or the foods you told us you dislike.
       </Text>
       {state.loading ? (
         <CardSkeleton />
@@ -23,7 +20,7 @@ export function InferredPreferencesScreen() {
         <ErrorState error={state.loadError} onRetry={actions.retry} />
       ) : state.preferences.length === 0 ? (
         <Card>
-          <Text tone="secondary">{state.emptyText}</Text>
+          <EmptyState sticker="target" title={state.emptyText} message="React to a few suggested foods and what we learn appears here." />
         </Card>
       ) : (
         state.preferences.map((p) => (
@@ -57,7 +54,6 @@ export function InferredPreferencesScreen() {
         <Button
           title="Clear personalisation"
           variant="secondary"
-          loading={state.clearing}
           onPress={actions.clear}
         />
       </SectionCard>

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
+import { Sticker } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import { TextButton } from '@/components/ui/TextButton';
 import { Wrap } from '@/components/ui/Wrap';
@@ -60,7 +61,9 @@ export function FoodFilterSheet({
       title="Filters and sorting"
       action={
         <TextButton title="Clear" onPress={() => onChange(clearFilters(value))} />
-      }>
+      }
+      stands={<Sticker name="search" size={84} />}
+      footer={<Button title="Show results" onPress={onClose} />}>
       {section(
         'Type',
         TYPES.map((t) => <Chip key={t} label={FOOD_TYPE_LABELS[t]} selected={value.foodType === t} onPress={() => toggle('foodType', t)} />),
@@ -93,7 +96,6 @@ export function FoodFilterSheet({
           </Text>
         </View>
       ) : null}
-      <Button title="Show results" onPress={onClose} />
     </BottomSheet>
   );
 }

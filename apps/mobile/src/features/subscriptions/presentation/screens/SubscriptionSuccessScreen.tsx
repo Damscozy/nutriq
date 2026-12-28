@@ -2,10 +2,9 @@ import { Redirect } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { Mascot } from '@/components/ui/Mascot';
-import { Confetti } from '@/components/ui/motion';
+import { Confetti, Title } from '@/components/ui/motion';
+import { Scene } from '@/components/ui/Scene';
 import { Screen } from '@/components/ui/Screen';
-import { Sticker } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 import { PremiumBenefits } from '../components/PremiumBenefits';
@@ -13,23 +12,22 @@ import { useSubscriptionSuccessViewModel } from '../viewmodels/useSubscriptionSu
 
 /** Shown only after the server has confirmed the subscription. */
 export function SubscriptionSuccessScreen() {
-  const { spacing, fields, radii } = useTheme();
+  const { spacing } = useTheme();
   const { state, actions } = useSubscriptionSuccessViewModel();
   const { confirmed } = state;
   if (!confirmed) return <Redirect href="/subscriptions/manage" />;
   return (
     <View style={{ flex: 1 }}>
-    <Screen footer={<Button title="Start exploring" onPress={actions.finish} />}>
-      <View style={{ alignItems: 'center', gap: spacing.md, padding: spacing.xl, borderRadius: radii.xxl, backgroundColor: fields.leaf }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-          <Mascot size={120} mood="laugh" />
-          <Sticker name="check" size={60} tilt={10} />
+    <Screen
+      field="leaf"
+      stage={
+        <View style={{ gap: spacing.sm, paddingTop: spacing.lg }}>
+          <Title align="center">{`Welcome to NutriQ ${confirmed.tierName}`}</Title>
+          <Text align="center">{confirmed.message}</Text>
+          <Scene size={132} mood="laugh" says="Let’s eat!" left="star" right="check" />
         </View>
-        <Text variant="h1" align="center" accessibilityRole="header">
-          Welcome to NutriQ {confirmed.tierName}
-        </Text>
-        <Text align="center">{confirmed.message}</Text>
-      </View>
+      }
+      footer={<Button title="Start exploring" onPress={actions.finish} />}>
       <PremiumBenefits title="Now unlocked" features={confirmed.included} />
     </Screen>
     <Confetti />

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { BackHandler } from 'react-native';
 
 import { ApiError, errorMessage } from '@/core/domain/errors';
 import { useAssistantStatus } from '@/features/assistant/presentation/queries';
@@ -23,6 +24,22 @@ export function useGeneratePlanViewModel() {
   const [notes, setNotes] = useState('');
   const [wantsAI, setUseAI] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [step, setStep] = useState(1);
+  const [answers, setAnswers] = useState(0);
+  const answered = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    setAnswers((n) => n + 1);
+  };
+  const back = () => (step > 1 ? setStep(step - 1) : router.back());
+  useEffect(() => {
+    if (step === 1) return;
+    // Android's back button goes back a step first.
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setStep(step - 1);
+      return true;
+    });
+    return () => sub.remove();
+  }, [step]);
   const useAI = aiConfigured && wantsAI;
   const fields = generate.error instanceof ApiError ? generate.error.details : {};
   // Display only: the server enforces advanced_meal_plans on every request.
@@ -30,6 +47,9 @@ export function useGeneratePlanViewModel() {
   const needsUpgrade = !advanced && (period === 'monthly' || useAI);
   return {
     state: {
+      step,
+      /** Counts what was picked, so Rodo can react to it. */
+      answers,
       online,
       aiConfigured,
       advanced,
@@ -51,11 +71,13 @@ export function useGeneratePlanViewModel() {
       error: generate.error ? (fields.profile ?? fields.start_date ?? errorMessage(generate.error)) : null,
     },
     actions: {
-      setPeriod,
-      setStart,
+      next: () => setStep((s) => s + 1),
+      back,
+      setPeriod: answered(setPeriod),
+      setStart: answered(setStart),
       setNotes,
-      setUseAI,
-      toggleConsent: () => setConsent((c) => !c),
+      setUseAI: answered(setUseAI),
+      toggleConsent: () => answered(setConsent)(!consent),
       submit: () => generate.mutate({ period, startDate: start, notes, useAI }, { onSuccess: (plan) => router.replace(`/plan/${plan.id}`) }),
       completeProfile: () => router.push('/profile'),
     },

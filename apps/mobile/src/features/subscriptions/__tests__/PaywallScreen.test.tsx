@@ -55,7 +55,7 @@ beforeEach(() => {
 describe('PaywallScreen', () => {
   it('shows backend plans with store prices, context, benefits and the billing disclosure', async () => {
     await renderWithProviders(<PaywallScreen />);
-    expect(await screen.findByText('You’ve used today’s AI messages')).toBeTruthy();
+    expect(await screen.findByLabelText('You’ve used today’s AI messages')).toBeTruthy();
     // The recommended Premium 3-month plan is preselected; prices come from the store.
     expect(screen.getByText('£24.99/3 months')).toBeTruthy();
     expect(screen.getByText('Save 16%')).toBeTruthy();
@@ -203,7 +203,7 @@ describe('SubscriptionSuccessScreen', () => {
   it('shows the confirmed tier', async () => {
     api.status.mockResolvedValue(premiumStatus());
     await renderWithProviders(<SubscriptionSuccessScreen />);
-    expect(await screen.findByText('Welcome to NutriQ Premium')).toBeTruthy();
+    expect(await screen.findByLabelText('Welcome to NutriQ Premium')).toBeTruthy();
   });
 });
 

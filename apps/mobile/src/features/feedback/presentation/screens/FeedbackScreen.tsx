@@ -1,8 +1,7 @@
-import { Stack } from 'expo-router';
 import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, Chip, Screen, SectionCard, Text, TextField, Wrap } from '@/components/ui';
+import { Button, Card, Chip, PageHead, Screen, SectionCard, Text, TextField, Wrap } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 import { useFeedbackViewModel } from '../viewmodels/useFeedbackViewModel';
@@ -14,7 +13,7 @@ export function FeedbackScreen() {
 
   return (
     <Screen keyboard>
-      <Stack.Screen options={{ title: 'Send feedback' }} />
+      <PageHead title="Send feedback" note="A person reads every message." field="lilac" sticker="chat" />
       {state.sent ? (
         <Card style={{ gap: spacing.sm }} accessibilityLabel="Feedback sent">
           <Text variant="h2">Thank you</Text>

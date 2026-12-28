@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { Button, Card, CardSkeleton, EmptyState, ErrorState, Pill, Screen, Text } from '@/components/ui';
+import { Title } from '@/components/ui/motion';
 import { useTheme } from '@/theme';
 
 import { PLAN_STATUS_LABELS } from '../../domain/models/plan';
@@ -15,9 +16,7 @@ export function PlansScreen() {
   return (
     <Screen edges={['top']}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs }}>
-        <Text variant="h1" accessibilityRole="header">
-          My meals
-        </Text>
+        <Title>My meals</Title>
         <Button title="New plan" size="sm" fullWidth={false} variant="secondary" onPress={actions.createPlan} />
       </View>
 

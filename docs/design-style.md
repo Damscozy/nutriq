@@ -33,6 +33,23 @@ Every drawing here is original to NutriQ. No artwork or code was copied. Wobbo i
 
 Flat shapes on a 100 x 100 grid, with a white die-cut edge drawn for you. To add one, add its list of shapes. Use two to four colours from `stickerColors`, one highlight at the upper left, and check that it reads at 40 pt. Stickers are decorative, so the words beside them must say everything.
 
+The shapes live in `components/ui/stickerShapes.ts`. The admin dashboard draws its stickers and Rodo from the same file, so it may only import plain values.
+
+## Page heads and sheets
+
+- A page inside the app that has no big number opens with `PageHead`: one coloured card with its title, a short note and a sticker.
+- Every dialog is a `BottomSheet`. Rodo stands on its edge for a question, a sticker for a form or a picker (`stands`). The main button goes in `footer`, so it stays in reach while the rest scrolls.
+- The time picker is the phone's own clock or wheel inside that sheet.
+
+## Admin dashboard (`apps/admin`)
+
+The same style, for people at work: calm tables and forms, with colour in the page head and the menu.
+
+- Each page has one field and one sticker, set in `App.tsx`. Its menu row, page head, empty lists and sheets wear them.
+- `src/BottomSheet.tsx` is the only dialog. It closes with Close, Escape, a press outside or a pull down. Once something is typed, only Close and Escape close it.
+- Sign-in uses the scene and sheet. Rodo covers its eyes on the password field.
+- `src/styles.css` holds the motion, with the times used by the app, and turns it off with Reduce Motion.
+
 ## App icon
 
 Rodo, smiling, as a white-edged sticker on Home's yolk (`#FFC933`). The files in `apps/mobile/assets/images` use the same shapes as `Mascot.tsx`; if Rodo changes there, redraw them. The Android themed icon and notification icon share a one-colour version.

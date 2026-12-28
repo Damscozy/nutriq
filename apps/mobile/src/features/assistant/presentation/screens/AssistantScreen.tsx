@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { FormError } from '@/components/forms/FormError';
 import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, Text, Wrap } from '@/components/ui';
 import { Mascot } from '@/components/ui/Mascot';
+import { Title } from '@/components/ui/motion';
 import { useTheme } from '@/theme';
 
 import { useAssistantViewModel } from '../viewmodels/useAssistantViewModel';
@@ -14,9 +15,9 @@ export function AssistantScreen() {
   return (
     <Screen edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Text variant="h1" accessibilityRole="header" style={{ flex: 1 }}>
-          Nutrition assistant
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Title>Nutrition assistant</Title>
+        </View>
         <Mascot size={96} mood={state.switchedOff ? 'asleep' : 'happy'} />
       </View>
       {state.loading ? (

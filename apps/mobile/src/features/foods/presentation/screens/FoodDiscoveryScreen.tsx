@@ -6,6 +6,7 @@ import { Chip } from '@/components/ui/Chip';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { Section } from '@/components/ui/Section';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
+import { Title } from '@/components/ui/motion';
 import { Sticker } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import { Wrap } from '@/components/ui/Wrap';
@@ -32,9 +33,7 @@ export function FoodDiscoveryScreen() {
         <View style={[contentFrame, { padding: spacing.xl, gap: spacing.xl }]}>
         <View style={{ gap: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text variant="h1" accessibilityRole="header">
-              Foods
-            </Text>
+            <Title>Foods</Title>
             <View style={{ flexDirection: 'row' }}>
               <Sticker name="plantain" size={64} tilt={-10} />
               <Sticker name="fish" size={64} tilt={8} />

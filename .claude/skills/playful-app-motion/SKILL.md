@@ -66,7 +66,7 @@ An object that belongs to two places should travel between them. In the leaderbo
   field="sky"
   page={step}
   keyboard
-  top={<OnboardingProgress step={step} total={9} />}
+  top={<StepDashes step={step} total={9} />}
   stage={
     <>
       <Title align="center">Your meal routine</Title>
@@ -87,6 +87,8 @@ An object that belongs to two places should travel between them. In the leaderbo
 | Digits rolling | `RollingNumber` in `motion.tsx` |
 | Width, height, opacity easing | `useGlide` in `motion.tsx` |
 | Ruler | `Dial` |
+| Coloured card that opens a page inside the app | `PageHead` |
+| Any dialog, form or picker over the page | `BottomSheet` with `stands` and `footer`; `confirm()` for a yes or no |
 | Picture tiles, cards, chips | `OptionTile`, `SelectionCard`, `Chip` |
 | Auth page title with the character | `AuthHeader`, and `usePeek` for password fields |
 | Confetti | `Confetti` in `motion.tsx`, last, over the page |

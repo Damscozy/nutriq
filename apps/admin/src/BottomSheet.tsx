@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useContext, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
 import { LookContext } from './look';
 import { Rodo, Sticker, type Mood } from './Rodo';
@@ -27,10 +27,14 @@ export function BottomSheet({ title, onClose, children, wide, mood }: {
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => {
+  // Runs before the sheet leaves the page: closing it is what gives the focus back to the button that opened it.
+  useLayoutEffect(() => {
     const el = ref.current;
-    if (el && !el.open) el.showModal();
-    return () => clearTimeout(timer.current);
+    el?.showModal();
+    return () => {
+      clearTimeout(timer.current);
+      el?.close();
+    };
   }, []);
 
   const leave = () => {

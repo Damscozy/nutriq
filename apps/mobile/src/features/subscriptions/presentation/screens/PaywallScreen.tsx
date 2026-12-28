@@ -3,10 +3,10 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Mascot } from '@/components/ui/Mascot';
+import { Title } from '@/components/ui/motion';
+import { Scene } from '@/components/ui/Scene';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
-import { Sticker } from '@/components/ui/Sticker';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 import { PaywallHeader } from '../components/PaywallHeader';
@@ -18,7 +18,7 @@ import { TRIGGER_LOOK } from '../look';
 import { usePaywallViewModel } from '../viewmodels/usePaywallViewModel';
 
 export function PaywallScreen() {
-  const { fields, radii, spacing } = useTheme();
+  const { spacing } = useTheme();
   const { state, actions } = usePaywallViewModel();
   const { headline, selected } = state;
   if (state.alreadyPremium) return <Redirect href="/subscriptions/manage" />;
@@ -26,6 +26,15 @@ export function PaywallScreen() {
   const look = TRIGGER_LOOK[state.trigger];
   return (
     <Screen
+      field={look.field}
+      top={<PaywallHeader title={state.title} onClose={actions.close} />}
+      stage={
+        <View style={{ gap: spacing.sm }}>
+          <Title align="center">{headline.title}</Title>
+          <Text align="center">{headline.body}</Text>
+          <Scene right={look.sticker} mood="happy" reactTo={selected?.plan.code} />
+        </View>
+      }
       footer={
         <View style={{ gap: spacing.xs }}>
           <PurchaseButton label={state.buyLabel} busy={state.buying} disabled={!state.canBuy} onPress={() => void actions.buy()} />
@@ -36,18 +45,6 @@ export function PaywallScreen() {
           ) : null}
         </View>
       }>
-      <PaywallHeader title={state.title} onClose={actions.close} />
-      <View style={{ backgroundColor: fields[look.field], borderRadius: radii.xxl, padding: spacing.xl, gap: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <Mascot size={120} mood="happy" reactTo={selected?.plan.code} />
-          <Sticker name={look.sticker} size={60} tilt={10} />
-        </View>
-        <Text variant="h1" align="center" accessibilityRole="header">
-          {headline.title}
-        </Text>
-        <Text align="center">{headline.body}</Text>
-      </View>
-
       {state.loading ? (
         <>
           <CardSkeleton />
