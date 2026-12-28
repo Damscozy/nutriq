@@ -28,7 +28,7 @@ export function MySharing({ me }: { me: HouseholdMember }) {
           onValueChange={actions.setSharing}
         />
       </View>
-      <TextField label="Name shown to your household" autoCapitalize="words" autoComplete="name" textContentType="name" value={state.name} onChangeText={actions.setName} maxLength={40} />
+      <TextField label="Name shown to your household" icon="person" autoCapitalize="words" autoComplete="name" textContentType="name" value={state.name} onChangeText={actions.setName} maxLength={40} />
       {state.nameChanged ? (
         <Button title="Save name" variant="secondary" onPress={actions.saveName} />
       ) : null}

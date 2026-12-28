@@ -9,7 +9,7 @@ const wrap = (ui: React.ReactElement) => render(<AppThemeProvider>{ui}</AppTheme
 
 function TestForm({ onBlurExtra }: { onBlurExtra: () => void }) {
   const { control } = useForm({ defaultValues: { name: 'Ada' } });
-  return <FormField control={control} name="name" label="Full name" onBlur={onBlurExtra} />;
+  return <FormField icon="pencil" control={control} name="name" label="Full name" onBlur={onBlurExtra} />;
 }
 
 describe('form components', () => {
@@ -48,7 +48,7 @@ describe('form components', () => {
           value={['a']}
           onChange={onMulti}
         />
-        <NumberField label="Weight" value={72.5} onValue={onNumber} />
+        <NumberField icon="scale" label="Weight" value={72.5} onValue={onNumber} />
         <ErrorText />
       </FieldGroup>,
     );

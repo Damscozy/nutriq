@@ -36,8 +36,8 @@ function List() {
   return (
     <Page title="Users" intro="Accounts and what they pay for. Health, diet and food data is not shown here.">
       <div className="filters">
-        <Field label="Search">{(id) => <input id={id} type="search" placeholder="Name or email" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />}</Field>
-        <Field label="Role">
+        <Field label="Search" icon="search">{(id) => <input id={id} type="search" placeholder="Name or email" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />}</Field>
+        <Field label="Role" icon="shield">
           {(id) => (
             <select id={id} value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="">All</option>
@@ -49,7 +49,7 @@ function List() {
             </select>
           )}
         </Field>
-        <Field label="Account">
+        <Field label="Account" icon="person">
           {(id) => (
             <select id={id} value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All</option>
@@ -58,7 +58,7 @@ function List() {
             </select>
           )}
         </Field>
-        <Field label="Plan">
+        <Field label="Plan" icon="star">
           {(id) => (
             <select id={id} value={paid} onChange={(e) => setPaid(e.target.value)}>
               <option value="">All</option>
@@ -122,7 +122,7 @@ function RoleDialog({ p, onClose }: { p: PersonDetail; onClose: () => void }) {
             </label>
           ))}
         </fieldset>
-        <Field label="Reason" hint="Kept in the activity log." error={fieldError(save.error, 'reason')}>
+        <Field label="Reason" icon="note" hint="Kept in the activity log." error={fieldError(save.error, 'reason')}>
           {(id, a) => <input id={id} {...a} required minLength={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
         <div className="row end">

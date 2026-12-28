@@ -19,6 +19,7 @@ import { Stack } from './Stack';
 
 function SlotRow({ slot, onChange, onRemove }: { slot: MealSlotConfig; onChange: (s: MealSlotConfig) => void; onRemove?: () => void }) {
   const { spacing } = useTheme();
+  const { tight } = useResponsive();
   return (
     <Card style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -26,13 +27,13 @@ function SlotRow({ slot, onChange, onRemove }: { slot: MealSlotConfig; onChange:
         <Switch value={slot.enabled} onValueChange={(enabled) => onChange({ ...slot, enabled })} accessibilityLabel={`Include ${slot.label || 'this meal'}`} />
       </View>
       {slot.enabled ? (
-        <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' }}>
+        <View style={tight ? { gap: spacing.sm } : { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' }}>
           {slot.slot === 'custom' ? (
-            <View style={{ flex: 1.4 }}>
-              <TextField label="Name" value={slot.label} onChangeText={(label) => onChange({ ...slot, label })} maxLength={40} />
+            <View style={tight ? undefined : { flex: 1.4 }}>
+              <TextField label="Name" icon="pencil" value={slot.label} onChangeText={(label) => onChange({ ...slot, label })} maxLength={40} />
             </View>
           ) : null}
-          <View style={{ flex: 1 }}>
+          <View style={tight ? undefined : { flex: 1 }}>
             <TimeField label="Time" value={slot.time} onTime={(time) => onChange({ ...slot, time })} accessibilityLabel={`${slot.label} time`} />
           </View>
         </View>

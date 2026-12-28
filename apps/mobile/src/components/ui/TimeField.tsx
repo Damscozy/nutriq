@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import { sizes, useTheme } from '@/theme';
 import { clock12, hhmm } from '@/utils/format';
+import { FieldIcon } from './FieldIcon';
 import { Text } from './Text';
 import { TimePicker } from './TimePicker';
 
@@ -40,13 +40,11 @@ export function TimeField({ label, value, onTime, start = '12:00', error, access
         accessibilityHint={error ?? 'Opens the time picker'}
         onPress={() => setOpen(true)}
         style={{
-          flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, minHeight: sizes.inputHeight, borderWidth: 2,
+          flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: sizes.inputHeight, borderWidth: 2,
           borderColor: error ? colors.error : open ? colors.primary : colors.border, borderRadius: radii.lg, backgroundColor: colors.surface, paddingHorizontal: spacing.md,
         }}>
-        <Text tone={value ? undefined : 'secondary'}>{value ? clock12(value) : 'Set time'}</Text>
-        <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.textSecondary} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <Path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2" />
-        </Svg>
+        <FieldIcon name="clock" color={error ? colors.error : open ? colors.primary : colors.textSecondary} />
+        <Text style={{ flex: 1 }} tone={value ? undefined : 'secondary'}>{value ? clock12(value) : 'Set time'}</Text>
       </Pressable>
       {error ? (
         <Text variant="caption" tone="error" accessibilityLiveRegion="polite">

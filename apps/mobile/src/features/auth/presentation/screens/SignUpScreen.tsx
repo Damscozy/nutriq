@@ -61,6 +61,7 @@ export function SignUpScreen() {
               control={control}
               name="full_name"
               label="Full name"
+              icon="person"
               autoComplete="name"
               textContentType="name"
               autoCapitalize="words"
@@ -73,6 +74,7 @@ export function SignUpScreen() {
               control={control}
               name="email"
               label="Email"
+              icon="mail"
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
@@ -95,6 +97,7 @@ export function SignUpScreen() {
               control={control}
               name="password"
               label="Password"
+              icon="lock"
               secureTextEntry
               secureToggle
               autoComplete="new-password"
@@ -110,6 +113,7 @@ export function SignUpScreen() {
               control={control}
               name="confirm_password"
               label="Confirm password"
+              icon="lock"
               secureTextEntry
               secureToggle
               autoComplete="new-password"

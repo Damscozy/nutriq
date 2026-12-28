@@ -18,6 +18,8 @@ const STEP: Record<Step, { label: string; text: string }> = {
   rollback: { label: 'Roll back', text: 'Everyone sees the original at once.' },
 };
 
+const ICONS = { name: 'pencil', key: 'key', hypothesis: 'bulb', metric: 'chart', guardrails: 'shield' } as const;
+
 function Create({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState({ key: '', name: '', hypothesis: '', variants: 'control 50\nvariant 50', allocation: '100', metric: '', guardrails: '', countries: '', tiers: [] as string[], environments: [] as string[] });
   const save = useAction(
@@ -43,7 +45,7 @@ function Create({ onClose }: { onClose: () => void }) {
     'Saved as a draft.',
   );
   const input = (k: 'key' | 'name' | 'metric' | 'guardrails' | 'hypothesis', label: string, server: string, hint?: string, required = true) => (
-    <Field label={label} hint={hint} error={fieldError(save.error, server)}>
+    <Field label={label} icon={ICONS[k]} hint={hint} error={fieldError(save.error, server)}>
       {(id, a) => <input id={id} {...a} required={required} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}
     </Field>
   );
@@ -60,14 +62,14 @@ function Create({ onClose }: { onClose: () => void }) {
           {input('key', 'Key', 'key', 'Lower case, for example paywall_copy')}
         </div>
         {input('hypothesis', 'What you expect to happen', 'hypothesis', undefined, false)}
-        <Field label="Variants" hint="One per line with its share. The shares add up to 100 and one is called control." error={fieldError(save.error, 'variants')}>
+        <Field label="Variants" icon="split" hint="One per line with its share. The shares add up to 100 and one is called control." error={fieldError(save.error, 'variants')}>
           {(id, a) => <textarea id={id} {...a} rows={3} value={f.variants} onChange={(e) => setF({ ...f, variants: e.target.value })} />}
         </Field>
         <div className="cols">
           {input('metric', 'Main metric', 'primary_metric', 'For example trial_started')}
           {input('guardrails', 'Metrics that must not get worse', 'guardrail_metrics', undefined, false)}
         </div>
-        <Field label="Share of people who take part (%)" error={fieldError(save.error, 'allocation_percentage')}>
+        <Field label="Share of people who take part (%)" icon="percent" error={fieldError(save.error, 'allocation_percentage')}>
           {(id, a) => <input id={id} {...a} type="number" min={0} max={100} required value={f.allocation} onChange={(e) => setF({ ...f, allocation: e.target.value })} />}
         </Field>
         <Targets value={f} onChange={(t) => setF({ ...f, ...t })} error={save.error} />
@@ -141,7 +143,7 @@ function Item({ e }: { e: Experiment }) {
         <Confirm title={`${STEP[step].label} “${e.name}”?`} action={STEP[step].label} busy={run.isPending} onClose={() => setStep(null)} onConfirm={() => run.mutate(step, { onSettled: () => setStep(null) })}>
           <p>{STEP[step].text}</p>
           {step === 'complete' ? (
-            <Field label="Everyone gets">
+            <Field label="Everyone gets" icon="check">
               {(id) => (
                 <select id={id} value={winner} onChange={(ev) => setWinner(ev.target.value)}>
                   {e.variants.map((v) => (

@@ -16,6 +16,7 @@ Applies to every screen in `apps/mobile`. To build or restyle a screen, use the 
 - A page without a big number opens with `PageHead`. Its route uses `backOnly` in `app/_layout.tsx`, so the title shows once.
 - Set a number in a known range with `Dial`, not a text field.
 - Put white stickers on a coloured disc (`fields[fieldFor(name)]`), or they vanish on white.
+- Give every input the `icon` that fits what goes in it (`fieldIcons.ts`). Controls such as the password eye go on the right.
 
 ## Motion
 

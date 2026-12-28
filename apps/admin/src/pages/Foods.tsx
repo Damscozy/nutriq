@@ -34,8 +34,8 @@ function List() {
         )}
       </Load>
       <div className="filters">
-        <Field label="Search">{(id) => <input id={id} type="search" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />}</Field>
-        <Field label="Nutrition data">
+        <Field label="Search" icon="search">{(id) => <input id={id} type="search" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />}</Field>
+        <Field label="Nutrition data" icon="chart">
           {(id) => (
             <select id={id} value={verification} onChange={(e) => setVerification(e.target.value)}>
               <option value="">All</option>
@@ -98,10 +98,10 @@ function Imports() {
           e.preventDefault();
           upload.mutate(undefined);
         }}>
-        <Field label="File" error={fieldError(upload.error, 'content') ?? fieldError(upload.error, 'format')}>
+        <Field label="File" icon="upload" error={fieldError(upload.error, 'content') ?? fieldError(upload.error, 'format')}>
           {(id, a) => <input id={id} {...a} ref={file} type="file" accept=".csv,.json" required />}
         </Field>
-        <Field label="Foods that exist already">
+        <Field label="Foods that exist already" icon="food">
           {(id) => (
             <select id={id} value={mode} onChange={(e) => setMode(e.target.value)}>
               <option value="create_only">Skip them</option>
@@ -171,10 +171,10 @@ function Edit({ f, onClose }: { f: FoodDetail; onClose: () => void }) {
           e.preventDefault();
           save.mutate(undefined, { onSuccess: onClose });
         }}>
-        <Field label="Name" error={fieldError(save.error, 'name')}>
+        <Field label="Name" icon="pencil" error={fieldError(save.error, 'name')}>
           {(id, a) => <input id={id} {...a} required value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
-        <Field label="Description" error={fieldError(save.error, 'description')}>
+        <Field label="Description" icon="note" error={fieldError(save.error, 'description')}>
           {(id, a) => <textarea id={id} {...a} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />}
         </Field>
         <OtherErrors error={save.error} except={['name', 'description']} />
@@ -204,7 +204,7 @@ function ReviewData({ f, onClose }: { f: FoodDetail; onClose: () => void }) {
           save.mutate(undefined, { onSuccess: onClose });
         }}>
         {estimated ? <Notice>Some values are estimates. Estimates can never be marked verified; replace them with measured or label values first.</Notice> : null}
-        <Field label="Result" error={fieldError(save.error, 'verification_status')}>
+        <Field label="Result" icon="check" error={fieldError(save.error, 'verification_status')}>
           {(id, a) => (
             <select id={id} {...a} value={verdict} onChange={(e) => setVerdict(e.target.value)}>
               <option value="verified" disabled={estimated}>
@@ -215,7 +215,7 @@ function ReviewData({ f, onClose }: { f: FoodDetail; onClose: () => void }) {
             </select>
           )}
         </Field>
-        <Field label="Notes">{(id) => <textarea id={id} rows={3} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field>
+        <Field label="Notes" icon="note">{(id) => <textarea id={id} rows={3} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field>
         <div className="row end">
           <button type="button" className="button quiet" onClick={onClose}>
             Cancel

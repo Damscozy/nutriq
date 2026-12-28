@@ -40,7 +40,7 @@ function Form({ preferences, names }: { preferences: Preferences; names: Map<str
         <Text variant="bodyStrong">Ingredients to avoid</Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' }}>
           <View style={{ flex: 1 }}>
-            <TextField label="Ingredient" placeholder="e.g. pork, pepper" autoCapitalize="none" value={state.ingredient} onChangeText={actions.setIngredient} onSubmitEditing={actions.addIngredient} returnKeyType="done" />
+            <TextField label="Ingredient" icon="food" placeholder="e.g. pork, pepper" autoCapitalize="none" value={state.ingredient} onChangeText={actions.setIngredient} onSubmitEditing={actions.addIngredient} returnKeyType="done" />
           </View>
           <Button title="Add" variant="secondary" fullWidth={false} onPress={actions.addIngredient} disabled={!state.canAdd} />
         </View>

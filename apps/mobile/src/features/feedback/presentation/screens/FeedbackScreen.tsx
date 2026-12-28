@@ -44,6 +44,7 @@ export function FeedbackScreen() {
             </>
           )}
           <TextField
+            icon="chat"
             label={kind === 'rating' ? 'Anything to add? (optional)' : 'Tell us more'}
             value={state.message}
             onChangeText={(message) => actions.set({ message })}

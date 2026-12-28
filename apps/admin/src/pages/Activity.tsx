@@ -32,7 +32,7 @@ export function Activity() {
   return (
     <Page title="Activity log" intro="Every change made here or through the admin API, newest first. Nobody can edit it.">
       <div className="filters">
-        <Field label="Show">
+        <Field label="Show" icon="list">
           {(id) => (
             <select id={id} value={area} onChange={(e) => setArea(e.target.value)}>
               <option value="">Everything</option>

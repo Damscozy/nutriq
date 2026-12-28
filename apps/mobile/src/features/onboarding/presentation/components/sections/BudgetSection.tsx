@@ -60,6 +60,7 @@ export function BudgetSection({ value, onChange, errors }: SectionEditorProps<Pr
           <NumberField
             key={`${value.currency}-${state.period}-${state.custom}`}
             label={ranges.length ? `Or a custom amount per ${per}` : `Amount per ${per}`}
+            icon="money"
             suffix={value.currency}
             keyboardType="number-pad"
             value={state.customAmount}

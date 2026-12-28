@@ -30,7 +30,7 @@ export function VerifyEmailScreen() {
       }>
       <FormError message={state.formError} />
       {notice ? <Text tone="primary">{notice}</Text> : null}
-      <FormField control={state.control} name="code" label="Verification code" keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" style={{ fontSize: 28, lineHeight: 36, letterSpacing: 10, textAlign: 'center' }} onSubmitEditing={actions.submit} />
+      <FormField control={state.control} name="code" label="Verification code" icon="key" keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" style={{ fontSize: 28, lineHeight: 36, letterSpacing: 10, textAlign: 'center' }} onSubmitEditing={actions.submit} />
       <Button title="Use a different account" variant="ghost" size="sm" fullWidth={false} onPress={actions.useAnotherAccount} />
     </Screen>
   );

@@ -37,15 +37,16 @@ export function FoodCorrectionScreen() {
             <Chip key={f.field} label={f.label} selected={state.field === f.field} onPress={() => actions.set({ field: f.field })} />
           ))}
         </Wrap>
-        <TextField label="What should it be?" value={state.suggested} onChangeText={(suggested) => actions.set({ suggested })} maxLength={500} />
+        <TextField label="What should it be?" icon="check" value={state.suggested} onChangeText={(suggested) => actions.set({ suggested })} maxLength={500} />
         <TextField
           label="Where is that from? (optional)"
+          icon="link"
           hint="For example a food label, a recipe or a website."
           value={state.source}
           onChangeText={(source) => actions.set({ source })}
           maxLength={300}
         />
-        <TextField label="Anything else? (optional)" value={state.message} onChangeText={(message) => actions.set({ message })} multiline maxLength={2000} />
+        <TextField label="Anything else? (optional)" icon="note" value={state.message} onChangeText={(message) => actions.set({ message })} multiline maxLength={2000} />
         <Button title="Send report" loading={state.sending} disabled={!state.canSend} onPress={actions.send} />
         <FormError message={state.error} />
       </Card>

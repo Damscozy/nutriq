@@ -33,7 +33,7 @@ export function ForgotPasswordScreen() {
           </Text>
         </Card>
       ) : (
-        <FormField control={state.control} name="email" label="Email" autoCapitalize="none" keyboardType="email-address" autoComplete="email" onSubmitEditing={actions.submit} />
+        <FormField control={state.control} name="email" label="Email" icon="mail" autoCapitalize="none" keyboardType="email-address" autoComplete="email" onSubmitEditing={actions.submit} />
       )}
     </Screen>
   );

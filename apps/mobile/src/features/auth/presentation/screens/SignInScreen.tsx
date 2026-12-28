@@ -25,11 +25,12 @@ export function SignInScreen() {
       footer={<Button title="Sign in" loading={state.submitting} onPress={actions.submit} />}>
       <BiometricSignIn />
       <FormError message={state.formError} />
-      <FormField control={control} name="email" label="Email" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" />
+      <FormField control={control} name="email" label="Email" icon="mail" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" />
       <FormField
         control={control}
         name="password"
         label="Password"
+        icon="lock"
         secureTextEntry
         secureToggle
         autoComplete="current-password"

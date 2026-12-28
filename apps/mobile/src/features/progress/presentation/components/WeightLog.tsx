@@ -20,8 +20,8 @@ export function WeightLog({ unit }: { unit: WeightUnit }) {
       ) : (
         <Text tone="secondary">Log your weight regularly (for example once a week, same time of day) to see a trend.</Text>
       )}
-      <TextField label="Today's weight" value={state.text} onChangeText={actions.setText} keyboardType="decimal-pad" suffix={unit} />
-      <TextField label="Note (optional)" value={state.note} onChangeText={actions.setNote} maxLength={200} />
+      <TextField label="Today's weight" icon="scale" value={state.text} onChangeText={actions.setText} keyboardType="decimal-pad" suffix={unit} />
+      <TextField label="Note (optional)" icon="note" value={state.note} onChangeText={actions.setNote} maxLength={200} />
       <Button
         title="Log weight"
         disabled={!state.canLog} onPress={actions.log} />
