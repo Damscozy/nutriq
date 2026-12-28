@@ -1,6 +1,3 @@
-import { View } from 'react-native';
-
-import { FormError } from '@/components/forms/FormError';
 import { Button, Card, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 import type { Household } from '@/types/api';
@@ -17,21 +14,7 @@ export function LeaveCard({ household: h }: { household: Household }) {
       {state.othersRemain ? (
         <Text tone="secondary">Make someone else the owner before you leave, or delete the household for everyone.</Text>
       ) : null}
-      {state.confirming ? (
-        <View style={{ gap: spacing.xs }}>
-          <Text>{owner ? 'Delete this household? Everyone’s own account and data stay as they are.' : 'Leave this household?'}</Text>
-          <Button
-            title={owner ? 'Delete household' : 'Leave'}
-            variant="secondary"
-            loading={state.leaving}
-            onPress={actions.confirm}
-          />
-          <Button title="Cancel" variant="ghost" onPress={actions.cancel} />
-        </View>
-      ) : (
-        <Button title={owner ? 'Delete household' : 'Leave household'} variant="ghost" onPress={actions.ask} />
-      )}
-      <FormError message={state.error} />
+      <Button title={owner ? 'Delete household' : 'Leave household'} variant="ghost" onPress={actions.leave} />
     </Card>
   );
 }

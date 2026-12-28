@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { api } from '../api';
+import { BottomSheet } from '../BottomSheet';
 import { date, dateTime, daysFromNow, firstAppStoreDate, interval, micros, percentChange, plainAmount, STORE_NAMES, words } from '../format';
 import type { Me, PriceChange, Pricing, ProductPrices, RegionPrice, Store, Warning } from '../types';
-import { Badge, Check, Confirm, Dialog, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Table, useAction, useToast, type Tone } from '../ui';
+import { Badge, Check, Confirm, Empty, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Table, useAction, useToast, type Tone } from '../ui';
 
 const STATUS: Record<PriceChange['status'], { label: string; tone: Tone }> = {
   preparing: { label: 'Checking with the store', tone: 'plain' },
@@ -204,7 +205,7 @@ function Change({ store, products, focus, onClose }: { store: Store; products: P
     setRows(build(next));
   };
   return (
-    <Dialog title={`New prices in the ${STORE_NAMES[store]}`} onClose={onClose} wide>
+    <BottomSheet title={`New prices in the ${STORE_NAMES[store]}`} onClose={onClose} wide>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -258,7 +259,7 @@ function Change({ store, products, focus, onClose }: { store: Store; products: P
           </button>
         </div>
       </form>
-    </Dialog>
+    </BottomSheet>
   );
 }
 
@@ -349,7 +350,7 @@ function StorePrices({ me }: { me: Me }) {
                       ))}
                     </div>
                   ) : (
-                    <p className="empty">RevenueCat has no products here that match NutriQ’s plans.</p>
+                    <Empty>RevenueCat has no products here that match NutriQ’s plans.</Empty>
                   )}
                 </Section>
               ) : (

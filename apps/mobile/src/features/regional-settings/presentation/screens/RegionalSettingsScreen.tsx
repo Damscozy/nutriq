@@ -1,8 +1,6 @@
-import { Stack } from 'expo-router';
-
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, SectionCard, SelectionCard, Text, Wrap } from '@/components/ui';
-import { useTheme } from '@/theme';
+import { BottomSheet, Button, CardSkeleton, Chip, ErrorState, PageHead, Screen, SectionCard, SelectionCard, Text, Wrap } from '@/components/ui';
+import { Sticker } from '@/components/ui/Sticker';
 import type { Profile, Region } from '@/types/api';
 
 import { useRegionalSettingsViewModel, useRegionFormViewModel } from '../viewmodels/useRegionalSettingsViewModel';
@@ -12,24 +10,20 @@ export function RegionalSettingsScreen() {
   if (state.ready) return <RegionForm {...state.ready} />;
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Region and units' }} />
       {state.loading ? <CardSkeleton /> : <ErrorState error={state.error} onRetry={actions.retry} />}
     </Screen>
   );
 }
 
 function RegionForm({ profile, regions }: { profile: Profile; regions: Region[] }) {
-  const { spacing } = useTheme();
   const { state, actions } = useRegionFormViewModel(profile, regions);
   const { pending, busy } = state;
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Region and units' }} />
+      <PageHead title="Region and units" field="sky" sticker="globe" note="Changing them never changes your logged meals or past payments." />
       <SectionCard title="Country">
-        <Text tone="secondary">
-          Your country sets local foods, currency and units. Changing it never changes your logged meals or past payments.
-        </Text>
+        <Text tone="secondary">Your country sets local foods, currency and units.</Text>
         {state.retiredCountry ? <Text tone="secondary">Your saved country ({state.retiredCountry}) is no longer offered. You can keep it.</Text> : null}
         {state.countries.map((c) => (
           <SelectionCard key={c.code} title={c.name} description={c.note} selected={c.selected} onPress={() => actions.choose(c.code)} />
@@ -37,27 +31,35 @@ function RegionForm({ profile, regions }: { profile: Profile; regions: Region[] 
       </SectionCard>
 
       {pending ? (
-        <Card style={{ gap: spacing.sm }} accessibilityLabel="Confirm country change">
-          <Text variant="h2">Switch to {pending.name}?</Text>
-          {pending.changes.length > 0 ? (
+        <BottomSheet
+          visible
+          onClose={actions.cancel}
+          title={`Switch to ${pending.name}?`}
+          stands={<Sticker name="globe" size={84} />}
+          footer={
             <>
-              <Text tone="secondary">{pending.name} usually uses:</Text>
-              {pending.changes.map((c) => (
-                <Text key={c.key}>{c.label}</Text>
-              ))}
-              {pending.budgetNotConverted ? (
-                <Text tone="secondary">
-                  Your budget amount is not converted. Check it under Budget after switching currency.
-                </Text>
-              ) : null}
-              <Button title="Switch and use these" loading={busy} onPress={() => actions.switchTo(true)} />
-              <Button title="Only change country" variant="secondary" disabled={busy} onPress={() => actions.switchTo(false)} />
+              <FormError message={state.error} />
+              {pending.changes.length > 0 ? (
+                <>
+                  <Button title="Switch and use these" loading={busy} onPress={() => actions.switchTo(true)} />
+                  <Button title="Only change country" variant="secondary" disabled={busy} onPress={() => actions.switchTo(false)} />
+                </>
+              ) : (
+                <Button title={`Switch to ${pending.name}`} loading={busy} onPress={() => actions.switchTo(false)} />
+              )}
+              <Button title="Cancel" variant="ghost" disabled={busy} onPress={actions.cancel} />
             </>
-          ) : (
-            <Button title={`Switch to ${pending.name}`} loading={busy} onPress={() => actions.switchTo(false)} />
-          )}
-          <Button title="Cancel" variant="ghost" disabled={busy} onPress={actions.cancel} />
-        </Card>
+          }>
+          {pending.changes.length > 0 ? <Text tone="secondary">{pending.name} usually uses:</Text> : null}
+          {pending.changes.map((c) => (
+            <Text key={c.key} variant="bodyStrong">
+              {c.label}
+            </Text>
+          ))}
+          {pending.budgetNotConverted ? (
+            <Text tone="secondary">Your budget amount is not converted. Check it under Budget after switching currency.</Text>
+          ) : null}
+        </BottomSheet>
       ) : null}
 
       <SectionCard title="Water">
@@ -76,7 +78,7 @@ function RegionForm({ profile, regions }: { profile: Profile; regions: Region[] 
           ))}
         </Wrap>
       </SectionCard>
-      <FormError message={state.error} />
+      {pending ? null : <FormError message={state.error} />}
     </Screen>
   );
 }

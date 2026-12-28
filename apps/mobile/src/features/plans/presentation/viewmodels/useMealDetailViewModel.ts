@@ -31,7 +31,7 @@ export function useMealDetailViewModel() {
       complete: () => act(id, 'complete'),
       skip: () => act(id, 'skip'),
       undo: () => act(id, 'reset'),
-      toggleSwap: (itemId: string) => setSwapping((s) => (s === itemId ? null : itemId)),
+      openSwap: setSwapping,
       closeSwap: () => setSwapping(null),
       toggleFavourite: () => patch.mutate({ mealId: id, patch: { is_favourite: !meal?.is_favourite } }),
     },

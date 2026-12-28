@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { date, number } from './format';
 import type { DayValue } from './types';
+import { Empty } from './ui';
 
 const W = 720;
 const H = 200;
@@ -18,7 +19,7 @@ export function niceMax(max: number): number {
 export function DayChart({ data, kind, unit }: { data: DayValue[]; kind: 'columns' | 'line'; unit: string }) {
   const [at, setAt] = useState<number | null>(null);
   const [table, setTable] = useState(false);
-  if (data.length === 0) return <p className="empty">Nothing recorded in this period.</p>;
+  if (data.length === 0) return <Empty>Nothing recorded in this period.</Empty>;
   const top = niceMax(Math.max(...data.map((d) => d.value)));
   const band = (W - PAD.left - PAD.right) / data.length;
   const x = (i: number) => PAD.left + band * (i + 0.5);

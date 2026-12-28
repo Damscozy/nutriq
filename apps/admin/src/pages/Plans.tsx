@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { api } from '../api';
+import { BottomSheet } from '../BottomSheet';
 import { interval, number } from '../format';
 import type { Catalogue, Plan, PlanFeature } from '../types';
-import { Badge, Check, Confirm, Dialog, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Switch, Table, useAction } from '../ui';
+import { Badge, Check, Confirm, Field, fieldError, Load, Notice, OtherErrors, Page, Section, Switch, Table, useAction } from '../ui';
 
 function EditPlan({ plan, onClose }: { plan: Plan; onClose: () => void }) {
   const [f, setF] = useState({ name: plan.name, sort_order: String(plan.sort_order), recommended: plan.recommended, is_active: plan.is_active });
@@ -14,7 +15,7 @@ function EditPlan({ plan, onClose }: { plan: Plan; onClose: () => void }) {
   }, 'Plan saved.');
   const free = plan.tier === 'free';
   return (
-    <Dialog title={`Edit ${plan.name}`} onClose={onClose}>
+    <BottomSheet title={`Edit ${plan.name}`} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -47,7 +48,7 @@ function EditPlan({ plan, onClose }: { plan: Plan; onClose: () => void }) {
           </button>
         </div>
       </form>
-    </Dialog>
+    </BottomSheet>
   );
 }
 
@@ -67,7 +68,7 @@ function EditFeature({ feature, tiers, onClose }: { feature: PlanFeature; tiers:
     }
   }, 'Feature saved.');
   return (
-    <Dialog title={`Edit ${feature.name}`} onClose={onClose}>
+    <BottomSheet title={`Edit ${feature.name}`} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -109,7 +110,7 @@ function EditFeature({ feature, tiers, onClose }: { feature: PlanFeature; tiers:
           </button>
         </div>
       </form>
-    </Dialog>
+    </BottomSheet>
   );
 }
 

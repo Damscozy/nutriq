@@ -23,7 +23,7 @@ it('stays locked after a failed check and opens after a good one', async () => {
   ask.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
   await open('u1');
   await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
-  expect(screen.getByText('Welcome back, Ada')).toBeTruthy();
+  expect(screen.getByLabelText('Welcome back, Ada')).toBeTruthy();
   ask.mockResolvedValueOnce({ success: true });
   await fireEvent.press(screen.getByText('Unlock'));
   await waitFor(() => expect(screen.queryByText('Unlock')).toBeNull());

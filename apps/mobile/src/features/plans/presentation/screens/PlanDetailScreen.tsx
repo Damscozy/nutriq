@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
 import { Button, Card, CardSkeleton, ErrorState, Pill, Screen, Text } from '@/components/ui';
+import { Title } from '@/components/ui/motion';
 import { useTheme } from '@/theme';
 import type { Meal } from '@/types/api';
 import { longDate } from '@/utils/dates';
@@ -65,9 +66,7 @@ export function PlanDetailScreen() {
           <Pill label={PLAN_STATUS_LABELS[p.status]} tone={p.status === 'active' ? 'success' : p.status === 'needs_revalidation' ? 'warning' : 'neutral'} />
           <SourceBadge source={p.source} />
         </View>
-        <Text variant="h1" accessibilityRole="header">
-          {p.title}
-        </Text>
+        <Title>{p.title}</Title>
         <Text tone="secondary">
           Daily target {Math.round(p.targets.calories)} kcal · {Math.round(p.targets.protein_g)} g protein · {Math.round(p.targets.carbs_g)} g carbs ·{' '}
           {Math.round(p.targets.fat_g)} g fat

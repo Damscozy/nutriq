@@ -19,6 +19,10 @@ export interface BottomSheetProps {
   title: string;
   /** Beside the title, such as "Clear". */
   action?: ReactNode;
+  /** Rodo or a sticker, standing on the sheet's top edge. */
+  stands?: ReactNode;
+  /** The main button. It stays in reach while the rest scrolls. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -35,7 +39,7 @@ export function BottomSheet({ visible, ...rest }: BottomSheetProps) {
   );
 }
 
-function Sheet({ onClose, title, action, children }: Omit<BottomSheetProps, 'visible'>) {
+function Sheet({ onClose, title, action, stands, footer, children }: Omit<BottomSheetProps, 'visible'>) {
   const { colors, radii, spacing } = useTheme();
   const enter = useEntrance();
   // Read from the page: Android reports no insets inside the modal's own window.
@@ -52,9 +56,16 @@ function Sheet({ onClose, title, action, children }: Omit<BottomSheetProps, 'vis
   const dragged = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.4)' }]} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
       <Animated.View accessibilityViewIsModal style={[{ maxHeight: '88%', width: '100%', maxWidth: sizes.maxContentWidth, alignSelf: 'center' }, enter(SLIDE, 280)]}>
-        <Animated.View style={[{ flexShrink: 1, backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl }, dragged]}>
+        <Animated.View style={[{ flexShrink: 1 }, dragged]}>
+        {stands ? (
+          // Its feet are behind the sheet.
+          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'center', marginBottom: -9 }}>
+            {stands}
+          </View>
+        ) : null}
+        <View style={{ flexShrink: 1, backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl }}>
           <GestureDetector gesture={drag}>
             <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.md }}>
               <View style={{ width: 40, height: 5, borderRadius: 3, alignSelf: 'center', backgroundColor: colors.border }} />
@@ -66,9 +77,11 @@ function Sheet({ onClose, title, action, children }: Omit<BottomSheetProps, 'vis
               </View>
             </View>
           </GestureDetector>
-          <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.lg + bottom, gap: spacing.md }}>
+          <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.lg + (footer ? 0 : bottom), gap: spacing.md }}>
             {children}
           </ScrollView>
+          {footer ? <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.lg + bottom, gap: spacing.sm }}>{footer}</View> : null}
+        </View>
         </Animated.View>
       </Animated.View>
     </KeyboardAvoidingView>

@@ -5,6 +5,7 @@ import { FormError } from '@/components/forms/FormError';
 import { errorMessage } from '@/core/domain/errors';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
+import { Mascot } from './Mascot';
 import { Text } from './Text';
 
 interface Question {
@@ -29,7 +30,7 @@ export function ConfirmSheet() {
   if (!question) return null;
   const close = () => useQuestion.setState((s) => (s.question === question ? { open: false } : s));
   return (
-    <BottomSheet visible={open} onClose={close} title={question.title}>
+    <BottomSheet visible={open} onClose={close} title={question.title} stands={<Mascot size={104} mood={question.danger ? 'calm' : 'happy'} />}>
       <Body question={question} close={close} />
     </BottomSheet>
   );

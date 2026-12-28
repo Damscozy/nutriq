@@ -2,18 +2,40 @@ import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/reac
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { ApiError } from './api';
+import { BottomSheet } from './BottomSheet';
+import { LookContext, type Look } from './look';
+import { Rodo, Rolling, Sticker, Words } from './Rodo';
 
 export type Tone = 'good' | 'warn' | 'bad' | 'plain';
 
-export function Page({ title, intro, actions, children }: { title: string; intro?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+export function Page({ title, intro, actions, lead, children }: {
+  title: string;
+  intro?: ReactNode;
+  actions?: ReactNode;
+  /** The one number the page is opened for, with Rodo beside it. */
+  lead?: { label: string; value: string };
+  children: ReactNode;
+}) {
+  const { field, sticker } = useContext(LookContext);
   return (
     <>
-      <header className="page-head">
+      <header className={`page-head ${field}`}>
         <div>
-          <h1>{title}</h1>
+          <h1>
+            <Words>{title}</Words>
+          </h1>
           {intro ? <p>{intro}</p> : null}
+          {lead ? (
+            <p className="lead">
+              <strong>
+                <Rolling>{lead.value}</Rolling>
+              </strong>
+              {lead.label}
+            </p>
+          ) : null}
+          {actions ? <div className="row">{actions}</div> : null}
         </div>
-        {actions ? <div className="row">{actions}</div> : null}
+        {lead ? <Rodo size={148} reactTo={lead.value} /> : <Sticker name={sticker} size={112} className="pop" />}
       </header>
       {children}
     </>
@@ -48,15 +70,33 @@ export function Stat({ label, value, note }: { label: string; value: ReactNode; 
   return (
     <div className="stat">
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong>{typeof value === 'string' ? <Rolling>{value}</Rolling> : value}</strong>
       {note ? <small>{note}</small> : null}
+    </div>
+  );
+}
+
+/** A sticker on a coloured disc, which keeps white stickers visible on a white card. */
+export const Disc = ({ sticker, field, size = 44 }: Look & { size?: number }) => (
+  <span className={`disc ${field}`} style={{ width: size, height: size }}>
+    <Sticker name={sticker} size={size * 0.68} />
+  </span>
+);
+
+/** Nothing to show yet: the page's own picture on a disc of its colour, and why. */
+export function Empty({ children }: { children: ReactNode }) {
+  const { field, sticker } = useContext(LookContext);
+  return (
+    <div className="empty">
+      <Disc sticker={sticker} field={field} size={72} />
+      <p>{children}</p>
     </div>
   );
 }
 
 /** A table that scrolls inside its own box on a narrow screen. */
 export function Table({ head, children, empty, label }: { head: ReactNode[]; children: ReactNode[]; empty: string; label: string }) {
-  if (children.length === 0) return <p className="empty">{empty}</p>;
+  if (children.length === 0) return <Empty>{empty}</Empty>;
   return (
     <div className="table" tabIndex={0} role="region" aria-label={label}>
       <table>
@@ -131,49 +171,26 @@ export function Check({ checked, onChange, children }: { checked: boolean; onCha
   );
 }
 
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  useEffect(() => {
-    const el = ref.current;
-    if (el && !el.open) el.showModal();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby={id}
-      className={wide ? 'wide' : undefined}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}>
-      <div className="dialog-head">
-        <h2 id={id}>{title}</h2>
-        <button className="link" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
-
 const ToastContext = createContext<(text: string, tone?: Tone) => void>(() => {});
 export const useToast = () => useContext(ToastContext);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<{ text: string; tone: Tone; id: number } | null>(null);
   const show = useCallback((text: string, tone: Tone = 'good') => setToast({ text, tone, id: Date.now() }), []);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!toast) return;
+    // An open sheet covers the rest of the page, so the message is put on top of it.
+    box.current?.hidePopover?.();
+    box.current?.showPopover?.();
     const t = setTimeout(() => setToast(null), toast.tone === 'bad' ? 9000 : 4000);
     return () => clearTimeout(t);
   }, [toast]);
   return (
     <ToastContext value={show}>
       {children}
-      <div className="toasts" role="status">
-        {toast ? <div className={`toast ${toast.tone}`}>{toast.text}</div> : null}
+      <div ref={box} popover="manual" className="toasts" role="status">
+        {toast ? <div key={toast.id} className={`toast ${toast.tone}`}>{toast.text}</div> : null}
       </div>
     </ToastContext>
   );
@@ -230,7 +247,7 @@ export function Confirm({ title, children, action, danger, needsReason, busy, bl
 }) {
   const [reason, setReason] = useState('');
   return (
-    <Dialog title={title} onClose={onClose}>
+    <BottomSheet title={title} onClose={onClose} mood={danger ? 'calm' : 'happy'}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -251,6 +268,6 @@ export function Confirm({ title, children, action, danger, needsReason, busy, bl
           </button>
         </div>
       </form>
-    </Dialog>
+    </BottomSheet>
   );
 }

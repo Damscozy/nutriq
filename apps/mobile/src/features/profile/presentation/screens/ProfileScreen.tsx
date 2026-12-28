@@ -12,6 +12,7 @@ import { DeleteAccountSheet } from '@/features/account/presentation/components/D
 import { useAccountViewModel } from '@/features/account/presentation/viewmodels/useAccountViewModel';
 import { SecurityCard } from '@/features/auth/presentation/components/SecurityCard';
 import { SubscriptionSummary } from '@/features/subscriptions/presentation/components/SubscriptionSummary';
+import { Title } from '@/components/ui/motion';
 import { useTheme } from '@/theme';
 
 import { ProfileSections } from '../components/ProfileSections';
@@ -28,9 +29,7 @@ export function ProfileScreen() {
     <Screen edges={['top']}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: fields.peach }}>
         <View style={{ flex: 1 }}>
-          <Text variant="h1" accessibilityRole="header">
-            {state.name}
-          </Text>
+          <Title>{state.name ?? ''}</Title>
           <Text>{state.email}</Text>
         </View>
         <Sticker name="person" size={80} tilt={4} />

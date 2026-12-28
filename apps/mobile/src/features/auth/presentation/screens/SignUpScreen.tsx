@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Appear } from '@/components/ui/motion';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
-import { OnboardingProgress } from '@/features/onboarding/presentation/components/chrome';
+import { StepDashes } from '@/components/ui/StepHeader';
 import { useTheme } from '@/theme';
 import { AuthHeader, usePeek } from '../components/AuthHeader';
 import { GoogleButton } from '../components/GoogleButton';
@@ -34,7 +34,7 @@ export function SignUpScreen() {
       top={
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.lg }}>
           <Button title="Back" variant="ghost" fullWidth={false} size="sm" onPress={actions.back} />
-          <OnboardingProgress step={step} total={2} />
+          <StepDashes step={step} total={2} />
         </View>
       }
       stage={

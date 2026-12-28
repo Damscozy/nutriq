@@ -29,6 +29,7 @@ jest.mock('@/services/api/endpoints', () => ({
   },
 }));
 
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { householdApi } from '@/services/api/endpoints';
 import { ApiError } from '@/core/domain/errors';
 
@@ -88,12 +89,16 @@ it('creates an invite and shows the code once', async () => {
 it('asks before removing a member', async () => {
   api.get.mockResolvedValue(household);
   api.removeMember.mockResolvedValue(undefined);
-  await renderWithProviders(<HouseholdScreen />);
+  await renderWithProviders(
+    <>
+      <HouseholdScreen />
+      <ConfirmSheet />
+    </>,
+  );
   await fireEvent.press(await screen.findByText('Remove'));
   expect(api.removeMember).not.toHaveBeenCalled();
   expect(screen.getByText(/Tolu will leave the household/)).toBeTruthy();
-  const buttons = screen.getAllByText('Remove');
-  await fireEvent.press(buttons[buttons.length - 1]!);
+  await fireEvent.press(screen.getByText('Remove from household'));
   expect(api.removeMember).toHaveBeenCalledWith('u2');
 });
 

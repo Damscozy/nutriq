@@ -64,22 +64,22 @@ function RootNavigator() {
             <Stack.Screen name="plan/[id]" />
             <Stack.Screen name="meal/[id]" />
             <Stack.Screen name="assistant/[id]" />
-            <Stack.Screen name="hydration" />
+            <Stack.Screen name="hydration" options={backOnly} />
             <Stack.Screen name="foods/index" />
             <Stack.Screen name="foods/search" />
             <Stack.Screen name="foods/favourites" />
             <Stack.Screen name="foods/category/[slug]" />
             <Stack.Screen name="foods/[id]" />
-            <Stack.Screen name="settings/reminders" />
-            <Stack.Screen name="settings/region" />
-            <Stack.Screen name="settings/app-icon" />
+            <Stack.Screen name="settings/reminders" options={backOnly} />
+            <Stack.Screen name="settings/region" options={backOnly} />
+            <Stack.Screen name="settings/app-icon" options={backOnly} />
             <Stack.Screen name="settings/change-password" />
-            <Stack.Screen name="feedback/index" />
-            <Stack.Screen name="feedback/food/[id]" />
-            <Stack.Screen name="recommendations/index" />
-            <Stack.Screen name="recommendations/preferences" />
-            <Stack.Screen name="household/index" />
-            <Stack.Screen name="household/food/[id]" />
+            <Stack.Screen name="feedback/index" options={backOnly} />
+            <Stack.Screen name="feedback/food/[id]" options={backOnly} />
+            <Stack.Screen name="recommendations/index" options={backOnly} />
+            <Stack.Screen name="recommendations/preferences" options={backOnly} />
+            <Stack.Screen name="household/index" options={backOnly} />
+            <Stack.Screen name="household/food/[id]" options={backOnly} />
             <Stack.Screen name="profile/[section]" />
             <Stack.Screen name="subscriptions/paywall" options={{ presentation: 'modal' }} />
             <Stack.Screen name="subscriptions/success" options={{ presentation: 'modal', gestureEnabled: false }} />
@@ -92,6 +92,9 @@ function RootNavigator() {
     </ThemeProvider>
   );
 }
+
+/** The page names itself, so its header only holds the back button. */
+const backOnly = { headerShown: true, title: '' };
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold });

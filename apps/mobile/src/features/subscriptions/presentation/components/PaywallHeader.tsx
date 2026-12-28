@@ -7,7 +7,7 @@ export function PaywallHeader({ title, onClose }: { title: string; onClose: () =
   const { colors, spacing, radii } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
-      <Text variant="label" tone="secondary" accessibilityRole="header">
+      <Text variant="label" accessibilityRole="header">
         {title}
       </Text>
       <Pressable
@@ -15,7 +15,7 @@ export function PaywallHeader({ title, onClose }: { title: string; onClose: () =
         accessibilityLabel="Close"
         hitSlop={8}
         onPress={onClose}
-        style={{ minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.surfaceMuted }}>
+        style={{ minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.surface }}>
         <Text variant="h2" style={{ color: colors.text }}>
           ×
         </Text>

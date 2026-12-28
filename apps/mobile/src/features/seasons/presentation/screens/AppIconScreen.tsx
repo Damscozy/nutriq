@@ -1,6 +1,6 @@
-import { Stack } from 'expo-router';
 import { Image, View } from 'react-native';
 
+import { PageHead } from '@/components/ui/PageHead';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
@@ -14,10 +14,12 @@ export function AppIconScreen() {
   const { state, actions } = useAppIconViewModel();
   return (
     <Screen>
-      <Stack.Screen options={{ headerShown: true, title: 'App icon' }} />
-      <Text tone="secondary">
-        {state.festive ? `A festive icon stays until the season ends, then the everyday one comes back.${ICON_NOTE}` : 'Festive icons appear here during holidays.'}
-      </Text>
+      <PageHead
+        title="App icon"
+        note={state.festive ? `A festive icon stays until the season ends, then the everyday one comes back.${ICON_NOTE}` : 'Festive icons appear here during holidays.'}
+        field="yolk"
+        sticker="phone"
+      />
       {state.options.map((o) => (
         <PressableScale
           key={o.name}

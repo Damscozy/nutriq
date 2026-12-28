@@ -1,4 +1,4 @@
-/** Visual frame for onboarding: round back button and the step dots. */
+/** The top of a page with steps: a round back button and one dash per step. */
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -17,7 +17,7 @@ export function BackButton({ onPress }: { onPress: () => void }) {
 }
 
 /** One dash per step; finished ones fill up. Takes the width it is given. */
-export const OnboardingProgress = memo(function OnboardingProgress({ step, total }: { step: number; total: number }) {
+export const StepDashes = memo(function StepDashes({ step, total }: { step: number; total: number }) {
   const { colors, radii } = useTheme();
   const glide = useGlide('width');
   const current = Math.min(Math.max(step, 1), total);

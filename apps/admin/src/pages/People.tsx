@@ -2,9 +2,10 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
 
 import { api } from '../api';
+import { BottomSheet } from '../BottomSheet';
 import { date, dateTime, storeName, words } from '../format';
 import type { Me, Person, PersonDetail, Role } from '../types';
-import { Badge, Confirm, Dialog, Field, fieldError, Load, Notice, Page, Section, Table, useAction, type Tone } from '../ui';
+import { Badge, Confirm, Field, fieldError, Load, Notice, Page, Section, Table, useAction, type Tone } from '../ui';
 import { Transactions } from './Revenue';
 
 const ROLES: [Role, string][] = [
@@ -103,7 +104,7 @@ function RoleDialog({ p, onClose }: { p: PersonDetail; onClose: () => void }) {
   const [reason, setReason] = useState('');
   const save = useAction(() => api.patch(`/admin/users/${p.id}`, { role, reason }), 'Role changed.');
   return (
-    <Dialog title={`Role for ${p.email}`} onClose={onClose}>
+    <BottomSheet title={`Role for ${p.email}`} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -133,7 +134,7 @@ function RoleDialog({ p, onClose }: { p: PersonDetail; onClose: () => void }) {
           </button>
         </div>
       </form>
-    </Dialog>
+    </BottomSheet>
   );
 }
 

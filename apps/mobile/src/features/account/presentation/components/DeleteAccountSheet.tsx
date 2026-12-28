@@ -1,11 +1,12 @@
 import { FormError } from '@/components/forms/FormError';
 import { BottomSheet, Button, Text, TextField } from '@/components/ui';
+import { Mascot } from '@/components/ui/Mascot';
 
 import { useDeleteAccountViewModel } from '../viewmodels/useDeleteAccountViewModel';
 
 export function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Delete your account?">
+    <BottomSheet visible={visible} onClose={onClose} title="Delete your account?" stands={<Mascot size={104} mood="calm" />}>
       <Body onClose={onClose} />
     </BottomSheet>
   );

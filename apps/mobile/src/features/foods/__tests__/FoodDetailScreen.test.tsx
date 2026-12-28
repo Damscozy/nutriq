@@ -36,7 +36,7 @@ describe('FoodDetailScreen', () => {
   it('shows the default serving and updates values as the portion changes', async () => {
     api.get.mockResolvedValue(makeDetail());
     await renderWithProviders(<FoodDetailScreen />);
-    expect(await screen.findByText('White rice (boiled)')).toBeTruthy();
+    expect(await screen.findByLabelText('White rice (boiled)')).toBeTruthy();
     expect(screen.getByText('Verified source')).toBeTruthy();
     expect(screen.getByTestId('portion-grams').props.children).toEqual(['For ', 158, ' g']);
     expect(screen.getByTestId('nutrient-energy_kcal')).toHaveTextContent('205 kcal'); // 130 × 1.58 = 205.4

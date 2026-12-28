@@ -31,6 +31,7 @@ jest.mock('@/services/api/endpoints', () => ({
 
 import { router } from 'expo-router';
 
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { recommendationsApi } from '@/services/api/endpoints';
 
 import { InferredPreferencesScreen } from '../presentation/screens/InferredPreferencesScreen';
@@ -102,7 +103,12 @@ it('lets the user confirm or reject a learned preference and reset everything', 
   api.setPreference.mockResolvedValue({ items: [{ ...item, status: 'confirmed' }] });
   api.reset.mockResolvedValue(undefined);
 
-  await renderWithProviders(<InferredPreferencesScreen />);
+  await renderWithProviders(
+    <>
+      <InferredPreferencesScreen />
+      <ConfirmSheet />
+    </>,
+  );
   expect(await screen.findByText('You seem to like Ghanaian')).toBeTruthy();
   expect(screen.getByText(/based on 2 reactions/)).toBeTruthy();
 
@@ -112,6 +118,8 @@ it('lets the user confirm or reject a learned preference and reset everything', 
 
   api.preferences.mockResolvedValue({ items: [] });
   await fireEvent.press(screen.getByText('Clear personalisation'));
+  expect(api.reset).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Clear' }));
   expect(api.reset).toHaveBeenCalled();
   expect(await screen.findByText('Everything was cleared.')).toBeTruthy();
 });

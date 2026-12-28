@@ -1,7 +1,5 @@
-import { Stack } from 'expo-router';
-
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, Chip, Screen, Text, TextField, Wrap } from '@/components/ui';
+import { Button, Card, Chip, PageHead, Screen, Text, TextField, Wrap } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 import { useFoodCorrectionViewModel } from '../viewmodels/useFoodCorrectionViewModel';
@@ -17,7 +15,6 @@ export function FoodCorrectionScreen() {
   if (state.sent) {
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Report a problem' }} />
         <Card style={{ gap: spacing.sm }} accessibilityLabel="Correction sent">
           <Text variant="h2">{"Thanks, we'll check it"}</Text>
           <Text tone="secondary">
@@ -32,10 +29,9 @@ export function FoodCorrectionScreen() {
 
   return (
     <Screen keyboard>
-      <Stack.Screen options={{ title: 'Report a problem' }} />
+      <PageHead title="Report a problem" note={state.foodName} field="peach" sticker="pot" />
       <Card style={{ gap: spacing.sm }}>
-        <Text variant="h2">{state.foodName}</Text>
-        <Text tone="secondary">What looks wrong?</Text>
+        <Text variant="bodyStrong">What looks wrong?</Text>
         <Wrap>
           {state.fields.map((f) => (
             <Chip key={f.field} label={f.label} selected={state.field === f.field} onPress={() => actions.set({ field: f.field })} />

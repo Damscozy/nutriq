@@ -2,7 +2,9 @@ import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, ErrorState, Pill, Screen, StatTiles, Text, Wrap } from '@/components/ui';
+import { BottomSheet, Button, Card, CardSkeleton, ErrorState, Pill, Screen, StatTiles, Text, Wrap } from '@/components/ui';
+import { Title } from '@/components/ui/motion';
+import { Sticker } from '@/components/ui/Sticker';
 import { useTheme } from '@/theme';
 import type { Macros } from '@/types/api';
 import { longDate } from '@/utils/dates';
@@ -103,9 +105,7 @@ export function MealDetailScreen() {
         <Text variant="caption" tone="secondary">
           {longDate(m.date)} · {clock12(m.scheduled_time)}
         </Text>
-        <Text variant="h1" align="center" accessibilityRole="header">
-          {m.name}
-        </Text>
+        <Title align="center">{m.name}</Title>
         {m.description ? (
           <Text tone="secondary" align="center">
             {m.description}
@@ -163,15 +163,19 @@ export function MealDetailScreen() {
           <VerificationNote status={it.verification_status} />
           {m.status === 'planned' ? (
             <Button
-              title={state.swapping === it.id ? 'Cancel swap' : 'Swap this food'}
+              title="Swap this food"
               size="sm"
               variant="ghost"
               fullWidth={false}
               disabled={!online}
-              onPress={() => actions.toggleSwap(it.id)}
+              onPress={() => actions.openSwap(it.id)}
             />
           ) : null}
-          {state.swapping === it.id ? <SubstitutePicker mealId={m.id} itemId={it.id} onDone={actions.closeSwap} /> : null}
+          {state.swapping === it.id ? (
+            <BottomSheet visible onClose={actions.closeSwap} title={`Swap ${it.food_name}`} stands={<Sticker name="pot" size={84} />}>
+              <SubstitutePicker mealId={m.id} itemId={it.id} onDone={actions.closeSwap} />
+            </BottomSheet>
+          ) : null}
         </Card>
       ))}
 

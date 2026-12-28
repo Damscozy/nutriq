@@ -6,6 +6,7 @@ export { Chip } from './Chip';
 export { confirm } from './ConfirmSheet';
 export { ListRow, ListSection } from './List';
 export { OfflineBanner } from './OfflineBanner';
+export { PageHead } from './PageHead';
 export { Pill } from './Pill';
 export { ProgressBar, StepProgress } from './ProgressBar';
 export { Screen } from './Screen';

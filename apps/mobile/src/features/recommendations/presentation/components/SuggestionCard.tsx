@@ -1,5 +1,9 @@
+import { View } from 'react-native';
+
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, Chip, Text, Wrap } from '@/components/ui';
+import { BottomSheet, Button, Card, Chip, Text, Wrap } from '@/components/ui';
+import { Mascot } from '@/components/ui/Mascot';
+import { FoodImage } from '@/features/foods/presentation/components/FoodImage';
 import { useTheme } from '@/theme';
 import type { FoodSuggestion, MealSlotName } from '@/types/api';
 
@@ -11,12 +15,17 @@ export function SuggestionCard({ item, slot }: { item: FoodSuggestion; slot: Mea
   const { state, actions } = useSuggestionViewModel(item, slot);
   return (
     <Card style={{ gap: spacing.xs }}>
-      <Text variant="bodyStrong" accessibilityRole="link" onPress={actions.openFood}>
-        {item.name}
-      </Text>
-      <Text tone="secondary" variant="caption">
-        {item.serving_description}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <FoodImage uri={item.image_url} name={item.name} size={52} />
+        <View style={{ flex: 1 }}>
+          <Text variant="bodyStrong" accessibilityRole="link" onPress={actions.openFood}>
+            {item.name}
+          </Text>
+          <Text tone="secondary" variant="caption">
+            {item.serving_description}
+          </Text>
+        </View>
+      </View>
       {state.reasons.map((r) => (
         <Text key={r.code} variant="caption" tone={r.against ? 'secondary' : undefined}>
           {`• ${r.text}`}
@@ -26,16 +35,20 @@ export function SuggestionCard({ item, slot }: { item: FoodSuggestion; slot: Mea
         <Text tone="primary" variant="caption">
           {state.done}
         </Text>
-      ) : state.choosing ? (
-        <Wrap>
-          {state.signals.map((s) => (
-            <Chip key={s.signal} label={s.label} onPress={() => actions.react(s.signal, s.done)} />
-          ))}
-        </Wrap>
       ) : (
-        <Button title="Tell us what you think" variant="ghost" onPress={actions.choose} />
+        <Button title="Tell us what you think" variant="secondary" size="sm" fullWidth={false} style={{ marginTop: spacing.xs }} onPress={actions.choose} />
       )}
-      <FormError message={state.error} />
+      {state.choosing ? (
+        <BottomSheet visible onClose={actions.close} title={item.name} stands={<Mascot size={104} mood="happy" />}>
+          <Text tone="secondary">What do you think of it?</Text>
+          <Wrap>
+            {state.signals.map((s) => (
+              <Chip key={s.signal} label={s.label} onPress={() => actions.react(s.signal, s.done)} />
+            ))}
+          </Wrap>
+          <FormError message={state.error} />
+        </BottomSheet>
+      ) : null}
     </Card>
   );
 }

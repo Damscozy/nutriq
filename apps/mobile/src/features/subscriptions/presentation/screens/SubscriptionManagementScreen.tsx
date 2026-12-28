@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/ui/PageHead';
 import { Screen } from '@/components/ui/Screen';
 import { CardSkeleton, ErrorState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
@@ -17,13 +18,13 @@ export function SubscriptionManagementScreen() {
   const { status } = state;
 
   return (
-    <Screen>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="h1" accessibilityRole="header">
-          Subscription
-        </Text>
-        <Button title="Done" variant="ghost" size="sm" fullWidth={false} onPress={actions.close} />
-      </View>
+    <Screen
+      top={
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+          <Button title="Done" variant="secondary" size="sm" fullWidth={false} onPress={actions.close} />
+        </View>
+      }>
+      <PageHead title="Subscription" note="Your plan, and where it is billed." field="yolk" sticker="wallet" />
       {state.loading ? (
         <CardSkeleton />
       ) : state.error ? (

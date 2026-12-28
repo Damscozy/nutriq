@@ -1,8 +1,7 @@
-import { Stack } from 'expo-router';
 import { View } from 'react-native';
 
 import { FormError } from '@/components/forms/FormError';
-import { Button, Card, CardSkeleton, Chip, ErrorState, Screen, SectionCard, Text, TimeField, ToggleRow, Wrap } from '@/components/ui';
+import { Button, Card, CardSkeleton, Chip, ErrorState, PageHead, Screen, SectionCard, Text, TimeField, ToggleRow, Wrap } from '@/components/ui';
 import { SLOT_LABELS } from '@/features/plans/domain/models/plan';
 import { useTheme } from '@/theme';
 import type { MealSlot, ReminderSettings } from '@/types/api';
@@ -57,7 +56,6 @@ export function ReminderSettingsScreen() {
   if (state.settings) return <ReminderForm initial={state.settings} />;
   return (
     <Screen>
-      <Stack.Screen options={{ headerShown: true, title: 'Reminders & voice' }} />
       {state.error ? <ErrorState error={state.error} onRetry={actions.retry} /> : <CardSkeleton />}
     </Screen>
   );
@@ -76,8 +74,7 @@ function ReminderForm({ initial }: { initial: ReminderSettings }) {
         <Button title={state.saved ? 'Saved' : 'Save'} loading={state.saving} disabled={!state.valid} onPress={actions.save} />
       </>
     }>
-      <Stack.Screen options={{ headerShown: true, title: 'Reminders & voice' }} />
-
+      <PageHead title="Reminders and voice" note="Meals, water and quiet hours." field="yolk" sticker="clock" />
       {state.notificationsOff ? (
         <Card tone="secondary" style={{ gap: spacing.sm }}>
           <Text variant="bodyStrong">Notifications are off</Text>

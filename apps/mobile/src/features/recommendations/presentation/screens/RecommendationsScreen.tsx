@@ -1,6 +1,4 @@
-import { Stack } from 'expo-router';
-
-import { Button, CardSkeleton, Chip, EmptyState, ErrorState, Screen, Text, Wrap } from '@/components/ui';
+import { Button, CardSkeleton, Chip, EmptyState, ErrorState, PageHead, Screen, Wrap } from '@/components/ui';
 
 import { SuggestionCard } from '../components/SuggestionCard';
 import { useRecommendationsViewModel } from '../viewmodels/useRecommendationsViewModel';
@@ -11,15 +9,12 @@ export function RecommendationsScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Suggested foods' }} />
+      <PageHead title="Suggested foods" note="Only foods that fit your allergies and diet. Each one says why it was picked." field="peach" sticker="heart" />
       <Wrap accessibilityRole="tablist">
         {state.slots.map((s) => (
           <Chip key={s.slot} label={s.label} selected={slot === s.slot} onPress={() => actions.setSlot(s.slot)} />
         ))}
       </Wrap>
-      <Text tone="secondary" variant="caption">
-        Suggestions only include foods that fit your allergies and diet. Each one says why it was picked.
-      </Text>
       {state.loading ? (
         <CardSkeleton />
       ) : state.error ? (

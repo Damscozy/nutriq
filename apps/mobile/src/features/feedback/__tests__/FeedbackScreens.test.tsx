@@ -30,7 +30,7 @@ it('sends a rating with app version and platform, and shows past feedback status
   expect(await screen.findByText(/Report a problem · Resolved/)).toBeTruthy();
   expect(screen.getByText('Fixed in 1.2.3')).toBeTruthy();
   await fireEvent.press(screen.getByText('4 ★'));
-  await fireEvent.press(screen.getByText('Send'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   expect(api.submit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'rating', rating: 4, app_version: '1.2.3', platform: 'ios' }));
   expect(await screen.findByText('Thank you')).toBeTruthy();
 });
@@ -39,10 +39,10 @@ it('needs a message for a problem report', async () => {
   await renderWithProviders(<FeedbackScreen />);
   await fireEvent.press(screen.getByText('Report a problem'));
   await fireEvent.press(screen.getByText('Logging meals'));
-  await fireEvent.press(screen.getByText('Send'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   expect(api.submit).not.toHaveBeenCalled();
   await fireEvent.changeText(screen.getByLabelText('Tell us more'), 'Water log did not save');
-  await fireEvent.press(screen.getByText('Send'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   expect(api.submit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'issue', area: 'tracking', message: 'Water log did not save' }));
 });
 

@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { BarChart } from '@/components/charts/BarChart';
 import { Card, CardSkeleton, Chip, ErrorState, Screen, SectionCard, Stat, Text, Wrap } from '@/components/ui';
+import { Pop, Title } from '@/components/ui/motion';
 import { Sticker } from '@/components/ui/Sticker';
 import { UpgradePrompt } from '@/features/subscriptions/presentation/components/UpgradePrompt';
 import { useTheme } from '@/theme';
@@ -18,10 +19,10 @@ export function ProgressScreen() {
   return (
     <Screen edges={['top']} keyboard>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="h1" accessibilityRole="header">
-          Progress
-        </Text>
-        <Sticker name="chart" size={72} tilt={6} />
+        <Title>Progress</Title>
+        <Pop order={2}>
+          <Sticker name="chart" size={72} tilt={6} />
+        </Pop>
       </View>
       <Wrap>
         <Chip label="Last 7 days" selected={period === 'week'} onPress={() => actions.setPeriod('week')} />

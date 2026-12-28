@@ -12,6 +12,11 @@ export default defineConfig({
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },
   },
-  server: { port: 5174, proxy: { '/api': process.env.API_PROXY ?? 'http://localhost:8080' } },
+  server: {
+    port: 5174,
+    // The stickers and Rodo are drawn from the mobile app's shapes.
+    fs: { allow: ['..'] },
+    proxy: { '/api': process.env.API_PROXY ?? 'http://localhost:8080' },
+  },
   test: { environment: 'jsdom' },
 });

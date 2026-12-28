@@ -12,8 +12,8 @@ const GAP = 10;
 const NEAR = 20;
 
 /**
- * An optional number set by dragging a ruler under a fixed line, or with the − and + buttons. Until it is set, the
- * ruler rests on `start` and nothing is saved.
+ * A number set by dragging a ruler under a fixed line, or with the − and + buttons. Until it is set, the
+ * ruler rests on `start` and nothing is saved. It can be cleared again unless it is `required`.
  */
 export function Dial({
   label,
@@ -27,6 +27,7 @@ export function Dial({
   format = String,
   hint,
   error,
+  required,
 }: {
   label: string;
   unit: string;
@@ -40,6 +41,8 @@ export function Dial({
   format?: (n: number) => string;
   hint?: string;
   error?: string;
+  /** Always has a number, so there is nothing to clear. */
+  required?: boolean;
 }) {
   const { colors, radii, spacing } = useTheme();
   const [width, setWidth] = useState(0);
@@ -145,9 +148,11 @@ export function Dial({
                 {hint}
               </Text>
             ) : null}
-            <Text variant="label" tone="primary" accessibilityRole="button" accessibilityLabel={`Clear ${name}`} onPress={() => onChange(null)} style={{ paddingVertical: spacing.md }}>
-              Clear
-            </Text>
+            {required ? null : (
+              <Text variant="label" tone="primary" accessibilityRole="button" accessibilityLabel={`Clear ${name}`} onPress={() => onChange(null)} style={{ paddingVertical: spacing.md }}>
+                Clear
+              </Text>
+            )}
           </>
         )}
         {error ? (

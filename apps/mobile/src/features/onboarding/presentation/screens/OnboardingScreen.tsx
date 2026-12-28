@@ -11,7 +11,7 @@ import { AuthLoading } from '@/features/auth/presentation/components/AuthLoading
 import { useTheme, type FieldName } from '@/theme';
 
 import type { OnboardingAnswers } from '../../domain/models/onboarding';
-import { BackButton, OnboardingProgress } from '../components/chrome';
+import { BackButton, StepDashes } from '@/components/ui/StepHeader';
 import { PlanSummary } from '../components/PlanSummary';
 import { Review } from '../components/Review';
 import {
@@ -214,7 +214,7 @@ export function OnboardingScreen() {
       top={
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}>
           {state.canGoBack ? <BackButton onPress={actions.back} /> : null}
-          <OnboardingProgress step={step} total={total} />
+          <StepDashes step={step} total={total} />
           <Text variant="label" accessibilityRole="button" onPress={actions.signOut} style={{ paddingVertical: spacing.md }}>
             Sign out
           </Text>
