@@ -215,7 +215,7 @@ nav a:hover {
   border-radius: 46px;
   background: var(--page);
 }
-.phone img {
+.phone :is(img, video) {
   display: block;
   width: 100%;
   height: auto;
@@ -267,14 +267,86 @@ section {
   padding-block: clamp(48px, 7vw, 96px) 0;
   scroll-margin-top: -16px;
 }
-#plate {
-  padding-top: clamp(28px, 3vw, 44px);
+#demo {
+  padding-top: clamp(20px, 2vw, 28px);
 }
 .intro {
   max-width: 36em;
   margin-top: 14px;
   font-size: 19px;
   color: var(--soft);
+}
+
+/* Demo */
+.demo {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  align-items: center;
+  gap: clamp(28px, 6vw, 88px);
+  padding: clamp(28px, 4vw, 56px);
+  border-radius: var(--round);
+  background: var(--lilac);
+}
+.demo .phone {
+  width: min(320px, 100%);
+  padding-bottom: 14px; /* keeps the tab bar clear of the round corners */
+  justify-self: end;
+}
+.parts {
+  margin: 28px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.parts button {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.parts button:hover {
+  background: rgb(255 255 255 / 0.35);
+}
+.parts button[aria-current] {
+  background: #fff;
+}
+/* The card itself fills with the part's progress, like the app's water card. */
+.parts button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--good);
+  transform: scaleX(var(--done, 0));
+  transform-origin: left;
+}
+.parts :is(b, span) {
+  position: relative;
+  display: block;
+}
+.parts b {
+  font-size: 19px;
+}
+.play {
+  min-height: 52px;
+  padding: 10px 26px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--go);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.play[hidden] {
+  display: none;
 }
 
 /* Build a plate */
@@ -777,6 +849,14 @@ footer::after {
   }
 }
 @media (max-width: 640px) {
+  .demo {
+    grid-template-columns: 1fr;
+    padding-inline: 18px;
+  }
+  .demo .phone {
+    width: min(270px, 88%);
+    justify-self: center;
+  }
   .panels {
     grid-template-columns: 1fr;
     gap: 16px;
