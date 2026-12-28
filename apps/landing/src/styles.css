@@ -736,6 +736,9 @@ footer::after {
 .small.lilac {
   --field: var(--lilac);
 }
+.small.peach {
+  --field: var(--peach);
+}
 .small.sky {
   --field: var(--sky);
 }
@@ -817,6 +820,85 @@ footer::after {
   padding: clamp(24px, 3vw, 36px);
   border-radius: var(--round);
   background: var(--good);
+}
+
+/* Delete your account */
+.leave {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: clamp(28px, 6vw, 88px);
+  padding-block: 28px 72px;
+}
+.leave h2 {
+  font-size: clamp(28px, 3vw, 38px);
+}
+.leave :is(ul, p) {
+  margin-top: 14px;
+}
+.leave ul {
+  padding-left: 24px;
+}
+.leave li + li {
+  margin-top: 8px;
+}
+.leave form {
+  display: grid;
+  gap: 18px;
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: var(--round);
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.leave label {
+  font-weight: 650;
+}
+.leave input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 6px;
+  padding-inline: 18px;
+  border: 2px solid var(--edge);
+  border-radius: 20px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.leave .sure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.leave .sure input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--go);
+}
+.leave [role='alert'] {
+  margin: 0;
+  color: #a81e12;
+  font-weight: 600;
+}
+.leave [role='alert']:empty {
+  display: none;
+}
+.leave button {
+  min-height: 56px;
+  border: 0;
+  border-radius: 99px;
+  background: #a81e12;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.leave button:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 /* Motion: things arrive once, then only move when touched. */
@@ -901,7 +983,8 @@ footer::after {
   .top nav {
     display: none;
   }
-  .legal {
+  .legal,
+  .leave {
     grid-template-columns: 1fr;
   }
   /* The contents would push the text off the first screen here; the short version leads instead. */

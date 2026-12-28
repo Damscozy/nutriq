@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import config from '../../../services/api/internal/config/config.go?raw';
 import catalogue from '../../../services/api/internal/foods/seeddata/foods.json';
 import { FOODS, total } from './foods';
-import { Legal, LEGAL_VERSION } from './Legal';
+import { DeleteAccount, Legal, LEGAL_VERSION } from './Legal';
 import { Page } from './Page';
 import { site } from './site';
 
@@ -47,8 +47,29 @@ describe('Terms and Privacy', () => {
     show('privacy', { ...site, contactEmail: '' });
     expect(document.querySelectorAll('[href^="mailto:"]')).toHaveLength(0);
     show('privacy', { ...site, contactEmail: 'help@example.com' });
-    expect(document.querySelectorAll('[href^="mailto:help@example.com"]')).toHaveLength(2);
+    expect(document.querySelectorAll('[href^="mailto:help@example.com"]')).toHaveLength(1);
   });
+});
+
+it('the delete page signs in, deletes the account and says so', async () => {
+  document.body.innerHTML = renderToStaticMarkup(createElement(DeleteAccount));
+  const calls: string[] = [];
+  let answer = Response.json({ error: { message: 'Wrong email or password.' } }, { status: 401 });
+  globalThis.fetch = async (url, init) => {
+    calls.push(`${init!.method} ${url}`);
+    return init!.method === 'DELETE' ? new Response(null, { status: 204 }) : answer;
+  };
+  await import('./delete');
+  $<HTMLInputElement>('[name=email]').value = 'ada@example.com';
+  $<HTMLInputElement>('[name=password]').value = 'x';
+  const send = () => $('form').dispatchEvent(new SubmitEvent('submit', { cancelable: true }));
+  send();
+  await vi.waitFor(() => expect($('[role=alert]').textContent).toBe('Wrong email or password.'));
+  expect(calls).toEqual(['POST /api/v1/auth/login']);
+  answer = Response.json({ data: { tokens: { access_token: 't' } } });
+  send();
+  await vi.waitFor(() => expect($('#gone').hidden).toBe(false));
+  expect(calls.at(-1)).toBe('DELETE /api/v1/me');
 });
 
 describe('foods', () => {

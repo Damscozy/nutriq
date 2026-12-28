@@ -7,7 +7,7 @@ export interface Site {
   playStoreUrl: string;
   /** Where people write about their data or account. Shown on the Terms and Privacy pages once it is set. */
   contactEmail: string;
-  /** The registered business or person behind NutriQ, with its address. Shown on the same pages once it is set. */
+  /** The business behind NutriQ, with its address once known. Shown on the same pages. */
   company: string;
 }
 
@@ -16,5 +16,5 @@ export const site: Site = {
   appStoreUrl: '', // https://apps.apple.com/app/id0000000000, the number is in App Store Connect
   playStoreUrl: '', // https://play.google.com/store/apps/details?id=com.nutriq.app, once it is published
   contactEmail: '',
-  company: '',
+  company: 'WebX Entre Tech',
 };

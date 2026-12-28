@@ -48,7 +48,7 @@ const Contact = ({ site }: { site: Site }) => (
 
 const privacy = (site: Site): Doc => ({
   title: 'Privacy Policy',
-  lead: 'What NutriQ knows about you, why it needs it, who else handles it and how to take it back.',
+  lead: `What NutriQ${site.company && `, run by ${site.company},`} knows about you, why it needs it, who else handles it and how to take it back.`,
   field: 'lilac',
   short: [
     'We use your details to plan your meals. We don’t sell them, and the app has no ads.',
@@ -152,12 +152,9 @@ const privacy = (site: Site): Doc => ({
             <li>In the app, open Profile and tap Delete account.</li>
             <li>Confirm. Your profile, plans, logs, chats and usage data are deleted straight away and can’t be brought back.</li>
           </ol>
-          {site.contactEmail && (
-            <p>
-              No longer have the app? Email <a href={`mailto:${site.contactEmail}?subject=Delete%20my%20NutriQ%20account`}>{site.contactEmail}</a>{' '}
-              from the address you signed up with and we will delete it for you.
-            </p>
-          )}
+          <p>
+            No longer have the app? <a href="/delete-account">Delete your account on this website</a>.
+          </p>
         </>
       ),
     },
@@ -220,7 +217,7 @@ const privacy = (site: Site): Doc => ({
 
 const terms = (site: Site): Doc => ({
   title: 'Terms of Service',
-  lead: 'The agreement between you and NutriQ when you use the app.',
+  lead: `The agreement between you and ${site.company || 'NutriQ'} when you use the NutriQ app.`,
   field: 'sky',
   short: [
     'NutriQ gives food guidance, not medical advice.',
@@ -350,7 +347,7 @@ const terms = (site: Site): Doc => ({
       title: 'Stopping',
       body: (
         <p>
-          You can stop at any time and <a href="/privacy#delete">delete your account</a>. We may suspend an account that breaks these terms or
+          You can stop at any time and <a href="/delete-account">delete your account</a>. We may suspend an account that breaks these terms or
           puts others at risk, and will tell you why unless the law stops us. If we ever close NutriQ, we will give you notice and time to
           download your data.
         </p>
@@ -397,29 +394,36 @@ export const Base = () => (
   </div>
 );
 
+/** A coloured field with the title, above the white page. */
+const Head = ({ title, field, children }: { title: string; field: string; children: ReactNode }) => (
+  <div className={`hero small ${field}`}>
+    <header className="wrap top">
+      <a className="brand" href="/">
+        <Rodo id="r1" />
+        NutriQ
+      </a>
+    </header>
+    <div className="wrap head">
+      <div>
+        <h1>{title}</h1>
+        {children}
+      </div>
+      <Rodo id="r2" />
+    </div>
+  </div>
+);
+
 export function Legal({ doc, site = live }: { doc: 'privacy' | 'terms'; site?: Site }) {
   const { title, lead, field, short, parts } = (doc === 'privacy' ? privacy : terms)(site);
   const date = new Date(LEGAL_VERSION).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
     <>
-      <div className={`hero small ${field}`}>
-        <header className="wrap top">
-          <a className="brand" href="/">
-            <Rodo id="r1" />
-            NutriQ
-          </a>
-        </header>
-        <div className="wrap head">
-          <div>
-            <h1>{title}</h1>
-            <p>{lead}</p>
-            <p className="date">
-              Last updated <time dateTime={LEGAL_VERSION}>{date}</time>
-            </p>
-          </div>
-          <Rodo id="r2" />
-        </div>
-      </div>
+      <Head title={title} field={field}>
+        <p>{lead}</p>
+        <p className="date">
+          Last updated <time dateTime={LEGAL_VERSION}>{date}</time>
+        </p>
+      </Head>
       <main className="wrap legal">
         <nav aria-label="On this page">
           {parts.map((p) => (
@@ -445,3 +449,53 @@ export function Legal({ doc, site = live }: { doc: 'privacy' | 'terms'; site?: S
     </>
   );
 }
+
+/** Google Play requires a way to delete an account without the app. src/delete.ts runs the form. */
+export const DeleteAccount = ({ site = live }: { site?: Site }) => (
+  <>
+    <Head title="Delete your account" field="peach">
+      <p>This removes your NutriQ profile, meal plans, logs and chats for good.</p>
+    </Head>
+    <main className="wrap leave">
+      <div>
+        <h2>Before you go</h2>
+        <List
+          of={[
+            'Cancel any paid plan in the App Store or Google Play first. Deleting your account does not cancel it.',
+            'To keep a copy, open Profile in the app and tap Download my data.',
+            'Store purchase records can stay, without your name or email.',
+          ]}
+        />
+        <p>
+          <a href="/privacy#keep">What we keep and for how long</a>
+        </p>
+        {site.contactEmail && (
+          <p>
+            Can’t sign in? Email <a href={`mailto:${site.contactEmail}?subject=Delete%20my%20NutriQ%20account`}>{site.contactEmail}</a> from
+            the address you signed up with.
+          </p>
+        )}
+      </div>
+      <form method="post">
+        <label>
+          Email
+          <input name="email" type="email" autoComplete="username" required />
+        </label>
+        <label>
+          Password
+          <input name="password" type="password" autoComplete="current-password" required />
+        </label>
+        <label className="sure">
+          <input name="sure" type="checkbox" required />I understand this can’t be undone.
+        </label>
+        <p role="alert" />
+        <button>Delete my account</button>
+      </form>
+      <div className="short" id="gone" tabIndex={-1} hidden>
+        <h2>Your account is deleted</h2>
+        <p>We have sent an email to confirm it. Thank you for eating with us.</p>
+      </div>
+    </main>
+    <Base />
+  </>
+);
