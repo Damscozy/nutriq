@@ -111,6 +111,7 @@ export const queryKeys = {
   regions: ['regions'] as const,
   flags: ['flags'] as const,
   analyticsConsent: ['analytics', 'consent'] as const,
+  messagePreferences: ['messages', 'preferences'] as const,
   feedback: ['feedback'] as const,
   recommendations: (slot: string) => ['recommendations', 'foods', slot] as const,
   inferredPreferences: ['recommendations', 'preferences'] as const,

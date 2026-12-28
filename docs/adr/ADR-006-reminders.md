@@ -20,7 +20,8 @@
 - **Voice reminders** (opt-in): when a meal notification is received while the app is foregrounded, or the user taps it,
   `expo-speech` speaks the stored reminder text using the configured rate/pitch/language, skipping quiet hours.
   No AI call is needed. (Background speech is not reliably possible on iOS; documented limitation.)
-- **Remote push** (Expo Push API, worker) only for server-side events: plan flagged for revalidation, weekly summary.
+- **Remote push** (Expo Push API, worker, which hands Android messages to Firebase) for messages an admin writes in the
+  dashboard ([messages.md](../messages.md)). Planned: plan flagged for revalidation, weekly summary.
 
 ## Delivery on time
 - The user picks how long before a meal they are reminded (`lead_minutes`: at mealtime, 5, 10, 15, 30, 45 or 60 minutes).

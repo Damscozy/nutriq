@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { announceSignOut } from '@/core/domain/sign-out';
+import { announceSignOut, finishBeforeSignOut } from '@/core/domain/sign-out';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import type { AuthResponse, User } from '@/types/api';
 
@@ -48,6 +48,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   async signOut(opts) {
     const user = get().user;
     const keep = !opts && !!user && usePreferencesStore.getState().biometricUserId === user.id;
+    if (opts?.remote !== false) await finishBeforeSignOut();
     await sessionUseCases.signOut(opts ?? {}, keep ? user : null);
     announceSignOut();
     if (get().status !== 'signedOut') set({ status: 'signedOut', user: null, unconfirmed: false });

@@ -27,8 +27,10 @@ import (
 	"github.com/nutriq/backend/internal/integrations/google"
 	"github.com/nutriq/backend/internal/integrations/openai"
 	"github.com/nutriq/backend/internal/mealplans"
+	"github.com/nutriq/backend/internal/messages"
 	"github.com/nutriq/backend/internal/middleware"
 	"github.com/nutriq/backend/internal/notifications/mailer"
+	"github.com/nutriq/backend/internal/notifications/push"
 	"github.com/nutriq/backend/internal/onboarding"
 	"github.com/nutriq/backend/internal/platform/ratelimit"
 	"github.com/nutriq/backend/internal/preferences"
@@ -59,6 +61,8 @@ type Deps struct {
 	// Prices overrides the RevenueCat v2 client behind the admin dashboard's prices (tests use a fake). When nil, a real
 	// client is created only if REVENUECAT_V2_API_KEY and REVENUECAT_PROJECT_ID are configured.
 	Prices adminpanel.Pricer
+	// Push overrides the push notification service (tests use a fake).
+	Push push.Service
 	// Health records what the endpoints and outside services do. When nil, one is created for this App.
 	Health *health.Recorder
 }
@@ -126,8 +130,14 @@ func New(d Deps) *App {
 		Environment: cfg.Env, AI: llm != nil, PurchaseSync: subSvc.Customers != nil, PurchaseWebhook: subSvc.WebhookConfigured,
 		Pricing: prices != nil, AcceptsSandbox: cfg.RevenueCat.AcceptSandbox, RevenueCatProject: cfg.RevenueCat.ProjectID}}}
 
+	pusher := d.Push
+	if pusher == nil {
+		pusher = Push(cfg, rec)
+	}
+	messagesH := messages.Handler{S: messages.Service{Q: q, Tx: tx, Push: pusher, Mailer: mailer.Direct(d.Mailer)}}
+
 	healthSvc := health.Service{Q: q, Tx: tx, Rec: rec, Redis: d.Redis, Ping: d.Pool.Ping, Providers: map[string]bool{
-		health.Email: cfg.MailDriver != "log", health.Purchases: subSvc.Customers != nil, health.Prices: prices != nil,
+		health.Email: cfg.MailDriver != "log", health.Push: true, health.Purchases: subSvc.Customers != nil, health.Prices: prices != nil,
 		health.Google: len(cfg.GoogleClientIDs) > 0, health.OpenAI: llm != nil}}
 
 	r := chi.NewRouter()
@@ -174,6 +184,10 @@ func New(d Deps) *App {
 			authH.RefreshRoutes(r)
 		})
 		r.Group(func(r chi.Router) {
+			r.Use(middleware.RateLimitByIP(d.Limiter, "unsubscribe", 30, time.Minute, cfg.TrustProxyHeaders))
+			messagesH.PublicRoutes(r)
+		})
+		r.Group(func(r chi.Router) {
 			r.Use(middleware.Authenticate(issuer))
 			r.Use(middleware.RateLimitByUser(d.Limiter, "default", 120, time.Minute))
 			r.Use(middleware.RequireSession(authSvc))
@@ -215,6 +229,7 @@ func New(d Deps) *App {
 					experiments.Handler{S: expSvc}.AdminRoutes(r)
 					adminH.AdminRoutes(r)
 					healthSvc.AdminRoutes(r)
+					messagesH.AdminRoutes(r)
 					r.Group(func(r chi.Router) {
 						// Each call sends an email.
 						r.Use(middleware.RateLimitByUser(d.Limiter, "admin_invites", 30, time.Hour))
@@ -225,6 +240,7 @@ func New(d Deps) *App {
 					r.Use(foods.RequireRole(q, adminpanel.StaffRoles...))
 					adminH.StaffRoutes(r)
 				})
+				messagesH.Routes(r)
 				experiments.Handler{S: expSvc}.Routes(r)
 				r.Group(func(r chi.Router) {
 					r.Use(expSvc.RequireFeature("feature.recommendations"))

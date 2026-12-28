@@ -11,6 +11,7 @@ import { Wrap } from '@/components/ui/Wrap';
 import { DeleteAccountSheet } from '@/features/account/presentation/components/DeleteAccountSheet';
 import { useAccountViewModel } from '@/features/account/presentation/viewmodels/useAccountViewModel';
 import { SecurityCard } from '@/features/auth/presentation/components/SecurityCard';
+import { NewsSection } from '@/features/messages/presentation/components/NewsSection';
 import { SubscriptionSummary } from '@/features/subscriptions/presentation/components/SubscriptionSummary';
 import { Title } from '@/components/ui/motion';
 import { useTheme } from '@/theme';
@@ -55,6 +56,7 @@ export function ProfileScreen() {
         <ListRow icon="globe" field="leaf" title="Region and units" subtitle="Country, currency, water units and date format" onPress={actions.openRegion} />
         <UpdateRow />
       </ListSection>
+      <NewsSection />
       <SecurityCard />
       <ListSection title="Help and data">
         <ListRow icon="chat" field="yolk" title="Help and feedback" subtitle="Report a problem, rate NutriQ or suggest an idea" onPress={actions.openFeedback} />

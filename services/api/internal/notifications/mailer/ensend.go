@@ -41,6 +41,9 @@ func (e Ensend) Send(ctx context.Context, m Message) error {
 	if m.Preheader != "" {
 		payload["preheader"] = m.Preheader
 	}
+	if m.Key != "" {
+		payload["options"] = map[string]string{"idempotencyKey": m.Key}
+	}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("ensend: %w", err)
@@ -68,7 +71,7 @@ func (e Ensend) Send(ctx context.Context, m Message) error {
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		detail, _ := io.ReadAll(io.LimitReader(res.Body, 512))
-		return fmt.Errorf("ensend: status %d: %s", res.StatusCode, strings.TrimSpace(string(detail)))
+		return fmt.Errorf("ensend: %w", &StatusError{Status: res.StatusCode, Detail: strings.TrimSpace(string(detail))})
 	}
 	return nil
 }

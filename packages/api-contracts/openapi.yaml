@@ -2038,6 +2038,96 @@ paths:
             schema: { type: object, required: [enabled], additionalProperties: false, properties: { enabled: { type: boolean } } }
       responses:
         "200": { description: "{ enabled }" }
+  /me/message-preferences:
+    get:
+      summary: Which news from NutriQ the caller agreed to
+      tags: [messages]
+      responses:
+        "200": { description: "{ news_push, news_email, asked }. Both are off until the person says yes; asked is false until they have answered once" }
+    put:
+      summary: Say yes or no to news notifications and newsletters
+      tags: [messages]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [news_push, news_email]
+              additionalProperties: false
+              properties: { news_push: { type: boolean }, news_email: { type: boolean } }
+      responses:
+        "200": { description: "{ news_push, news_email, asked }" }
+        "422": { $ref: "#/components/responses/Error" }
+  /unsubscribe:
+    post:
+      summary: Stop newsletters with the token from an email
+      tags: [messages]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [token], additionalProperties: false, properties: { token: { type: string, format: uuid } } }
+      responses:
+        "204": { description: Unsubscribed (also when already done) }
+        "404": { $ref: "#/components/responses/Error" }
+  /admin/messages:
+    get:
+      summary: Messages sent from the dashboard with their results, newest first (role admin)
+      tags: [admin, messages]
+      parameters:
+        - { name: before, in: query, schema: { type: string, format: date-time }, description: next_before of the previous page }
+      responses:
+        "200": { description: "{ items: [Message], next_before }. Message is MessageInput plus { status: sending|sent|cancelled, sent_by, created_at, finished_at, counts, errors }; counts are deliveries by state and errors say why some failed or were skipped" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Send a notification or newsletter to everyone it is meant for (role admin)
+      tags: [admin, messages]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessageInput" }
+      responses:
+        "200": { description: "The message, queued. The same id again returns the first message and sends nothing" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/messages/reach:
+    get:
+      summary: How many people and phones a message would reach now (role admin)
+      tags: [admin, messages]
+      parameters:
+        - { name: channel, in: query, required: true, schema: { type: string, enum: [push, email] } }
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [news, service] } }
+        - { name: tiers, in: query, schema: { type: string }, description: "Comma-separated: free, plus, premium" }
+        - { name: countries, in: query, schema: { type: string }, description: Comma-separated two-letter codes }
+      responses:
+        "200": { description: "{ people, phones }" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/messages/test:
+    post:
+      summary: Send the message only to the caller (role admin)
+      tags: [admin, messages]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessageInput" }
+      responses:
+        "204": { description: Accepted by the push or email service }
+        "409": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+  /admin/messages/{id}/cancel:
+    post:
+      summary: Stop a message that is still being sent (role admin)
+      tags: [admin, messages]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: The message }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /admin/analytics/overview:
     get:
       summary: DAU, WAU, MAU, signups, paid starts, churn, paid subscribers, active by country (small groups suppressed)
@@ -2838,6 +2928,32 @@ components:
                   plans_flagged: { type: array, items: { type: string, format: uuid } }
                   changed_sections: { type: array, items: { type: string } }
   schemas:
+    MessageInput:
+      type: object
+      required: [id, channel, kind, content, audience]
+      properties:
+        id: { type: string, format: uuid, description: Made by the client so that a repeated request sends nothing twice }
+        channel: { type: string, enum: [push, email] }
+        kind: { type: string, enum: [news, service], description: "news goes only to people who agreed; service (push only) goes to everyone with notifications on" }
+        content:
+          type: object
+          required: [title, body, screen]
+          properties:
+            subject: { type: string, maxLength: 100, description: Email only }
+            title: { type: string, maxLength: 80, description: At most 50 for push }
+            body: { type: string, maxLength: 3000, description: At most 178 for push }
+            screen: { type: string, enum: ["", plan, foods, progress, recommendations, hydration, subscriptions/paywall], description: What it opens in the app; empty is Home }
+            stories:
+              type: array
+              maxItems: 8
+              description: Email only
+              items: { type: object, properties: { title: { type: string, maxLength: 80 }, body: { type: string, maxLength: 1500 } } }
+        audience:
+          type: object
+          description: Empty lists mean everyone who may be sent this message
+          properties:
+            tiers: { type: array, items: { type: string, enum: [free, plus, premium] } }
+            countries: { type: array, maxItems: 50, items: { type: string, pattern: "^[A-Z]{2}$" } }
     Household:
       type: object
       properties:

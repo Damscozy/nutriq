@@ -18,7 +18,17 @@ type Message struct {
 	Preheader string // the preview line in an inbox
 	Body      string // plain text
 	HTML      string // optional; the text version is used when it is empty
+	// Key names this one email, so sending it again after a timeout cannot deliver it twice. Optional; Ensend only.
+	Key string
 }
+
+// StatusError is a refusal by the email service.
+type StatusError struct {
+	Status int
+	Detail string // may repeat an address: log it, but do not show or store it
+}
+
+func (e *StatusError) Error() string { return fmt.Sprintf("status %d: %s", e.Status, e.Detail) }
 
 type Mailer interface {
 	Send(ctx context.Context, m Message) error
@@ -84,6 +94,14 @@ func (b *Background) Send(ctx context.Context, m Message) error {
 		}
 	}()
 	return nil
+}
+
+// Direct is m without the background sending, for callers that need to know whether each email was accepted.
+func Direct(m Mailer) Mailer {
+	if b, ok := m.(*Background); ok {
+		return b.Next
+	}
+	return m
 }
 
 // Wait blocks until every started email is sent or has failed. Call it on shutdown, after the server stops.

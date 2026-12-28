@@ -13,7 +13,9 @@ import (
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/health"
 	"github.com/nutriq/backend/internal/jobs"
+	"github.com/nutriq/backend/internal/messages"
 	"github.com/nutriq/backend/internal/notifications/mailer"
+	"github.com/nutriq/backend/internal/notifications/push"
 	"github.com/nutriq/backend/internal/productanalytics"
 	"github.com/nutriq/backend/internal/subscriptions"
 )
@@ -37,6 +39,11 @@ func purchases(cfg config.Config, rec *health.Recorder) *subscriptions.RevenueCa
 	return c
 }
 
+// Push is Expo's push service, which hands notifications to Firebase (Android) and Apple (iPhone).
+func Push(cfg config.Config, rec *health.Recorder) push.Service {
+	return push.Expo{Token: cfg.ExpoPushAccessToken, HTTP: rec.Client(health.Push, &http.Client{})}
+}
+
 // Jobs are the background jobs. cmd/worker runs them, or cmd/api itself when there is no Redis (REDIS_URL=none).
 func Jobs(cfg config.Config, pool *pgxpool.Pool, m mailer.Mailer, rec *health.Recorder) []jobs.Job {
 	q, tx := db.New(pool), database.PoolTx{Pool: pool}
@@ -47,10 +54,12 @@ func Jobs(cfg config.Config, pool *pgxpool.Pool, m mailer.Mailer, rec *health.Re
 		subs.Customers = purchases(cfg, rec)
 	}
 	analytics := productanalytics.Service{Q: q, Tx: tx}
+	sender := messages.Sender{Q: q, Tx: tx, Push: Push(cfg, rec), Mailer: mailer.Direct(m)}
 	return []jobs.Job{
 		jobs.CleanupAuth(q),
 		{Name: "food_popularity", Interval: time.Hour, Run: foods.RefreshPopularity(q)},
 		{Name: "food_imports", Interval: 15 * time.Second, Run: importer.Tick},
+		{Name: "messages", Interval: 15 * time.Second, Run: sender.Tick},
 		{Name: "subscription_webhook_retry", Interval: time.Minute, Run: subs.RetryWebhooks},
 		jobs.PurgeAnalytics(analytics.Purge, cfg.AnalyticsRetention),
 		{Name: "purge_health", Interval: 24 * time.Hour, Run: health.Purge(q)},

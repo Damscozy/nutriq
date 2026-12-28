@@ -60,6 +60,11 @@ Until then the Users page shows **Invited**. Their page has *Send again* (a new 
 whether an address has an account, and it also finishes an invite whose temporary password ran out. The links use
 `ADMIN_URL` (`wrangler.jsonc`; `http://localhost:5174/admin/` by default).
 
+## Messages
+
+Notifications to phones and newsletters by email: how to write one, who gets it and the Firebase setup are in
+[messages.md](messages.md).
+
 ## App features
 
 Switches that act on the live app, listed in [feature-flags.md](feature-flags.md#switches-for-released-features-migration-00014).
@@ -118,7 +123,7 @@ counted: docs/product-analytics.md.
 
 ## Live health
 The page asks the server every 5 seconds, or every minute for a day or a week. `internal/health` counts each answered request by route pattern, and each call to
-RevenueCat, Ensend, Google and OpenAI, per minute. Counts are written to `health_minutes` and `health_failures` every
+RevenueCat, Ensend, Expo (notifications), Google and OpenAI, per minute. Counts are written to `health_minutes` and `health_failures` every
 5 seconds and kept for 30 days. The database and Redis are asked at that moment, and failed queries are counted as well.
 
 - Failing: the latest call failed. Unsteady: earlier calls failed, but the latest one worked.

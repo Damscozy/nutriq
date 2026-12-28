@@ -70,6 +70,7 @@ const privacy = (site: Site): Doc => ({
               ['Your routine', 'Meal, wake and sleep times, work routine, food budget, country, region, currency, language and time zone.'],
               ['What you write to us', 'Assistant chats, feedback and ratings, with your app version and phone type.'],
               ['Your subscription', 'Which plan you have, when it renews and the store’s transaction numbers. We never see your card details.'],
+              ['What news you want', 'Whether you said yes to news notifications or newsletters.'],
               ['Your device', 'Its name when you sign in, its notification address and time zone, and your IP address. We use the IP address to block abuse and show it in the email that tells you about a new sign-in.'],
               ['How you use the app', 'Which screens and features you use, with your country and plan, under a random ID. Never your health or food data.'],
             ]}
@@ -88,6 +89,7 @@ const privacy = (site: Site): Doc => ({
               ['To give you the service', 'Setting targets, planning meals, keeping your log, running your subscription and sending account emails. We need this to keep our agreement with you.'],
               ['To use your health data', 'Fitting plans to your body, diet and allergies. We do this because you agree to it. You can withdraw by removing those details or deleting your account.'],
               ['To keep NutriQ safe', 'Limiting repeated sign-in attempts and warning you about new sign-ins. We have a legitimate interest in protecting accounts.'],
+              ['To send you news', 'Food ideas, news and offers by notification or email, only if you say yes. You can stop at any time under Profile, or with the link in every newsletter.'],
               ['To make it better', 'Counting which features are used and reading your feedback. We have a legitimate interest in improving the app, and you can switch usage data off.'],
             ]}
           />
@@ -108,11 +110,11 @@ const privacy = (site: Site): Doc => ({
             of={[
               ['Cloudflare', 'Runs our servers and this website. Everything you send passes through it.'],
               ['Neon', 'Stores our database, in Germany.'],
-              ['Ensend', 'Delivers our emails. Gets your name, your address and the email.'],
+              ['Ensend', 'Delivers our emails, newsletters included. Gets your name, your address and the email.'],
               ['Apple, Google and RevenueCat', 'Take payment and tell us which plan you have. RevenueCat gets your NutriQ ID, not your name or meals.'],
               ['OpenAI', 'Writes the assistant’s replies, AI meal plans and AI progress notes, when you use them. It gets your messages, first name, age and the details needed to answer, which can include weight, allergies, plans and progress. It does not get your email or date of birth.'],
               ['Google', 'Confirms who you are, if you choose to sign in with Google.'],
-              ['Expo', 'Delivers app updates and notifications. Gets basic device details.'],
+              ['Expo, Google Firebase and Apple', 'Deliver app updates and notifications. They get basic device details, your notification address and the text of the notification.'],
             ]}
           />
           <p>

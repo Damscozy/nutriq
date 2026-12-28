@@ -39,6 +39,7 @@ Handlers never touch the database. Services call sqlc queries, and multi-stateme
 | Catalogue (Phase 3) | `foods` (core record plus summary columns), `food_categories` (tree via `parent_slug`), `food_translations`, `food_preparation_methods`, `food_data_sources`, `nutrients` (nutrient definitions), `food_nutrients`, `food_serving_sizes`, `food_ingredients`, `food_allergens`, `food_dietary_attributes`, `food_images`, `food_search` (tsvector document), `food_audit_log`, `user_food_searches` (recent searches), `food_popularity` (people per food in 90 days, recounted by a job every 6 hours), `user_favourite_foods`, `food_import_jobs`, `food_import_errors` |
 | Planning | `meal_plans`, `meals`, `meal_items`, `meal_actions` (idempotent complete/skip log) |
 | Daily life | `hydration_entries`, `body_measurements` (weight/height snapshots from logs, onboarding and profile edits), `reminder_settings`, `devices` (push tokens) |
+| Messages from the dashboard | `message_preferences` (what a person agreed to), `messages`, `message_deliveries` (one row per phone or email, with its result) |
 | Assistant | `conversations`, `chat_messages` |
 | Billing | `subscriptions` |
 

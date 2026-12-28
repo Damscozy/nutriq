@@ -6,6 +6,7 @@ import { Mascot } from '@/components/ui/Mascot';
 import { Appear, RollingNumber } from '@/components/ui/motion';
 import { Sticker } from '@/components/ui/Sticker';
 import { WaterCard } from '@/features/hydration/presentation/components/WaterCard';
+import { NewsCard } from '@/features/messages/presentation/components/NewsCard';
 import { MealCard, MealRow } from '@/features/plans/presentation/components';
 import { SeasonCard } from '@/features/seasons/presentation/components/SeasonCard';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -191,6 +192,8 @@ export function HomeScreen() {
             ) : null}
           </>
         ) : null}
+
+        <NewsCard />
 
         {state.showAssistant ? (
           <Card onPress={actions.openAssistant} accessibilityLabel="Ask your nutrition assistant" style={{ backgroundColor: fields.lilac }}>
