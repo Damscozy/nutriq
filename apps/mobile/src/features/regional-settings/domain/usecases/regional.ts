@@ -1,5 +1,7 @@
 import type { Currency, DateFormat, Profile, Region, VolumeUnit } from '@/types/api';
 
+import type { RegionRepository } from '../repositories/RegionRepository';
+
 /** Money arrives as integer minor units; the currency's ISO 4217 exponent says where the decimal point goes. */
 export function formatMinor(amountMinor: number, currency: Pick<Currency, 'code' | 'minor_unit'>, locale = 'en-NG'): string {
   const major = amountMinor / 10 ** currency.minor_unit;
@@ -76,4 +78,29 @@ export function defaultChanges(profile: Profile, region: Region): Partial<Region
   if (profile.height_unit !== d.height_unit) out.height_unit = d.height_unit;
   if (profile.volume_unit !== d.volume_unit) out.volume_unit = d.volume_unit;
   return out;
+}
+
+/** What the person should know about foods from this country, if anything. */
+export function coverageNote(r: Region): string | null {
+  if (r.status !== 'beta') return null;
+  return r.food_coverage === 'none' ? 'Beta: local foods for this country are not in the catalogue yet.' : 'Beta: some local foods are still missing.';
+}
+
+/** What to save, by part of the profile, to move to a region. */
+export function regionChange(profile: Profile, region: Region, adoptDefaults: boolean) {
+  const { currency, volume_unit, ...personal } = adoptDefaults ? defaultChanges(profile, region) : {};
+  return {
+    personal: {
+      country_code: region.country_code,
+      // A Nigerian state code means nothing elsewhere.
+      ...(region.country_code !== profile.country_code ? { region: null } : {}),
+      ...personal,
+    },
+    budget: currency ? { currency } : null,
+    settings: volume_unit ? { volume_unit } : null,
+  };
+}
+
+export function createRegionUseCases(repo: RegionRepository) {
+  return { catalogue: (signal?: AbortSignal) => repo.catalogue(signal) };
 }

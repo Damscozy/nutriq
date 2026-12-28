@@ -135,7 +135,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <PersistQueryClientProvider
           client={queryClient}
-          persistOptions={{ persister: queryPersister, maxAge: 7 * 24 * 60 * 60 * 1000, buster: 'v1' }}>
+          persistOptions={{ persister: queryPersister, maxAge: 7 * 24 * 60 * 60 * 1000, buster: 'v2' }}>
           <AppThemeProvider>
             <RootNavigator />
           </AppThemeProvider>

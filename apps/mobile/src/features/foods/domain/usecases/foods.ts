@@ -25,6 +25,10 @@ export function createFoodUseCases(foods: FoodRepository, viewed: RecentlyViewed
     /** Real catalogue records, never a hard-coded list. */
     featuredNigerian: (signal?: AbortSignal) =>
       foods.list({ cuisine: 'Nigerian', food_type: 'prepared_food', has_nutrition: true, limit: 10, for_me: true }, signal),
+    byIds: (ids: string[], signal?: AbortSignal) => foods.list({ ids, limit: ids.length }, signal),
+    /** A short list for pickers. */
+    quickSearch: (term: string, signal?: AbortSignal) => foods.list({ q: term, limit: 15 }, signal),
+    commonIn: (country: string, signal?: AbortSignal) => foods.list({ country, limit: 30 }, signal),
     popular: (signal?: AbortSignal) => foods.popular(signal),
     categories: (signal?: AbortSignal) => foods.categories(signal),
     category: (slug: string, signal?: AbortSignal) => foods.category(slug, signal),

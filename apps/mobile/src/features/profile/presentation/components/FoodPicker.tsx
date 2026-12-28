@@ -1,18 +1,13 @@
-import { useDeferredValue, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Chip } from '@/components/ui/Chip';
 import { SearchField } from '@/components/ui/SearchField';
 import { Text } from '@/components/ui/Text';
-import { errorMessage } from '@/core/domain/errors';
+import { Wrap } from '@/components/ui/Wrap';
 import { useTheme } from '@/theme';
-import type { Food } from '@/types/api';
-import { useFoodSearch, usePopularFoods } from '../queries';
 
-export interface FoodRef {
-  id: string;
-  name: string;
-}
+import type { FoodRef } from '../../domain/usecases/profile';
+import { useFoodPickerViewModel } from '../viewmodels/useFoodPickerViewModel';
 
 /** Search the catalogue and pick individual foods. Selected foods show as removable chips. */
 export function FoodPicker({
@@ -29,41 +24,35 @@ export function FoodPicker({
   exclude?: FoodRef[];
 }) {
   const { spacing } = useTheme();
-  const [query, setQuery] = useState('');
-  const deferred = useDeferredValue(query);
-  const search = useFoodSearch(deferred);
-  const popular = usePopularFoods(country);
-  const source = deferred.trim().length >= 2 ? search : popular;
-  const excludeIds = new Set([...selected, ...exclude].map((f) => f.id));
-  const options = (source.data?.items ?? []).filter((f: Food) => !excludeIds.has(f.id)).slice(0, 12);
+  const { state, actions } = useFoodPickerViewModel(country, [...selected, ...exclude]);
 
   return (
     <View style={{ gap: spacing.sm }}>
       <Text variant="bodyStrong">{label}</Text>
       {selected.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+        <Wrap>
           {selected.map((f) => (
             <Chip key={f.id} label={f.name} onRemove={() => onChange(selected.filter((x) => x.id !== f.id))} />
           ))}
-        </View>
+        </Wrap>
       ) : null}
-      <SearchField label={`Search foods for ${label}`} placeholder="Search e.g. jollof, yam, eggs" value={query} onChangeText={setQuery} />
-      {source.isFetching && !source.data ? <ActivityIndicator /> : null}
-      {source.isError ? (
+      <SearchField label={`Search foods for ${label}`} placeholder="Search e.g. jollof, yam, eggs" value={state.query} onChangeText={actions.setQuery} />
+      {state.loading ? <ActivityIndicator /> : null}
+      {state.error ? (
         <Text variant="caption" tone="error">
-          {errorMessage(source.error)}
+          {state.error}
         </Text>
       ) : null}
-      {deferred.trim().length >= 2 && search.data && options.length === 0 ? (
+      {state.noMatchFor ? (
         <Text variant="caption" tone="secondary">
-          No foods match “{deferred.trim()}”. You can add it as an excluded ingredient instead.
+          No foods match “{state.noMatchFor}”. You can add it as an excluded ingredient instead.
         </Text>
       ) : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        {options.map((f) => (
-          <Chip key={f.id} label={`+ ${f.name}`} onPress={() => onChange([...selected, { id: f.id, name: f.name }])} />
+      <Wrap>
+        {state.options.map((f) => (
+          <Chip key={f.id} label={`+ ${f.name}`} onPress={() => onChange([...selected, f])} />
         ))}
-      </View>
+      </Wrap>
     </View>
   );
 }

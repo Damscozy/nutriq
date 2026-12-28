@@ -1,19 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { assistantApi, foodsApi, profileApi } from '@/services/api/endpoints';
+import { foodUseCases } from '@/features/foods/di';
 import { queryKeys } from '@/services/query/client';
 import type { PreferencesInput, ProfilePatch, ProfileSection, ProfileSectionBodies, ProfileUpdateResponse } from '@/types/api';
 
+import { profileUseCases } from '../di';
+
 export function useProfile() {
-  return useQuery({ queryKey: queryKeys.profile, queryFn: ({ signal }) => profileApi.get({ signal }) });
+  return useQuery({ queryKey: queryKeys.profile, queryFn: ({ signal }) => profileUseCases.get(signal) });
 }
 
 export function useTargets() {
-  return useQuery({ queryKey: queryKeys.targets, queryFn: ({ signal }) => profileApi.targets({ signal }) });
+  return useQuery({ queryKey: queryKeys.targets, queryFn: ({ signal }) => profileUseCases.targets(signal) });
 }
 
 export function usePreferencesQuery() {
-  return useQuery({ queryKey: queryKeys.preferences, queryFn: ({ signal }) => profileApi.getPreferences({ signal }) });
+  return useQuery({ queryKey: queryKeys.preferences, queryFn: ({ signal }) => profileUseCases.preferences(signal) });
 }
 
 function useApplyProfileUpdate() {
@@ -31,14 +33,14 @@ function useApplyProfileUpdate() {
 /** App settings (theme, water target). */
 export function useUpdateProfile() {
   const apply = useApplyProfileUpdate();
-  return useMutation({ mutationFn: (patch: ProfilePatch) => profileApi.patch(patch), onSuccess: apply });
+  return useMutation({ mutationFn: (patch: ProfilePatch) => profileUseCases.update(patch), onSuccess: apply });
 }
 
 /** Saves one profile section. Restriction or allergy changes flag active plans for revalidation on the server. */
 export function useUpdateSection<S extends ProfileSection>(section: S) {
   const apply = useApplyProfileUpdate();
   return useMutation({
-    mutationFn: (body: Partial<ProfileSectionBodies[S]>) => profileApi.updateSection(section, body),
+    mutationFn: (body: Partial<ProfileSectionBodies[S]>) => profileUseCases.updateSection(section, body),
     onSuccess: apply,
   });
 }
@@ -46,7 +48,7 @@ export function useUpdateSection<S extends ProfileSection>(section: S) {
 export function useUpdatePreferences() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (prefs: PreferencesInput) => profileApi.putPreferences(prefs),
+    mutationFn: (prefs: PreferencesInput) => profileUseCases.savePreferences(prefs),
     onSuccess: (res) => {
       qc.setQueryData(queryKeys.preferences, res.preferences);
       // Exclusions and intolerances change food eligibility; favourites change the favourite flags.
@@ -59,7 +61,7 @@ export function useUpdatePreferences() {
 export function useFoodsByIds(ids: string[]) {
   return useQuery({
     queryKey: queryKeys.foods({ ids }),
-    queryFn: ({ signal }) => foodsApi.list({ ids, limit: ids.length }, { signal }),
+    queryFn: ({ signal }) => foodUseCases.byIds(ids, signal),
     enabled: ids.length > 0,
     staleTime: 30 * 60_000,
   });
@@ -69,7 +71,7 @@ export function useFoodSearch(q: string) {
   const term = q.trim();
   return useQuery({
     queryKey: queryKeys.foods({ q: term }),
-    queryFn: ({ signal }) => foodsApi.list({ q: term, limit: 15 }, { signal }),
+    queryFn: ({ signal }) => foodUseCases.quickSearch(term, signal),
     enabled: term.length >= 2,
     staleTime: 5 * 60_000,
   });
@@ -79,7 +81,7 @@ export function useFoodSearch(q: string) {
 export function usePopularFoods(country: string) {
   return useQuery({
     queryKey: queryKeys.foods({ country, limit: 30 }),
-    queryFn: ({ signal }) => foodsApi.list({ country, limit: 30 }, { signal }),
+    queryFn: ({ signal }) => foodUseCases.commonIn(country, signal),
     staleTime: 30 * 60_000,
   });
 }
