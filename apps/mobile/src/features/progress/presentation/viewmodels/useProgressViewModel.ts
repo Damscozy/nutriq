@@ -6,7 +6,7 @@ import { parseISODate, shortDay } from '@/utils/dates';
 import { formatKcal, todayISO } from '@/utils/format';
 import { formatWeight, signedWeight } from '@/utils/units';
 
-import type { Period } from '../../domain/repositories/ProgressRepository';
+import type { Period } from '../../domain/models/period';
 import { useProgressSummary } from '../queries';
 
 export function useProgressViewModel() {

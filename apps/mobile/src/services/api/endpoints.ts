@@ -79,11 +79,11 @@ import type {
   SubscriptionOfferings,
   SubscriptionStatus,
   SubscriptionSyncResult,
+  FoodQuery,
   Substitute,
   User,
   WeightEntry,
 } from '@/types/api';
-import type { FoodQuery } from '@/features/foods/domain/models/food';
 import { api } from './instance';
 
 type Opts = { signal?: AbortSignal };

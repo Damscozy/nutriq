@@ -6,7 +6,7 @@ import { queryKeys } from '@/services/query/client';
 import { useShallow } from 'zustand/react/shallow';
 
 import { progressUseCases } from '../di';
-import type { Period } from '../domain/repositories/ProgressRepository';
+import type { Period } from '../domain/models/period';
 
 export function useProgressSummary(period: Period, end: string) {
   return useQuery({ queryKey: queryKeys.progressSummary(period, end), queryFn: ({ signal }) => progressUseCases.summary(period, end, signal) });

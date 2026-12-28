@@ -4,7 +4,8 @@ import { AppState, Platform } from 'react-native';
 
 import { track } from '@/services/analytics/analytics';
 import { queryKeys } from '@/services/query/client';
-import { onSignOut, useSessionStore } from '@/features/auth/presentation/state/session-store';
+import { onSignOut } from '@/core/domain/sign-out';
+import { useSessionStore } from '@/features/auth/presentation/state/session-store';
 
 import { subscriptionUseCases } from '../../di';
 import { useSubscription } from '../queries';

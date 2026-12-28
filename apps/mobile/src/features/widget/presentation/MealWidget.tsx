@@ -1,4 +1,5 @@
-import type { WidgetEntry, WidgetLook } from '../domain/entries';
+import type { WidgetEntry } from '../domain/usecases/entries';
+import type { WidgetLook } from './look';
 
 /**
  * Widgets exist on iOS and Android only (see the platform files). Keep this file `.tsx` like them: Metro tries every

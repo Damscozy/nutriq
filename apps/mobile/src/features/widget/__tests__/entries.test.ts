@@ -1,7 +1,8 @@
 import type { Meal } from '@/types/api';
 
 import { SEASONS } from '@/features/seasons/domain/seasons';
-import { buildWidgetEntries, EMPTY_ENTRY, EVERYDAY_LOOK, widgetLook } from '../domain/entries';
+import { buildWidgetEntries, EMPTY_ENTRY } from '../domain/usecases/entries';
+import { EVERYDAY_LOOK, widgetLook } from '../presentation/look';
 
 const meal = (id: string, date: string, time: string, over: Partial<Meal> = {}) =>
   ({ id, date, slot: 'lunch', custom_label: null, scheduled_time: time, name: `Meal ${id}`, status: 'planned', totals: { calories: 500, protein_g: 0, carbs_g: 0, fat_g: 0 }, ...over }) as Meal;

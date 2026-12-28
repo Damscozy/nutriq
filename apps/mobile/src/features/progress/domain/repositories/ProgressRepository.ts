@@ -1,6 +1,6 @@
 import type { ProgressInsights, ProgressSummary, WeightEntry } from '@/types/api';
 
-export type Period = 'week' | 'month';
+import type { Period } from '../models/period';
 
 export interface ProgressRepository {
   summary(period: Period, end: string, signal?: AbortSignal): Promise<ProgressSummary>;

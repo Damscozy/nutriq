@@ -10,7 +10,7 @@ provider should be swappable.
 
 ## Decision
 - **RevenueCat** (`react-native-purchases`) wraps StoreKit and Google Play Billing on the device. The mobile code
-  reaches it only through a `BillingProvider` interface (`features/subscriptions/services/revenueCatService.ts`).
+  reaches it only through a `BillingProvider` interface (`features/subscriptions/domain/repositories/BillingProvider.ts`).
 - The RevenueCat **App User ID is the NutriQ user id** (`Purchases.configure({ appUserID })` / `logIn` after sign-in,
   `logOut` on sign-out). The backend never accepts a user id or entitlement from the client.
 - **The backend is the only authority** (`services/api/internal/subscriptions`). State changes only from:

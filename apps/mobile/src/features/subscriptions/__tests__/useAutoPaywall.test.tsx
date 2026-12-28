@@ -9,7 +9,7 @@ jest.mock('../presentation/queries', () => ({ useSubscription: () => mockStatus 
 
 import { router } from 'expo-router';
 
-import { useSessionStore } from '@/stores/session-store';
+import { useSessionStore } from '@/features/auth/presentation/state/session-store';
 import { paywallAfterDays, paywallDue } from '../domain/usecases/paywall';
 import { useAutoPaywall } from '../presentation/viewmodels/useAutoPaywall';
 import { useSubscriptionStore } from '../presentation/state/subscriptionStore';

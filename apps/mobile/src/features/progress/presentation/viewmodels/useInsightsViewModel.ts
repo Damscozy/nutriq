@@ -3,7 +3,7 @@ import { useAssistantStatus } from '@/features/assistant/presentation/queries';
 import { upgradeTriggerFor } from '@/features/subscriptions/domain/usecases/upgradeErrors';
 import { useSubscription } from '@/features/subscriptions/presentation/queries';
 
-import type { Period } from '../../domain/repositories/ProgressRepository';
+import type { Period } from '../../domain/models/period';
 import { useInsights } from '../queries';
 
 /** `off`: the server has no AI. `locked` and `monthLocked`: part of a paid plan. */

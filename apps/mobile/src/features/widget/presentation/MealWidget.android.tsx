@@ -2,8 +2,9 @@ import { Box, Column, Image, LinearProgressIndicator, Row, Spacer, Text } from '
 import { background, cornerRadius, fillMaxSize, fillMaxWidth, height, openURL, padding, paddingAll, size, width } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
-import { widgetArt } from '../data/art';
-import { EMPTY_ENTRY, EVERYDAY_LOOK, type WidgetEntry, type WidgetLook } from '../domain/entries';
+import { widgetArt } from '../di';
+import { EMPTY_ENTRY, type WidgetEntry } from '../domain/usecases/entries';
+import { EVERYDAY_LOOK, type WidgetLook } from './look';
 
 type Props = WidgetLook & { entries: WidgetEntry[]; art: Record<string, string> };
 

@@ -4,12 +4,11 @@ import { ProgressRing } from "@/components/charts/ProgressRing";
 import { Button } from "@/components/ui/Button";
 import { isStickerName, Sticker } from "@/components/ui/Sticker";
 import { Text } from "@/components/ui/Text";
-import { GOALS } from "@/constants/profile-options";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/theme";
 import type { OnboardingCompleteResponse } from "@/types/api";
 
-const KCAL_PER_G = { protein_g: 4, carbs_g: 4, fat_g: 9 } as const;
+import { summarisePlan } from "../../domain/usecases/summary";
 
 /** Shown once onboarding is saved: the main goal and the daily targets the server calculated. */
 export function PlanSummary({
@@ -21,16 +20,8 @@ export function PlanSummary({
 }) {
   const { colors, spacing, radii } = useTheme();
   const { tight } = useResponsive();
-  const t = result.targets;
-  const goal = GOALS.find((g) => g.value === result.profile.goal);
-  const changing =
-    result.profile.goal === "lose_weight" ||
-    result.profile.goal === "gain_weight";
-  const macros = [
-    { key: "protein_g" as const, label: "Protein", color: colors.protein },
-    { key: "carbs_g" as const, label: "Carbs", color: colors.carbs },
-    { key: "fat_g" as const, label: "Fat", color: colors.fat },
-  ];
+  const plan = summarisePlan(result);
+  const colour = { protein_g: colors.protein, carbs_g: colors.carbs, fat_g: colors.fat };
   return (
     <View style={{ gap: spacing.lg }}>
       <View
@@ -44,13 +35,11 @@ export function PlanSummary({
           },
         ]}
       >
-        <Sticker name={isStickerName(goal?.icon) ? goal.icon : "target"} size={tight ? 56 : 72} tilt={-6} />
+        <Sticker name={isStickerName(plan.goalIcon) ? plan.goalIcon : "target"} size={tight ? 56 : 72} tilt={-6} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="h2">{`Your goal: ${goal?.label ?? "Eat well"}`}</Text>
+          <Text variant="h2">{`Your goal: ${plan.goal}`}</Text>
           <Text tone="secondary">
-            {changing
-              ? "Steady wins: about 0.25–0.5 kg a week is a healthy pace. We will track your progress with you."
-              : "We will build your meals around this. You can change it any time in your profile."}
+            {plan.goalNote}
           </Text>
         </View>
       </View>
@@ -68,11 +57,8 @@ export function PlanSummary({
         <Text variant="label" tone="secondary">
           Your daily targets
         </Text>
-        {t.calories <= 0 ? (
-          <Text>
-            {t.notes[0] ??
-              "Add your date of birth, sex, height and weight in your profile and we will work out your daily calories and macros."}
-          </Text>
+        {plan.missing ? (
+          <Text>{plan.missing}</Text>
         ) : (
           <View
             style={{
@@ -86,21 +72,16 @@ export function PlanSummary({
               size={124}
               stroke={12}
               color={colors.primary}
-              center={String(Math.round(t.calories))}
+              center={String(plan.calories)}
               caption="kcal"
-              label={`${Math.round(t.calories)} kilocalories a day`}
+              label={`${plan.calories} kilocalories a day`}
             />
             <View style={tight ? { alignSelf: "stretch", gap: spacing.md } : { flex: 1, gap: spacing.md }}>
-              {macros.map((m) => {
-                const share =
-                  t.calories > 0
-                    ? Math.min(1, (t[m.key] * KCAL_PER_G[m.key]) / t.calories)
-                    : 0;
-                return (
+              {plan.macros.map((m) => (
                   <View
                     key={m.key}
                     style={{ gap: 4 }}
-                    accessibilityLabel={`${m.label} ${Math.round(t[m.key])} grams`}
+                    accessibilityLabel={`${m.label} ${m.grams} grams`}
                   >
                     <View
                       style={{
@@ -112,7 +93,7 @@ export function PlanSummary({
                       <Text
                         variant="label"
                         tone="secondary"
-                      >{`${Math.round(t[m.key])} g`}</Text>
+                      >{`${m.grams} g`}</Text>
                     </View>
                     <View
                       style={{
@@ -124,21 +105,20 @@ export function PlanSummary({
                     >
                       <View
                         style={{
-                          width: `${Math.max(8, share * 100)}%`,
+                          width: `${Math.max(8, m.share * 100)}%`,
                           height: "100%",
                           borderRadius: radii.pill,
-                          backgroundColor: m.color,
+                          backgroundColor: colour[m.key],
                         }}
                       />
                     </View>
                   </View>
-                );
-              })}
+                ))}
             </View>
           </View>
         )}
         <Text variant="caption" tone="secondary">
-          {`${t.water_ml > 0 ? `Plus about ${(t.water_ml / 1000).toFixed(1)} L of water. ` : ''}These are estimates to guide you, not medical advice.`}
+          {plan.footnote}
         </Text>
       </View>
       <Button

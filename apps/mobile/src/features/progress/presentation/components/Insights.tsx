@@ -2,7 +2,7 @@ import { FormError } from '@/components/forms/FormError';
 import { Button, SectionCard, Text } from '@/components/ui';
 import { UpgradePrompt } from '@/features/subscriptions/presentation/components/UpgradePrompt';
 
-import type { Period } from '../../domain/repositories/ProgressRepository';
+import type { Period } from '../../domain/models/period';
 import { useInsightsViewModel } from '../viewmodels/useInsightsViewModel';
 
 /** A short AI reading of the period, or why it is not available. */

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
-import { onSignOut } from '@/features/auth/presentation/state/session-store';
+import { onSignOut } from '@/core/domain/sign-out';
 import { useMealAction, useUpcomingMeals } from '@/features/plans/presentation/queries';
 import { useToday } from '@/hooks/useToday';
 

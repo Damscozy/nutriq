@@ -1,6 +1,7 @@
 import { ListRow } from '@/components/ui/List';
 
-import { useAnalyticsRowViewModel, useUpdateRowViewModel } from '../viewmodels/useSettingsRowsViewModel';
+import { useUpdateRowViewModel } from '@/features/updates/presentation/viewmodels/useUpdateRowViewModel';
+import { useAnalyticsRowViewModel } from '../viewmodels/useAnalyticsRowViewModel';
 
 /** Checks for a new version, and restarts into it once it has downloaded. */
 export function UpdateRow() {

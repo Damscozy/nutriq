@@ -26,7 +26,7 @@ jest.mock('@/services/analytics/analytics', () => ({ track: (...a: unknown[]) =>
 import { router } from 'expo-router';
 
 import { subscriptionApi } from '@/services/api/endpoints';
-import { useSessionStore } from '@/stores/session-store';
+import { useSessionStore } from '@/features/auth/presentation/state/session-store';
 import { PaywallScreen } from '../presentation/screens/PaywallScreen';
 import { SubscriptionManagementScreen } from '../presentation/screens/SubscriptionManagementScreen';
 import { SubscriptionSuccessScreen } from '../presentation/screens/SubscriptionSuccessScreen';

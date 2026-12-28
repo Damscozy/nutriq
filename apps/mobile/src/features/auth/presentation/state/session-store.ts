@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { announceSignOut } from '@/core/domain/sign-out';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import type { AuthResponse, User } from '@/types/api';
 
@@ -20,13 +21,6 @@ interface SessionState {
   signInWithSavedLogin: () => Promise<void>;
   setUser: (user: User) => void;
   signOut: (opts?: SignOutOptions) => Promise<void>;
-}
-
-/** Listeners (e.g. the query client) clear user-scoped caches on sign-out. */
-const signOutListeners = new Set<() => void>();
-export function onSignOut(l: () => void): () => void {
-  signOutListeners.add(l);
-  return () => signOutListeners.delete(l);
 }
 
 export const useSessionStore = create<SessionState>((set, get) => ({
@@ -55,7 +49,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const user = get().user;
     const keep = !opts && !!user && usePreferencesStore.getState().biometricUserId === user.id;
     await sessionUseCases.signOut(opts ?? {}, keep ? user : null);
-    signOutListeners.forEach((l) => l());
+    announceSignOut();
     if (get().status !== 'signedOut') set({ status: 'signedOut', user: null, unconfirmed: false });
   },
 }));

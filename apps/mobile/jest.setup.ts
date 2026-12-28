@@ -35,7 +35,7 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
 }));
 
 // TanStack Query batches notifications on a timer; run them synchronously in tests so nothing fires after teardown.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 require('@tanstack/react-query').notifyManager.setScheduler((cb: () => void) => cb());
 
 // RevenueCat is native code. The app talks to it through a BillingProvider; tests use fakes, never a real store.

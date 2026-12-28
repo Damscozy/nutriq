@@ -8,7 +8,7 @@ import { currentSeason, SEASONS } from '../domain/seasons';
 const mockSet = jest.fn(async (icon: string | null) => icon);
 let mockFlags: Record<string, boolean> | undefined;
 jest.mock('expo-alternate-app-icons', () => ({ supportsAlternateIcons: true, getAppIconName: () => null, setAlternateAppIcon: (i: string | null) => mockSet(i) }));
-jest.mock('@/features/experiments', () => ({ useFlags: () => ({ data: mockFlags && { flags: mockFlags } }) }));
+jest.mock('@/features/experiments/presentation/queries', () => ({ useFlags: () => ({ data: mockFlags && { flags: mockFlags } }) }));
 
 const assets = join(__dirname, '../../../../assets/images');
 
@@ -28,7 +28,7 @@ describe('seasons', () => {
   it('changes the icon only on a tap, and puts the everyday one back when the season ends', async () => {
     const { render } = jest.requireActual<typeof import('@testing-library/react-native')>('@testing-library/react-native');
     const { SeasonCard } = jest.requireActual<typeof import('../presentation/components/SeasonCard')>('../presentation/components/SeasonCard');
-    const { useSeasonEnd } = jest.requireActual<typeof import('../presentation/useSeason')>('../presentation/useSeason');
+    const { useSeasonEnd } = jest.requireActual<typeof import('../presentation/viewmodels/useSeason')>('../presentation/viewmodels/useSeason');
     const App = () => {
       useSeasonEnd();
       return <SeasonCard />;
@@ -52,7 +52,7 @@ describe('seasons', () => {
 
   it('waits on Android until the person leaves the app, because changing the icon closes it', async () => {
     const { renderHook } = jest.requireActual<typeof import('@testing-library/react-native')>('@testing-library/react-native');
-    const { useAppIcon, useSeasonEnd } = jest.requireActual<typeof import('../presentation/useSeason')>('../presentation/useSeason');
+    const { useAppIcon, useSeasonEnd } = jest.requireActual<typeof import('../presentation/viewmodels/useSeason')>('../presentation/viewmodels/useSeason');
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     const listen = jest.spyOn(AppState, 'addEventListener');
     mockFlags = {};
@@ -60,7 +60,7 @@ describe('seasons', () => {
       useSeasonEnd();
       return useAppIcon();
     });
-    await act(async () => result.current.setIcon('Christmas'));
+    await act(async () => result.current.choose('Christmas'));
     expect(mockSet).toHaveBeenLastCalledWith('Christmas');
     await act(async () => listen.mock.calls.at(-1)![1]('background'));
     expect(mockSet).toHaveBeenLastCalledWith(null);

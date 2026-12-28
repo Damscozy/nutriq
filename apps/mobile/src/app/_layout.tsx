@@ -1,36 +1,25 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import { BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useMemo } from 'react';
 
 import { AppLock } from '@/features/auth/presentation/components/AppLock';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { ToastHost } from '@/components/ui/Toast';
 import { AuthLoading } from '@/features/auth/presentation/components/AuthLoading';
-import { startTokenRefresh } from '@/features/auth/data/datasources/token-refresh';
+import { AppProviders } from '@/features/startup/presentation/AppProviders';
+import { useAppStartup } from '@/features/startup/presentation/viewmodels/useAppStartup';
+import { useRootViewModel } from '@/features/startup/presentation/viewmodels/useRootViewModel';
 import { SubscriptionLifecycle } from '@/features/subscriptions/presentation/components/SubscriptionLifecycle';
-import { startOutbox } from '@/services/outbox/outbox';
-import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
-import { useAnalyticsSession } from '@/services/analytics/hooks';
-import { useUpdateNotice } from '@/services/updates/ota';
-import { usePreferencesStore } from '@/stores/preferences-store';
-import { routeFor, useSessionStore } from '@/stores/session-store';
-import { AppThemeProvider, fontFamilies, useTheme } from '@/theme';
+import { fontFamilies, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const theme = useTheme();
-  const status = useSessionStore((s) => s.status);
-  const user = useSessionStore((s) => s.user);
-  const route = routeFor(status, user);
-  useAnalyticsSession(route === 'app' || route === 'onboarding' || route === 'verify-email');
-  useUpdateNotice();
+  const { route, loading } = useRootViewModel().state;
   const navTheme = useMemo(() => {
     const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
     return {
@@ -39,18 +28,8 @@ function RootNavigator() {
     };
   }, [theme]);
 
-  useEffect(() => {
-    void SplashScreen.hideAsync();
-  }, []);
-
-  useEffect(() => (status === 'signedIn' ? startTokenRefresh() : undefined), [status]);
-
-  // The app lock is a preference: showing the app before it is loaded would show it unlocked.
-  const [prefsLoaded, setPrefsLoaded] = useState(() => usePreferencesStore.persist.hasHydrated());
-  useEffect(() => usePreferencesStore.persist.onFinishHydration(() => setPrefsLoaded(true)), []);
-
   // Checking the stored session (SecureStore, then /me): show a branded loading state rather than a blank screen.
-  if (route === 'restoring' || !prefsLoaded) return <AuthLoading />;
+  if (loading) return <AuthLoading />;
 
   return (
     <ThemeProvider value={navTheme}>
@@ -116,31 +95,13 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold });
-  const restore = useSessionStore((s) => s.restore);
-
-  useEffect(() => {
-    const stop = startQueryEnvironment();
-    const stopOutbox = startOutbox(queryClient);
-    void restore();
-    return () => {
-      stopOutbox();
-      stop();
-    };
-  }, [restore]);
+  useAppStartup();
 
   if (!fontsLoaded) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={{ persister: queryPersister, maxAge: 7 * 24 * 60 * 60 * 1000, buster: 'v2' }}>
-          <AppThemeProvider>
-            <RootNavigator />
-          </AppThemeProvider>
-        </PersistQueryClientProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <AppProviders>
+      <RootNavigator />
+    </AppProviders>
   );
 }

@@ -1,13 +1,9 @@
 import { Tabs } from 'expo-router';
 import { PlatformPressable } from 'expo-router/react-navigation';
-import { useState } from 'react';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useReminderSync } from '@/features/reminders/presentation/viewmodels/useReminderSync';
-import { useSeasonEnd } from '@/features/seasons/presentation/useSeason';
-import { useAutoPaywall } from '@/features/subscriptions/presentation/viewmodels/useAutoPaywall';
-import { useWidgetSync } from '@/features/widget/presentation/useWidgetSync';
+import { useTabsViewModel } from '@/features/startup/presentation/viewmodels/useTabsViewModel';
 import { fontFamilies, useTheme, type FieldName } from '@/theme';
 
 const TABS: { name: string; title: string; icon: TabIconName; field: FieldName }[] = [
@@ -21,13 +17,7 @@ const TABS: { name: string; title: string; icon: TabIconName; field: FieldName }
 export default function TabsLayout() {
   const { colors, fields } = useTheme();
   const reduceMotion = useReduceMotion();
-  // The tab bar keeps an active and an inactive copy of every icon mounted, so only the tap itself can start a movement.
-  const [tap, setTap] = useState({ tab: '', count: 0 });
-  // Signed-in and onboarded: keep local meal/water reminders in step with the plan and settings.
-  useReminderSync();
-  useWidgetSync();
-  useAutoPaywall();
-  useSeasonEnd();
+  const { state, actions } = useTabsViewModel();
   return (
     <Tabs
       screenOptions={{
@@ -47,13 +37,13 @@ export default function TabsLayout() {
         <Tabs.Screen
           key={t.name}
           name={t.name}
-          listeners={{ tabPress: () => setTap(({ count }) => ({ tab: t.name, count: count + 1 })) }}
+          listeners={{ tabPress: () => actions.tapped(t.name) }}
           options={{
             title: t.title,
             tabBarAccessibilityLabel: t.title,
             // The active tab wears its screen's colour.
             tabBarIcon: ({ focused }) => (
-              <TabIcon name={t.icon} pill={focused ? fields[t.field] : undefined} play={focused && tap.tab === t.name ? tap.count : 0} />
+              <TabIcon name={t.icon} pill={focused ? fields[t.field] : undefined} play={focused ? state.taps(t.name) : 0} />
             ),
           }}
         />

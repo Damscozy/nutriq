@@ -11,7 +11,7 @@ import { persist } from 'zustand/middleware';
 import { ApiError } from '@/core/domain/errors';
 import { hydrationApi, mealsApi, progressApi } from '@/services/api/endpoints';
 import { StorageKeys, zustandStorage } from '@/services/storage/async';
-import { onSignOut } from '@/stores/session-store';
+import { onSignOut } from '@/core/domain/sign-out';
 import type { Meal, MealStatus } from '@/types/api';
 
 export type MealAction = 'complete' | 'skip' | 'reset';

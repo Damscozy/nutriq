@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { StorageKeys, zustandStorage } from '@/services/storage/async';
-import { onSignOut } from '@/features/auth/presentation/state/session-store';
+import { onSignOut } from '@/core/domain/sign-out';
 import type { AnswerKey, OnboardingAnswers } from '../../domain/models/onboarding';
 
 /**

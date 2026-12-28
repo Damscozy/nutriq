@@ -15,6 +15,7 @@ import {
   stateName,
   WORK_ROUTINES,
 } from '@/constants/profile-options';
+import type { OnboardingCompleteResponse } from '@/types/api';
 import { clock12, formatMoney } from '@/utils/format';
 import { formatHeight, formatWeight } from '@/utils/units';
 import type { OnboardingAnswers } from '../models/onboarding';
@@ -101,5 +102,35 @@ export function summarise(a: OnboardingAnswers): Record<'personal' | 'measuremen
       { label: 'Time zone', value: r.timezone },
     ],
     budget: [{ label: 'Budget', value: budget }],
+  };
+}
+
+const MACROS = [
+  { key: 'protein_g', label: 'Protein', kcalPerG: 4 },
+  { key: 'carbs_g', label: 'Carbs', kcalPerG: 4 },
+  { key: 'fat_g', label: 'Fat', kcalPerG: 9 },
+] as const;
+
+/** The goal and daily targets the server worked out, ready to show. */
+export function summarisePlan({ profile, targets: t }: OnboardingCompleteResponse) {
+  const goal = GOALS.find((g) => g.value === profile.goal);
+  const changing = profile.goal === 'lose_weight' || profile.goal === 'gain_weight';
+  return {
+    goal: goal?.label ?? 'Eat well',
+    goalIcon: goal?.icon,
+    goalNote: changing
+      ? 'Steady wins: about 0.25–0.5 kg a week is a healthy pace. We will track your progress with you.'
+      : 'We will build your meals around this. You can change it any time in your profile.',
+    calories: Math.round(t.calories),
+    /** Why there are no targets yet, or null. */
+    missing: t.calories > 0 ? null : (t.notes[0] ?? 'Add your date of birth, sex, height and weight in your profile and we will work out your daily calories and macros.'),
+    macros: MACROS.map(({ key, label, kcalPerG }) => ({
+      key,
+      label,
+      grams: Math.round(t[key]),
+      /** Part of the day's calories, 0 to 1. */
+      share: t.calories > 0 ? Math.min(1, (t[key] * kcalPerG) / t.calories) : 0,
+    })),
+    footnote: `${t.water_ml > 0 ? `Plus about ${(t.water_ml / 1000).toFixed(1)} L of water. ` : ''}These are estimates to guide you, not medical advice.`,
   };
 }

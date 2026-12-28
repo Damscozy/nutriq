@@ -1,7 +1,8 @@
 import type { WeightEntry, WeightUnit } from '@/types/api';
 import { lbToKg, round1 } from '@/utils/units';
 
-import type { Period, ProgressRepository } from '../repositories/ProgressRepository';
+import type { Period } from '../models/period';
+import type { ProgressRepository } from '../repositories/ProgressRepository';
 
 const WEIGHT_KG = { min: 20, max: 400 };
 

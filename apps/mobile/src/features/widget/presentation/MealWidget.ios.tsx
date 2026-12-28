@@ -2,8 +2,9 @@ import { HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swif
 import { background, containerBackground, fixedSize, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, resizable, shapes, tint, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
-import { widgetArt } from '../data/art';
-import { EMPTY_ENTRY, EVERYDAY_LOOK, type WidgetEntry, type WidgetLook } from '../domain/entries';
+import { widgetArt } from '../di';
+import { EMPTY_ENTRY, type WidgetEntry } from '../domain/usecases/entries';
+import { EVERYDAY_LOOK, type WidgetLook } from './look';
 
 type Props = WidgetEntry & WidgetLook & { rodoUri: string; mealUri: string };
 
