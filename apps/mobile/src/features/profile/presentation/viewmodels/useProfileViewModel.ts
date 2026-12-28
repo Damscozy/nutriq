@@ -1,5 +1,7 @@
 import { router, type Href } from 'expo-router';
+import { Linking } from 'react-native';
 
+import { legalUrls } from '@/config/legal';
 import { useSessionStore } from '@/features/auth/presentation/state/session-store';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import type { ThemePreference } from '@/types/api';
@@ -19,6 +21,7 @@ export function useProfileViewModel() {
   const theme = usePreferencesStore((s) => s.theme);
   const setTheme = usePreferencesStore((s) => s.setTheme);
   const open = (href: Href) => () => router.push(href);
+  const openPage = (url: string | null) => (url ? () => void Linking.openURL(url) : undefined);
   return {
     state: {
       name: user?.full_name || user?.first_name,
@@ -39,6 +42,8 @@ export function useProfileViewModel() {
       openAppIcon: open('/settings/app-icon'),
       openRegion: open('/settings/region'),
       openFeedback: open('/feedback'),
+      openTerms: openPage(legalUrls.terms),
+      openPrivacy: openPage(legalUrls.privacy),
     },
   };
 }

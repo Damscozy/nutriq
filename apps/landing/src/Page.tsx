@@ -1,12 +1,23 @@
 import { APPLE, PLAY, Rodo, Sticker } from './art';
 import { FOODS, START, total } from './foods';
+import { Base } from './Legal';
 import { site as live, type Site } from './site';
 
 const NAV = [
+  ['#demo', 'Demo'],
   ['#plate', 'Build a plate'],
   ['#features', 'What it does'],
   ['#plans', 'Prices'],
   ['#questions', 'Questions'],
+] as const;
+
+/** Where each part of src/img/demo.mp4 starts, in seconds. */
+const DEMO = [
+  [0, 'See what’s left today', 'Calories, protein, carbs and fat.'],
+  [1.8, 'Tick off lunch', 'One tap, and the numbers move.'],
+  [4.4, 'Log some water', 'The card fills as you drink.'],
+  [7.7, 'Look ahead', 'Every day of the week is planned.'],
+  [11.3, 'Open a meal', 'Grams, cost and why it was picked.'],
 ] as const;
 
 const PLANS = [
@@ -99,6 +110,30 @@ export function Page({ site = live }: { site?: Site }) {
       </div>
 
       <main>
+        <section className="wrap" id="demo">
+          <div className="demo">
+            <div className="phone">
+              <video src="/src/img/demo.mp4" poster="/src/img/demo.webp" width={720} height={1558} muted loop playsInline controls preload="none" aria-label="Screen recording of NutriQ: marking lunch as eaten, logging water, then opening tomorrow’s lunch in the plan. No sound." />
+            </div>
+            <div>
+              <h2>Watch lunch get logged</h2>
+              <ol className="parts">
+                {DEMO.map(([at, title, text]) => (
+                  <li key={at}>
+                    <button type="button" data-at={at}>
+                      <b>{title}</b>
+                      <span>{text}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <button type="button" className="play" hidden>
+                Play the demo
+              </button>
+            </div>
+          </div>
+        </section>
+
         <section className="wrap" id="plate">
           <h2>Build a plate</h2>
           <p className="intro">Tap what you’d eat. These are the servings, calories and usual prices the app plans with.</p>
@@ -239,13 +274,7 @@ export function Page({ site = live }: { site?: Site }) {
           </div>
           <Rodo id="r4" className="lead" />
         </div>
-        <div className="base">
-          <div className="wrap">
-            <span>© 2026 NutriQ</span>
-            {site.termsUrl && <a href={site.termsUrl}>Terms</a>}
-            {site.privacyUrl && <a href={site.privacyUrl}>Privacy</a>}
-          </div>
-        </div>
+        <Base />
       </footer>
     </>
   );

@@ -134,7 +134,7 @@ func createUser(args []string) {
 		}
 		for _, doc := range []string{"terms", "privacy"} {
 			if err == nil {
-				err = q.RecordConsent(ctx, db.RecordConsentParams{UserID: u.ID, Document: doc, Version: envOr(strings.ToUpper(doc)+"_VERSION", "2026-12-11"), Source: "register"})
+				err = q.RecordConsent(ctx, db.RecordConsentParams{UserID: u.ID, Document: doc, Version: envOr(strings.ToUpper(doc)+"_VERSION", "2026-12-28"), Source: "register"})
 			}
 		}
 	case err == nil:

@@ -25,6 +25,70 @@ for (const rodo of all('.rodo')) {
   setTimeout(blink, 1500 + Math.random() * 3000);
 }
 
+// The demo plays while it is on screen, unless the person paused it or prefers less motion.
+const video = document.querySelector('video')!;
+const play = document.querySelector<HTMLButtonElement>('.play')!;
+const parts = all<HTMLButtonElement>('[data-at]');
+let wanted = !still.matches;
+video.controls = false;
+video.muted = true; // browsers only start silent videos by themselves
+play.hidden = false;
+
+// Cloudflare's static files don't answer range requests, which Safari needs to play a video and every browser needs
+// to jump within one. So the whole clip (under 1 MB) is fetched the first time it is wanted.
+let clip: Promise<void> | undefined;
+const load = () =>
+  (clip ??= fetch(video.src)
+    .then(async (r) => {
+      if (!r.ok) throw new Error(`demo: ${r.status}`);
+      video.src = URL.createObjectURL(await r.blob());
+    })
+    .catch(() => {
+      clip = undefined; // try again next time
+    }));
+
+let onScreen = false;
+async function start(at?: number) {
+  await load();
+  if (at !== undefined) video.currentTime = at;
+  // A browser may refuse, for example in low power mode. The button then still says "Play".
+  if (wanted && onScreen) await video.play().catch(() => {});
+}
+const label = () => (play.textContent = video.paused ? 'Play the demo' : 'Pause the demo');
+video.addEventListener('play', label);
+video.addEventListener('pause', label);
+
+function progress() {
+  const now = video.currentTime;
+  parts.forEach((b, i) => {
+    const from = Number(b.dataset.at);
+    const to = Number(parts[i + 1]?.dataset.at ?? (video.duration || Infinity));
+    const on = now >= from && now < to;
+    b.toggleAttribute('aria-current', on);
+    b.style.setProperty('--done', String(on ? (now - from) / (to - from) : 0));
+  });
+  if (!video.paused) requestAnimationFrame(progress);
+}
+video.addEventListener('play', progress);
+video.addEventListener('seeked', progress);
+progress();
+
+play.addEventListener('click', () => {
+  wanted = video.paused;
+  if (wanted) void start();
+  else video.pause();
+});
+for (const b of parts)
+  b.addEventListener('click', () => {
+    wanted = true;
+    void start(Number(b.dataset.at));
+  });
+new IntersectionObserver(([seen]) => {
+  onScreen = seen!.isIntersecting;
+  if (!onScreen) video.pause();
+  else if (wanted) void start();
+}, { threshold: 0.1 }).observe(document.querySelector('.demo')!);
+
 // Build a plate.
 const plate = new Set(START);
 const peanut = document.querySelector<HTMLInputElement>('#peanut')!;

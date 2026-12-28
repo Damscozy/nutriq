@@ -215,7 +215,7 @@ nav a:hover {
   border-radius: 46px;
   background: var(--page);
 }
-.phone img {
+.phone :is(img, video) {
   display: block;
   width: 100%;
   height: auto;
@@ -267,14 +267,86 @@ section {
   padding-block: clamp(48px, 7vw, 96px) 0;
   scroll-margin-top: -16px;
 }
-#plate {
-  padding-top: clamp(28px, 3vw, 44px);
+#demo {
+  padding-top: clamp(20px, 2vw, 28px);
 }
 .intro {
   max-width: 36em;
   margin-top: 14px;
   font-size: 19px;
   color: var(--soft);
+}
+
+/* Demo */
+.demo {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  align-items: center;
+  gap: clamp(28px, 6vw, 88px);
+  padding: clamp(28px, 4vw, 56px);
+  border-radius: var(--round);
+  background: var(--lilac);
+}
+.demo .phone {
+  width: min(320px, 100%);
+  padding-bottom: 14px; /* keeps the tab bar clear of the round corners */
+  justify-self: end;
+}
+.parts {
+  margin: 28px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.parts button {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.parts button:hover {
+  background: rgb(255 255 255 / 0.35);
+}
+.parts button[aria-current] {
+  background: #fff;
+}
+/* The card itself fills with the part's progress, like the app's water card. */
+.parts button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--good);
+  transform: scaleX(var(--done, 0));
+  transform-origin: left;
+}
+.parts :is(b, span) {
+  position: relative;
+  display: block;
+}
+.parts b {
+  font-size: 19px;
+}
+.play {
+  min-height: 52px;
+  padding: 10px 26px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--go);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.play[hidden] {
+  display: none;
 }
 
 /* Build a plate */
@@ -657,6 +729,178 @@ footer::after {
   padding-block: 26px;
 }
 
+/* Terms and Privacy */
+.hero.small {
+  background: var(--field);
+}
+.small.lilac {
+  --field: var(--lilac);
+}
+.small.peach {
+  --field: var(--peach);
+}
+.small.sky {
+  --field: var(--sky);
+}
+.head {
+  display: grid;
+  grid-template-columns: 1fr minmax(110px, 260px);
+  align-items: end;
+  gap: 24px;
+}
+.head > div {
+  padding-block: clamp(20px, 4vw, 56px) calc(var(--round) + 40px);
+}
+.head h1 {
+  font-size: clamp(42px, 6.4vw, 80px);
+}
+.head p {
+  max-width: 32em;
+  margin-top: 18px;
+  font-size: clamp(18px, 1.6vw, 21px);
+}
+.head .date {
+  font-size: 15px;
+}
+.head .rodo {
+  position: relative;
+  z-index: 1;
+}
+.legal {
+  display: grid;
+  grid-template-columns: 1fr 2.4fr;
+  align-items: start;
+  gap: clamp(24px, 6vw, 88px);
+  padding-block: 28px 72px;
+}
+.legal nav {
+  position: sticky;
+  top: 20px;
+  display: grid;
+}
+.legal nav a {
+  padding: 8px 0;
+}
+.legal > div {
+  max-width: 44em;
+}
+.legal h2 {
+  font-size: clamp(26px, 2.8vw, 34px);
+}
+.legal section {
+  padding-top: 48px;
+  scroll-margin-top: -20px;
+}
+.legal :is(p, ul, ol, dl) {
+  margin: 14px 0 0;
+}
+.legal :is(ul, ol) {
+  padding-left: 24px;
+}
+.legal li + li {
+  margin-top: 8px;
+}
+.legal :is(li::marker, nav a:hover) {
+  color: var(--go);
+}
+.legal dl > div {
+  display: grid;
+  grid-template-columns: 1fr 2.4fr;
+  gap: 4px 20px;
+  padding-block: 14px;
+  border-bottom: 2px solid var(--line);
+}
+.legal dt {
+  font-weight: 700;
+}
+.legal dd {
+  margin: 0;
+}
+.short {
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: var(--round);
+  background: var(--good);
+}
+
+/* Delete your account */
+.leave {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: clamp(28px, 6vw, 88px);
+  padding-block: 28px 72px;
+}
+.leave h2 {
+  font-size: clamp(28px, 3vw, 38px);
+}
+.leave :is(ul, p) {
+  margin-top: 14px;
+}
+.leave ul {
+  padding-left: 24px;
+}
+.leave li + li {
+  margin-top: 8px;
+}
+.leave form {
+  display: grid;
+  gap: 18px;
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: var(--round);
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.leave label {
+  font-weight: 650;
+}
+.leave input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 6px;
+  padding-inline: 18px;
+  border: 2px solid var(--edge);
+  border-radius: 20px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.leave .sure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.leave .sure input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--go);
+}
+.leave [role='alert'] {
+  margin: 0;
+  color: #a81e12;
+  font-weight: 600;
+}
+.leave [role='alert']:empty {
+  display: none;
+}
+.leave button {
+  min-height: 56px;
+  border: 0;
+  border-radius: 99px;
+  background: #a81e12;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.leave button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 /* Motion: things arrive once, then only move when touched. */
 @media (prefers-reduced-motion: no-preference) {
   .word {
@@ -736,8 +980,22 @@ footer::after {
 }
 
 @media (max-width: 900px) {
-  nav {
+  .top nav {
     display: none;
+  }
+  .legal,
+  .leave {
+    grid-template-columns: 1fr;
+  }
+  /* The contents would push the text off the first screen here; the short version leads instead. */
+  .legal nav {
+    position: static;
+    order: 1;
+    columns: 2;
+    display: block;
+  }
+  .legal nav a {
+    display: block;
   }
   .stage,
   .builder,
@@ -777,6 +1035,27 @@ footer::after {
   }
 }
 @media (max-width: 640px) {
+  .legal dl > div {
+    grid-template-columns: 1fr;
+  }
+  .head {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .head > div {
+    padding-bottom: calc(var(--round) + 24px);
+  }
+  .head .rodo {
+    display: none;
+  }
+  .demo {
+    grid-template-columns: 1fr;
+    padding-inline: 18px;
+  }
+  .demo .phone {
+    width: min(270px, 88%);
+    justify-self: center;
+  }
   .panels {
     grid-template-columns: 1fr;
     gap: 16px;

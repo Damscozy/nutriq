@@ -119,7 +119,7 @@ func NewService(q *db.Queries, tx database.TxRunner, issuer TokenIssuer, m maile
 		o.ResetURL = "nutriq://reset-password"
 	}
 	if o.TermsVersion == "" {
-		o.TermsVersion = "2026-12-11"
+		o.TermsVersion = "2026-12-28"
 	}
 	if o.PrivacyVersion == "" {
 		o.PrivacyVersion = o.TermsVersion

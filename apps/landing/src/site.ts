@@ -5,15 +5,16 @@ export interface Site {
   /** The listing addresses. While one is empty, its button says "Coming soon" and is not a link. */
   appStoreUrl: string;
   playStoreUrl: string;
-  /** Shown in the footer once they are set. */
-  termsUrl: string;
-  privacyUrl: string;
+  /** Where people write about their data or account. Shown on the Terms and Privacy pages once it is set. */
+  contactEmail: string;
+  /** The business behind NutriQ, with its address once known. Shown on the same pages. */
+  company: string;
 }
 
 export const site: Site = {
   url: 'https://nutriq-api.oainbloom27.workers.dev',
   appStoreUrl: '', // https://apps.apple.com/app/id0000000000, the number is in App Store Connect
   playStoreUrl: '', // https://play.google.com/store/apps/details?id=com.nutriq.app, once it is published
-  termsUrl: '',
-  privacyUrl: '',
+  contactEmail: '',
+  company: 'WebX Entre Tech',
 };

@@ -142,7 +142,7 @@ after a restart, which the person chooses on Home or in Profile.
 - [ ] NDPA:
   - Users can export everything (`GET /me/export`, "Download my data" in the app) and delete their account (`DELETE /me`, with a password).
   - Deletion cascades to plans, logs and conversations.
-  - Publish a privacy notice that names OpenAI as a processor if `OPENAI_API_KEY` is set.
+  - The [Privacy Policy](landing-page.md#terms-and-privacy-policy) at `/privacy` names every company that handles data, OpenAI included. Update it when one changes.
 
 ## Known gaps
 
