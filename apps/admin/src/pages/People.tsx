@@ -4,8 +4,8 @@ import { useDeferredValue, useState } from 'react';
 import { api } from '../api';
 import { BottomSheet } from '../BottomSheet';
 import { date, dateTime, storeName, words } from '../format';
-import type { Me, Person, PersonDetail, Role } from '../types';
-import { Badge, Confirm, Field, fieldError, Load, Notice, Page, Section, Table, useAction, type Tone } from '../ui';
+import type { Invite, Me, Person, PersonDetail, Role } from '../types';
+import { Badge, Confirm, Field, fieldError, Load, Notice, Page, Section, Table, useAction, useToast, type Tone } from '../ui';
 import { Transactions } from './Revenue';
 
 const ROLES: [Role, string][] = [
@@ -17,6 +17,9 @@ const ROLES: [Role, string][] = [
 const roleName = (r: string) => (r === 'user' ? 'Customer' : words(r));
 const statusTone = (s: string): Tone => (s === 'active' ? 'good' : s === 'suspended' ? 'bad' : 'warn');
 
+/** Someone who was invited and has not chosen their own password yet. */
+const InviteBadge = ({ until }: { until: string }) => (new Date(until) > new Date() ? <Badge tone="warn">Invited</Badge> : <Badge tone="bad">Invite expired</Badge>);
+
 type PageOf = { items: Person[]; next_before: string | null; next_before_id: string | null };
 
 function List() {
@@ -24,6 +27,7 @@ function List() {
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
   const [paid, setPaid] = useState('');
+  const [inviting, setInviting] = useState(false);
   const search = useDeferredValue(q.trim());
   const people = useInfiniteQuery({
     queryKey: ['users', search, role, status, paid],
@@ -34,7 +38,14 @@ function List() {
   });
   const items = people.data?.pages.flatMap((p) => p.items) ?? [];
   return (
-    <Page title="Users" intro="Accounts and what they pay for. Health, diet and food data is not shown here.">
+    <Page
+      title="Users"
+      intro="Accounts and what they pay for. Health, diet and food data is not shown here."
+      actions={
+        <button className="button" onClick={() => setInviting(true)}>
+          Invite staff
+        </button>
+      }>
       <div className="filters">
         <Field label="Search" icon="search">{(id) => <input id={id} type="search" placeholder="Name or email" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />}</Field>
         <Field label="Role" icon="shield">
@@ -80,7 +91,7 @@ function List() {
               <td>{p.tier === 'free' ? <span className="soft">Free</span> : <Badge tone="good">{words(p.tier)}</Badge>}</td>
               <td>{roleName(p.role)}</td>
               <td>
-                <Badge tone={statusTone(p.status)}>{words(p.status)}</Badge>
+                {p.invite_expires_at ? <InviteBadge until={p.invite_expires_at} /> : <Badge tone={statusTone(p.status)}>{words(p.status)}</Badge>}
               </td>
               <td>{p.country_code}</td>
               <td>{date(p.created_at)}</td>
@@ -95,7 +106,70 @@ function List() {
           {people.isFetchingNextPage ? 'Loading…' : 'Show more'}
         </button>
       ) : null}
+      {inviting ? <InviteDialog onClose={() => setInviting(false)} /> : null}
     </Page>
+  );
+}
+
+function Roles({ from, value, onChange }: { from: typeof ROLES; value: Role; onChange: (r: Role) => void }) {
+  return (
+    <fieldset>
+      <legend>Role</legend>
+      {from.map(([r, what]) => (
+        <label key={r} className="check">
+          <input type="radio" name="role" checked={value === r} onChange={() => onChange(r)} />
+          <span>
+            {roleName(r)}
+            <small>{what}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Says how an invite went. An invite whose email failed still exists, so the person's page opens to send it again. */
+function useInviteResult() {
+  const toast = useToast();
+  return (r: Invite, email: string) => {
+    if (!r.email_sent) {
+      toast(`The email to ${email} could not be sent. ${r.expires_at ? 'Send the invite again from this page.' : 'They have access now, so tell them yourself.'}`, 'bad');
+      location.hash = `#/users/${r.user_id}`;
+    } else toast(r.expires_at ? `Invite sent to ${email}.` : `${email} already had an account. They can now sign in here with their own password.`);
+  };
+}
+
+function InviteDialog({ onClose }: { onClose: () => void }) {
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [role, setRole] = useState<Role>('admin');
+  const said = useInviteResult();
+  const send = useAction(() => api.post<Invite>('/admin/invites', { email: email.trim(), full_name: name.trim(), role }), (r) => said(r, email.trim()));
+  return (
+    <BottomSheet title="Invite staff" onClose={onClose}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          send.mutate(undefined, { onSuccess: onClose });
+        }}>
+        <p>They get an email with a temporary password that works for 3 days. The first time they sign in, they confirm a code from their email and choose their own password.</p>
+        <Field label="Full name" icon="person" error={fieldError(send.error, 'full_name')}>
+          {(id, a) => <input id={id} {...a} required maxLength={100} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />}
+        </Field>
+        <Field label="Email" icon="mail" error={fieldError(send.error, 'email')} hint="Check it carefully: whoever reads this mailbox gets the access.">
+          {(id, a) => <input id={id} {...a} type="email" required autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />}
+        </Field>
+        <Roles from={ROLES.filter(([r]) => r !== 'user')} value={role} onChange={setRole} />
+        <div className="row end">
+          <button type="button" className="button quiet" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="button" disabled={send.isPending}>
+            {send.isPending ? 'Sending…' : 'Send invite'}
+          </button>
+        </div>
+      </form>
+    </BottomSheet>
   );
 }
 
@@ -110,18 +184,7 @@ function RoleDialog({ p, onClose }: { p: PersonDetail; onClose: () => void }) {
           e.preventDefault();
           save.mutate(undefined, { onSuccess: onClose });
         }}>
-        <fieldset>
-          <legend>Role</legend>
-          {ROLES.map(([r, what]) => (
-            <label key={r} className="check">
-              <input type="radio" name="role" checked={role === r} onChange={() => setRole(r)} />
-              <span>
-                {roleName(r)}
-                <small>{what}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <Roles from={p.invite_expires_at ? ROLES.filter(([r]) => r !== 'user') : ROLES} value={role} onChange={setRole} />
         <Field label="Reason" icon="note" hint="Kept in the activity log." error={fieldError(save.error, 'reason')}>
           {(id, a) => <input id={id} {...a} required minLength={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
@@ -140,10 +203,13 @@ function RoleDialog({ p, onClose }: { p: PersonDetail; onClose: () => void }) {
 
 function Detail({ id, me }: { id: string; me: Me }) {
   const q = useQuery({ queryKey: ['user', id], queryFn: () => api.get<PersonDetail>(`/admin/users/${encodeURIComponent(id)}`) });
-  const [open, setOpen] = useState<'role' | 'status' | 'signout' | null>(null);
+  const [open, setOpen] = useState<'role' | 'status' | 'signout' | 'cancel' | null>(null);
   const close = () => setOpen(null);
   const status = useAction((v: { status: string; reason: string }) => api.patch(`/admin/users/${id}`, v), 'Saved.');
   const out = useAction(() => api.post(`/admin/users/${id}/sign-out`), 'Signed out on every device.');
+  const said = useInviteResult();
+  const again = useAction((_: string) => api.post<Invite>(`/admin/users/${id}/invite`));
+  const cancel = useAction(() => api.del(`/admin/users/${id}/invite`), 'Invite cancelled.');
   const sync = useAction(() => api.post(`/admin/users/${id}/sync-purchases`), 'Checked with RevenueCat.');
   return (
     <Load query={q}>
@@ -163,7 +229,7 @@ function Detail({ id, me }: { id: string; me: Me }) {
               <div>
                 <dt>Account</dt>
                 <dd>
-                  <Badge tone={statusTone(p.status)}>{words(p.status)}</Badge>
+                  <Badge tone={statusTone(p.status)}>{words(p.status)}</Badge> {p.invite_expires_at ? <InviteBadge until={p.invite_expires_at} /> : null}
                 </dd>
               </div>
               <div>
@@ -183,6 +249,23 @@ function Detail({ id, me }: { id: string; me: Me }) {
                 <dd>{p.onboarded ? 'Finished' : 'Not finished'}</dd>
               </div>
             </dl>
+            {p.invite_expires_at ? (
+              <Notice tone="warn" title="This person has not signed in yet">
+                <p>
+                  Their temporary password {new Date(p.invite_expires_at) > new Date() ? 'works' : 'worked'} until {dateTime(p.invite_expires_at)}.
+                </p>
+                {p.role === 'user' ? null : (
+                  <div className="row">
+                    <button className="button" disabled={again.isPending} onClick={() => again.mutate(p.email, { onSuccess: (r) => said(r, p.email) })}>
+                      {again.isPending ? 'Sending…' : 'Send again'}
+                    </button>
+                    <button className="button quiet" onClick={() => setOpen('cancel')}>
+                      Cancel invite
+                    </button>
+                  </div>
+                )}
+              </Notice>
+            ) : null}
             {mine ? (
               <Notice>This is you. Another admin has to change your role or suspend you.</Notice>
             ) : (
@@ -249,6 +332,11 @@ function Detail({ id, me }: { id: string; me: Me }) {
             {open === 'signout' ? (
               <Confirm title="Sign out everywhere?" action="Sign out" onClose={close} busy={out.isPending} onConfirm={() => out.mutate(undefined, { onSettled: close })}>
                 <p>{p.email} has to sign in again on every device.</p>
+              </Confirm>
+            ) : null}
+            {open === 'cancel' ? (
+              <Confirm title="Cancel this invite?" action="Cancel invite" danger onClose={close} busy={cancel.isPending} onConfirm={() => cancel.mutate(undefined, { onSettled: close })}>
+                <p>The temporary password stops working and {p.email} loses the staff role. You can invite them again later.</p>
               </Confirm>
             ) : null}
             {open === 'status' ? (

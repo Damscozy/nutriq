@@ -49,6 +49,8 @@ type Config struct {
 	// PasswordResetTTL is how long a reset link stays valid; PasswordResetURL is the app link the email opens.
 	PasswordResetTTL time.Duration
 	PasswordResetURL string
+	// AdminURL is the admin dashboard's address, for links in emails to staff.
+	AdminURL string
 	// Versions of the legal documents users accept at registration (recorded in user_consents).
 	TermsVersion   string
 	PrivacyVersion string
@@ -141,6 +143,7 @@ func Load() (Config, error) {
 		PasswordResetTTL:    getDuration("PASSWORD_RESET_TTL", 30*time.Minute),
 		AnalyticsRetention:  time.Duration(getInt("ANALYTICS_RETENTION_DAYS", 395)) * 24 * time.Hour,
 		PasswordResetURL:    get("PASSWORD_RESET_URL", "nutriq://reset-password"),
+		AdminURL:            strings.TrimRight(get("ADMIN_URL", "http://localhost:5174/admin"), "/") + "/",
 		TermsVersion:        get("TERMS_VERSION", "2026-12-28"),
 		PrivacyVersion:      get("PRIVACY_VERSION", "2026-12-28"),
 		ExpoPushAccessToken: os.Getenv("EXPO_PUSH_ACCESS_TOKEN"),

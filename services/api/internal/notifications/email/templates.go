@@ -50,6 +50,45 @@ func ResetPassword(name, link, token string, ttl time.Duration) Email {
 		Note: fmt.Sprintf("It expires in %d minutes and works once. If you did not ask for this, ignore this email. Your password has not changed.", int(ttl.Minutes()))}
 }
 
+// AdminResetPassword is the same for someone who asked on the admin dashboard, which has nowhere to paste a code.
+func AdminResetPassword(name, link string, ttl time.Duration) Email {
+	e := ResetPassword(name, link, "", ttl)
+	e.Subject, e.PasteLabel = "Reset your NutriQ Admin password", ""
+	e.Intro = []string{"Hi " + name + ", open this link to choose a new password for the NutriQ dashboard. If you also use the app, its password changes too."}
+	return e
+}
+
+// StaffInvite carries a temporary password, which only works together with a code sent to the same address.
+func StaffInvite(name, inviter, role, address, password, dashboard string, expires time.Time) Email {
+	return Email{Subject: "You are invited to NutriQ Admin", Preheader: "Your temporary password is inside.",
+		Sticker: "key", Tint: yolk, Title: "Join the NutriQ team",
+		Intro: []string{"Hi " + name + ", " + inviter + " invited you to the NutriQ admin dashboard.",
+			"Sign in with the email and temporary password below. We will then email you a 6-digit code and ask you to choose your own password."},
+		Rows:   []Row{{"Email", address}, {"Role", role}, {"Works until", expires.UTC().Format("2 January 2006, 15:04 MST")}},
+		Button: "Open the dashboard", ButtonURL: template.URL(dashboard),
+		PasteLabel: "Your temporary password:", Paste: password,
+		Note: "Do not forward this email. If you were not expecting it, you can ignore it."}
+}
+
+// StaffAccess tells someone who already has an account that it now opens the dashboard.
+func StaffAccess(name, inviter, role, dashboard string) Email {
+	return Email{Subject: "You can now open NutriQ Admin", Preheader: "Sign in with your usual password.",
+		Sticker: "key", Tint: yolk, Title: "Join the NutriQ team",
+		Intro:  []string{"Hi " + name + ", " + inviter + " gave your account access to the NutriQ admin dashboard. Sign in with the same email and password as in the app."},
+		Rows:   []Row{{"Role", role}},
+		Button: "Open the dashboard", ButtonURL: template.URL(dashboard),
+		Note: "Do you use Google to sign in? Choose “Forgot password” on the dashboard first to set a password."}
+}
+
+func FirstPassword(name, code string, ttl time.Duration) Email {
+	return Email{Subject: "Your NutriQ Admin code", Preheader: "Use it to choose your own password.",
+		Sticker: "padlock", Tint: sky, Title: "Choose your own password",
+		Intro:   []string{"Hi " + name + ", type this code in the dashboard to replace your temporary password."},
+		Code:    code,
+		Warning: "Never share this code. NutriQ will not ask you for it.",
+		Note:    fmt.Sprintf("The code expires in %d minutes. If you did not just sign in, tell the person who invited you.", int(ttl.Minutes()))}
+}
+
 func PasswordChanged(name string) Email {
 	return Email{Subject: "Your NutriQ password was changed", Preheader: "Your other devices were signed out.",
 		Sticker: "padlock", Tint: leaf, Title: "Your password was changed",

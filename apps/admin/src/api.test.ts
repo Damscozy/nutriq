@@ -59,3 +59,26 @@ it('sends a change once and passes on field errors', async () => {
   await expect(api.post('/admin/price-changes', {})).rejects.toMatchObject({ status: 422, details: { reason: 'is required' } });
   expect(calls.filter((c) => c.includes('price-changes'))).toHaveLength(1);
 });
+
+it('starts a session only after the temporary password is replaced', async () => {
+  const { firstPassword, hasSession, signIn } = await import('./api');
+  server = (_m, path) => (path === '/auth/login' ? json(403, { error: { code: 'PASSWORD_CHANGE_REQUIRED', message: 'Temporary.' } }) : json(200, { data: { tokens: tokens(1) } }));
+  await expect(signIn('a@b.c', 'x')).rejects.toMatchObject({ code: 'PASSWORD_CHANGE_REQUIRED' });
+  expect(hasSession()).toBe(false);
+  await firstPassword({ email: 'a@b.c', temporary_password: 'x', code: '123456', new_password: 'y', confirm_password: 'y' });
+  expect(hasSession()).toBe(true);
+});
+
+it('asks for a dashboard link, and signs this tab out after a reset', async () => {
+  sessionStorage.setItem('nutriq.admin.refresh', 'r1');
+  const { forgotPassword, hasSession, resetPassword } = await import('./api');
+  const bodies: unknown[] = [];
+  server = (_m, _path, _auth, body) => {
+    bodies.push(body);
+    return new Response(null, { status: bodies.length === 1 ? 202 : 204 });
+  };
+  await forgotPassword('a@b.c');
+  expect(bodies[0]).toEqual({ email: 'a@b.c', client: 'admin' });
+  await resetPassword({ token: 't', new_password: 'y', confirm_password: 'y' });
+  expect(hasSession()).toBe(false);
+});

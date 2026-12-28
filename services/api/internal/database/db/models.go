@@ -834,19 +834,20 @@ type SubscriptionWebhookEvent struct {
 }
 
 type User struct {
-	ID                  uuid.UUID
-	Email               string
-	PasswordHash        *string
-	AuthProvider        string
-	EmailVerified       bool
-	FirstName           string
-	OnboardingCompleted bool
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	FullName            string
-	Status              string
-	EmailVerifiedAt     *time.Time
-	Role                string
+	ID                    uuid.UUID
+	Email                 string
+	PasswordHash          *string
+	AuthProvider          string
+	EmailVerified         bool
+	FirstName             string
+	OnboardingCompleted   bool
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
+	FullName              string
+	Status                string
+	EmailVerifiedAt       *time.Time
+	Role                  string
+	TempPasswordExpiresAt *time.Time
 }
 
 type UserAllergy struct {

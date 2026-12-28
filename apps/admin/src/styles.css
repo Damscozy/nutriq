@@ -595,6 +595,7 @@ td small,
   color: var(--ink);
 }
 .badge.good,
+.notice.good,
 .toast.good {
   background: var(--good);
   color: var(--good-ink);
@@ -616,6 +617,9 @@ td small,
   border-radius: 20px;
   background: var(--muted);
   overflow-wrap: anywhere;
+}
+.notice .row {
+  margin-top: 10px;
 }
 .notice strong {
   display: block;

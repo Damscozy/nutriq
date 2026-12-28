@@ -103,6 +103,7 @@ export const api = {
   post: <T>(path: string, body?: unknown) => call<T>('POST', path, body),
   patch: <T>(path: string, body: unknown) => call<T>('PATCH', path, body),
   put: <T>(path: string, body: unknown) => call<T>('PUT', path, body),
+  del: <T>(path: string) => call<T>('DELETE', path),
   blob: async (path: string) => (await request('GET', path)).blob(),
 };
 
@@ -111,6 +112,27 @@ export async function signIn(email: string, password: string): Promise<void> {
   const res = await send('POST', '/auth/login', { email, password, device: 'Admin dashboard' });
   if (!res.ok) throw await failure(res);
   keep((await res.json()).data.tokens);
+}
+
+/** Signs in for the first time: replaces a temporary password with the person's own. */
+export async function firstPassword(v: { email: string; temporary_password: string; code: string; new_password: string; confirm_password: string }): Promise<void> {
+  access = null;
+  const res = await send('POST', '/auth/first-password', v);
+  if (!res.ok) throw await failure(res);
+  keep((await res.json()).data.tokens);
+}
+
+export async function forgotPassword(email: string): Promise<void> {
+  const res = await send('POST', '/auth/forgot-password', { email, client: 'admin' });
+  if (!res.ok) throw await failure(res);
+}
+
+/** The server ends every session of the account, so this tab signs out too. */
+export async function resetPassword(v: { token: string; new_password: string; confirm_password: string }): Promise<void> {
+  const res = await send('POST', '/auth/reset-password', v);
+  if (!res.ok) throw await failure(res);
+  forget();
+  onSignedOut();
 }
 
 export async function signOut(): Promise<void> {

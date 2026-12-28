@@ -34,6 +34,9 @@ func samples() map[string]Email {
 		"23-newsletter":     Newsletter("Eat well in January", "Eat well in January", "Three ideas for the new year.", []Section{{"Shop once a week", long}, {"Cook beans in bulk", long}}, stop),
 		"24-product-update": ProductUpdate("Reminders before meals", "Choose how long before each meal you hear from us.", []Section{{"How it works", long}}, stop),
 		"25-miss-you":       MissYou("Ada", stop),
+		"26-staff-invite":   StaffInvite("Ada", "Tobi Ade", "Admin", "ada@example.com", "Abcd-2345-efgh", host+"/admin/", soon),
+		"27-staff-access":   StaffAccess("Ada", "Tobi Ade", "Analyst", host+"/admin/"), "28-first-password": FirstPassword("Ada", "481920", 15*time.Minute),
+		"29-admin-reset-password": AdminResetPassword("Ada", host+"/admin/#/reset-password?token=abc", 30*time.Minute),
 	}
 }
 

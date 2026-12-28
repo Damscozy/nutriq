@@ -108,7 +108,7 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/AuthResponse" }
         "401": { $ref: "#/components/responses/Error" }
-        "403": { description: "ACCOUNT_DISABLED (only after a correct password)", $ref: "#/components/responses/Error" }
+        "403": { description: "ACCOUNT_DISABLED, PASSWORD_CHANGE_REQUIRED or TEMP_PASSWORD_EXPIRED (only after a correct password)", $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
   /auth/google:
     post:
@@ -229,9 +229,33 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [email], properties: { email: { type: string } } }
+            schema: { type: object, required: [email], properties: { email: { type: string }, client: { type: string, enum: [app, admin], description: "admin links to the dashboard, anything else to the app" } } }
       responses:
         "202": { description: Accepted }
+  /auth/first-password:
+    post:
+      tags: [auth]
+      security: []
+      summary: Replace an invited person's temporary password and sign in. Needs the code emailed when they signed in with it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, temporary_password, code, new_password, confirm_password]
+              properties:
+                email: { type: string }
+                temporary_password: { type: string }
+                code: { type: string, pattern: "^[0-9]{6}$" }
+                new_password: { type: string }
+                confirm_password: { type: string }
+      responses:
+        "200": { description: Signed in. The same body as a login }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /auth/reset-password:
     post:
       tags: [auth]
@@ -2480,6 +2504,41 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /admin/invites:
+    post:
+      summary: Give someone a staff role and email them how to sign in (audited)
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email, full_name, role], properties: { email: { type: string }, full_name: { type: string }, role: { type: string, enum: [admin, nutrition_data_manager, analyst] } } }
+      responses:
+        "200": { description: The invite }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/users/{id}/invite:
+    post:
+      summary: Send an open invite again with a new temporary password (audited)
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The invite }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Cancel an open invite (audited)
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: No content }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /admin/users/{id}/sign-out:
     post:
       summary: End all of a person's sessions (audited)

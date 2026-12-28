@@ -14,7 +14,7 @@ import (
 )
 
 const adminListUsers = `-- name: AdminListUsers :many
-SELECT u.id, u.email::text AS email, u.full_name, u.role, u.status, u.email_verified, u.auth_provider, u.onboarding_completed, u.created_at,
+SELECT u.id, u.email::text AS email, u.full_name, u.role, u.status, u.email_verified, u.auth_provider, u.onboarding_completed, u.created_at, u.temp_password_expires_at,
        coalesce(p.country_code, '')::text AS country_code,
        (CASE WHEN s.tier IS NULL OR s.status IN ('expired', 'revoked') OR (s.expires_at <= now()
              AND coalesce(s.grace_period_expires_at, '-infinity') <= now()) THEN 'free' ELSE s.tier END)::text AS tier,
@@ -43,18 +43,19 @@ type AdminListUsersParams struct {
 }
 
 type AdminListUsersRow struct {
-	ID                  uuid.UUID
-	Email               string
-	FullName            string
-	Role                string
-	Status              string
-	EmailVerified       bool
-	AuthProvider        string
-	OnboardingCompleted bool
-	CreatedAt           time.Time
-	CountryCode         string
-	Tier                string
-	SubscriptionStatus  string
+	ID                    uuid.UUID
+	Email                 string
+	FullName              string
+	Role                  string
+	Status                string
+	EmailVerified         bool
+	AuthProvider          string
+	OnboardingCompleted   bool
+	CreatedAt             time.Time
+	TempPasswordExpiresAt *time.Time
+	CountryCode           string
+	Tier                  string
+	SubscriptionStatus    string
 }
 
 func (q *Queries) AdminListUsers(ctx context.Context, arg AdminListUsersParams) ([]AdminListUsersRow, error) {
@@ -84,6 +85,7 @@ func (q *Queries) AdminListUsers(ctx context.Context, arg AdminListUsersParams) 
 			&i.AuthProvider,
 			&i.OnboardingCompleted,
 			&i.CreatedAt,
+			&i.TempPasswordExpiresAt,
 			&i.CountryCode,
 			&i.Tier,
 			&i.SubscriptionStatus,
@@ -263,7 +265,7 @@ func (q *Queries) AdminSignupsByDay(ctx context.Context, days int32) ([]AdminSig
 }
 
 const adminUpdateUserAccess = `-- name: AdminUpdateUserAccess :one
-UPDATE users SET role = $2, status = $3, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role
+UPDATE users SET role = $2, status = $3, updated_at = now() WHERE id = $1 RETURNING id, email, password_hash, auth_provider, email_verified, first_name, onboarding_completed, created_at, updated_at, full_name, status, email_verified_at, role, temp_password_expires_at
 `
 
 type AdminUpdateUserAccessParams struct {
@@ -289,6 +291,7 @@ func (q *Queries) AdminUpdateUserAccess(ctx context.Context, arg AdminUpdateUser
 		&i.Status,
 		&i.EmailVerifiedAt,
 		&i.Role,
+		&i.TempPasswordExpiresAt,
 	)
 	return i, err
 }

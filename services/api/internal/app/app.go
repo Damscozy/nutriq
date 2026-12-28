@@ -76,7 +76,7 @@ func New(d Deps) *App {
 	}
 	authSvc := auth.NewService(q, tx, issuer, d.Mailer, auth.Options{
 		RefreshTTL: cfg.RefreshTokenTTL, ReuseGrace: cfg.RefreshReuseGrace, BcryptCost: cfg.BcryptCost, Password: cfg.Password, ResetTTL: cfg.PasswordResetTTL,
-		ResetURL: cfg.PasswordResetURL, TermsVersion: cfg.TermsVersion, PrivacyVersion: cfg.PrivacyVersion, GoogleVerifier: gv,
+		ResetURL: cfg.PasswordResetURL, AdminURL: cfg.AdminURL, TermsVersion: cfg.TermsVersion, PrivacyVersion: cfg.PrivacyVersion, GoogleVerifier: gv,
 	})
 	regionSvc := regions.Service{Q: q, Tx: tx}
 	profileSvc := profiles.Service{Q: q, Tx: tx, Regions: regionSvc}
@@ -110,7 +110,7 @@ func New(d Deps) *App {
 	if prices == nil && cfg.RevenueCat.PricingConfigured() {
 		prices = revenuecat.New(cfg.RevenueCat.V2APIURL, cfg.RevenueCat.V2APIKey, cfg.RevenueCat.ProjectID)
 	}
-	adminH := adminpanel.Handler{S: &adminpanel.Service{Q: q, Tx: tx, Subs: subSvc, Store: prices, Setup: adminpanel.Setup{
+	adminH := adminpanel.Handler{S: &adminpanel.Service{Q: q, Tx: tx, Subs: subSvc, Auth: authSvc, AdminURL: cfg.AdminURL, Store: prices, Setup: adminpanel.Setup{
 		Environment: cfg.Env, AI: llm != nil, PurchaseSync: subSvc.Customers != nil, PurchaseWebhook: subSvc.WebhookConfigured,
 		Pricing: prices != nil, AcceptsSandbox: cfg.RevenueCat.AcceptSandbox, RevenueCatProject: cfg.RevenueCat.ProjectID}}}
 
@@ -191,6 +191,11 @@ func New(d Deps) *App {
 					regions.Handler{S: regionSvc}.AdminRoutes(r)
 					experiments.Handler{S: expSvc}.AdminRoutes(r)
 					adminH.AdminRoutes(r)
+					r.Group(func(r chi.Router) {
+						// Each call sends an email.
+						r.Use(middleware.RateLimitByUser(d.Limiter, "admin_invites", 30, time.Hour))
+						adminH.InviteRoutes(r)
+					})
 				})
 				r.Group(func(r chi.Router) {
 					r.Use(foods.RequireRole(q, adminpanel.StaffRoles...))

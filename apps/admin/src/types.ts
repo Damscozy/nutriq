@@ -197,6 +197,14 @@ export interface Person {
   tier: string;
   subscription_status: string;
   created_at: string;
+  /** Set until an invited person has chosen their own password. */
+  invite_expires_at: string | null;
+}
+/** `expires_at` is null for someone who already had an account and keeps their password. */
+export interface Invite {
+  user_id: string;
+  expires_at: string | null;
+  email_sent: boolean;
 }
 export interface PersonDetail extends Omit<Person, 'tier' | 'subscription_status' | 'country_code'> {
   last_session_at: string | null;

@@ -14,7 +14,11 @@ UPDATE users SET email_verified = true, email_verified_at = COALESCE(email_verif
 WHERE id = $1 RETURNING *;
 
 -- name: SetPasswordHash :exec
-UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1;
+-- The person's own password, so it also ends a temporary one.
+UPDATE users SET password_hash = $2, temp_password_expires_at = NULL, updated_at = now() WHERE id = $1;
+
+-- name: SetTemporaryPassword :exec
+UPDATE users SET password_hash = $2, temp_password_expires_at = $3, updated_at = now() WHERE id = $1;
 
 -- name: SetUserStatus :one
 UPDATE users SET status = $2, updated_at = now() WHERE id = $1 RETURNING *;

@@ -2,6 +2,7 @@
 //
 //	go run ./cmd/admin grant-role -email someone@example.com -role nutrition_data_manager
 //	go run ./cmd/admin grant-role -email someone@example.com -role user   # revoke
+//	go run ./cmd/admin super-admin -email you@example.com -name 'Your Name'     # or `make super-admin`
 //	go run ./cmd/admin create-user -email tester@nutriq.local -password '...'   # development only
 package main
 
@@ -24,12 +25,20 @@ import (
 var roles = []string{"user", "admin", "nutrition_data_manager", "analyst"}
 
 func main() {
+	if len(os.Args) >= 2 && os.Args[1] == "super-admin" {
+		if err := superAdmin(context.Background(), os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) >= 2 && os.Args[1] == "create-user" {
 		createUser(os.Args[2:])
 		return
 	}
 	if len(os.Args) < 2 || os.Args[1] != "grant-role" {
 		fmt.Fprintln(os.Stderr, "usage: admin grant-role -email <email> -role <user|admin|nutrition_data_manager|analyst>")
+		fmt.Fprintln(os.Stderr, "       ADMIN_PASSWORD=... admin super-admin -email <email> [-name <full name>]   (no password keeps the current one)")
 		fmt.Fprintln(os.Stderr, "       admin create-user -email <email> -password <password> [-name <full name>]   (APP_ENV=development only)")
 		os.Exit(2)
 	}

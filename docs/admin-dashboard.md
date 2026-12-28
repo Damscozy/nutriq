@@ -1,21 +1,22 @@
 # Admin dashboard
 
 A website for running NutriQ: feature switches, store prices, plans, people, foods, feedback and numbers. Code:
-`apps/admin` (React, Vite), `services/api/internal/adminpanel`, `services/api/internal/revenuecat`, migration 00014.
+`apps/admin` (React, Vite), `services/api/internal/adminpanel`, `services/api/internal/revenuecat`, migrations 00014 and 00015.
 
 Live address: <https://nutriq-api.oainbloom27.workers.dev/admin/>. The Worker serves it from the same address as the API.
 
 ## First-time setup
 
-1. **Give yourself the admin role.** Sign up in the app first, then from `services/api`, with the live database's address:
+1. **Create the first admin.** Deploy first, then from the repository's top folder:
 
    ```bash
-   DATABASE_URL='postgres://…' go run ./cmd/admin grant-role -email you@example.com -role admin
+   make super-admin EMAIL=you@example.com NAME="Your Name"
    ```
 
-   After that, admins give other people roles on the Users page.
-2. **Sign in** at `/admin/` with the same email and password as in the app. Accounts that only use Google sign-in need a
-   password first (use "Forgot password" in the app).
+   It asks for the live `DATABASE_URL` and a password, both hidden. It works for a new address and for someone who already
+   uses the app (leave the password empty to keep theirs). It sends no email, so it is also the way back in if nobody can
+   sign in. `admin` is the highest role; there is no separate super admin role.
+2. **Sign in** at `/admin/` with that email and password, then invite everyone else from the Users page.
 3. **To change prices**, add a RevenueCat key (next section). Everything else works without it.
 
 ### The RevenueCat key for prices
@@ -38,6 +39,26 @@ The key stays on the server. The dashboard never receives it. `REVENUECAT_PROJEC
 
 The server checks the role on every request, so hiding a page is only for tidiness. Nobody can change their own role or
 suspend themselves.
+
+## Inviting staff
+
+Users → **Invite staff**: a name, an email and a role.
+
+1. They get an email with a temporary password that works for 3 days. Only its hash is stored.
+2. Signing in with it opens nothing. It emails them a 6-digit code (15 minutes, 5 tries) and asks for a new password.
+3. With the code and their own password they are signed in, and the temporary password is gone.
+
+Until then the Users page shows **Invited**. Their page has *Send again* (a new temporary password; the old one stops) and
+*Cancel invite* (removes the role and the password).
+
+- Someone with a verified NutriQ account keeps their own password and only gets an email saying they have access.
+- An address that was signed up but never verified is treated as new: its old password and sessions stop working, because
+  whoever typed the address may not own it.
+- Invited people have not accepted the Terms and Privacy Policy. Nothing asks them to if they later use the app.
+
+**Forgot password** on the sign-in page emails a link that works once for 30 minutes and opens the dashboard. It never says
+whether an address has an account, and it also finishes an invite whose temporary password ran out. The links use
+`ADMIN_URL` (`wrangler.jsonc`; `http://localhost:5174/admin/` by default).
 
 ## App features
 
@@ -86,7 +107,7 @@ make admin        # the dashboard on http://localhost:5174/admin/
 make test-admin   # typecheck and tests
 ```
 
-`make test-user`, then `grant-role`, gives a local admin. Set `API_PROXY` to use another API. `make deploy` and the deploy
+`make super-admin EMAIL=...` gives a local admin (press Enter at the database question). Set `API_PROXY` to use another API. `make deploy` and the deploy
 job in CI build the dashboard into `services/api/cloudflare/public/admin`, which is not committed.
 
 What isn't tested: price changes have only run against a stand-in for RevenueCat, never the real API.
