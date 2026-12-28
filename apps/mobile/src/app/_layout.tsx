@@ -8,12 +8,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AppLock } from '@/features/auth/components/AppLock';
+import { AppLock } from '@/features/auth/presentation/components/AppLock';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { ToastHost } from '@/components/ui/Toast';
-import { AuthLoading } from '@/features/auth/components/AuthLoading';
-import { startTokenRefresh } from '@/features/auth/services/token-refresh';
-import { SubscriptionLifecycle } from '@/features/subscriptions/hooks/useSubscriptionLifecycle';
+import { AuthLoading } from '@/features/auth/presentation/components/AuthLoading';
+import { startTokenRefresh } from '@/features/auth/data/datasources/token-refresh';
+import { SubscriptionLifecycle } from '@/features/subscriptions/presentation/hooks/useSubscriptionLifecycle';
 import { startOutbox } from '@/services/outbox/outbox';
 import { queryClient, queryPersister, startQueryEnvironment } from '@/services/query/client';
 import { useAnalyticsSession } from '@/services/analytics/hooks';

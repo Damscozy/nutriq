@@ -18,8 +18,8 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { foodsApi, profileApi } from '@/services/api/endpoints';
-import { readRecentlyViewed } from '../services/recentlyViewed';
-import { FoodDetailScreen } from '../screens/FoodDetailScreen';
+import { readRecentlyViewed } from '../data/datasources/recentlyViewed';
+import { FoodDetailScreen } from '../presentation/screens/FoodDetailScreen';
 import { makeDetail, riceServings } from '../test-fixtures';
 
 const api = foodsApi as unknown as { get: jest.Mock; servings: jest.Mock; addFavourite: jest.Mock; removeFavourite: jest.Mock };

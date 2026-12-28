@@ -15,7 +15,7 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { profileApi, regionsApi } from '@/services/api/endpoints';
-import { RegionalSettingsScreen } from '../screens/RegionalSettingsScreen';
+import { RegionalSettingsScreen } from '../presentation/screens/RegionalSettingsScreen';
 
 const api = profileApi as unknown as { get: jest.Mock; updateSection: jest.Mock; patch: jest.Mock };
 const regions = regionsApi as unknown as { list: jest.Mock };

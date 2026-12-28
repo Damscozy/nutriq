@@ -1,5 +1,5 @@
 /* eslint-disable import/first -- modules are imported after jest.mock so the mocks apply */
-import { ApiError } from '@/services/api/errors';
+import { ApiError } from '@/core/domain/errors';
 import type { User } from '@/types/api';
 
 jest.mock('@/services/api/endpoints', () => ({
@@ -12,8 +12,8 @@ import { writeJSON } from '@/services/storage/async';
 import { savedLoginStorage } from '@/services/storage/secure-tokens';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { tokenManager } from '@/services/api/token-manager';
-import { refreshDelay } from '../services/token-refresh';
-import { useSessionStore } from '../stores/session-store';
+import { refreshDelay } from '../data/datasources/token-refresh';
+import { useSessionStore } from '../presentation/state/session-store';
 
 const me = accountApi.me as jest.Mock;
 const tokens = { access_token: 'a', refresh_token: 'r', access_expires_at: '2030-01-01T00:00:00Z', refresh_expires_at: '2030-01-01T00:00:00Z' };

@@ -1,6 +1,6 @@
 import type { FoodCategory } from '@/types/api';
-import { recommendedCategories } from '../services/recommend';
-import { addViewed, clearRecentlyViewed, readRecentlyViewed, recordViewed, RECENTLY_VIEWED_MAX } from '../services/recentlyViewed';
+import { recommendedCategories } from '../domain/usecases/recommend';
+import { addViewed, clearRecentlyViewed, readRecentlyViewed, recordViewed, RECENTLY_VIEWED_MAX } from '../data/datasources/recentlyViewed';
 
 const cat = (slug: string, count: number, parent: string | null = null): FoodCategory => ({
   slug,

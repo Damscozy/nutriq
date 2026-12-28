@@ -4,14 +4,14 @@ import { act, renderHook } from '@testing-library/react-native';
 let mockPath = '/';
 const mockStatus = { status: { has_premium_access: false } as { has_premium_access: boolean } | null };
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: () => mockPath }));
-jest.mock('@/features/reminders/hooks', () => ({ useToday: () => '2026-12-27' }));
-jest.mock('../hooks/useSubscription', () => ({ useSubscription: () => mockStatus }));
+jest.mock('@/features/reminders/presentation/queries', () => ({ useToday: () => '2026-12-27' }));
+jest.mock('../presentation/hooks/useSubscription', () => ({ useSubscription: () => mockStatus }));
 
 import { router } from 'expo-router';
 
 import { useSessionStore } from '@/stores/session-store';
-import { paywallAfterDays, paywallDue, useAutoPaywall } from '../hooks/useAutoPaywall';
-import { useSubscriptionStore } from '../store/subscriptionStore';
+import { paywallAfterDays, paywallDue, useAutoPaywall } from '../presentation/hooks/useAutoPaywall';
+import { useSubscriptionStore } from '../presentation/state/subscriptionStore';
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000 - 1000).toISOString();
 const opened = () => (router.push as jest.Mock).mock.calls.length;

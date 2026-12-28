@@ -33,8 +33,8 @@ import { router } from 'expo-router';
 
 import { recommendationsApi } from '@/services/api/endpoints';
 
-import { InferredPreferencesScreen } from '../screens/InferredPreferencesScreen';
-import { RecommendationsScreen } from '../screens/RecommendationsScreen';
+import { InferredPreferencesScreen } from '../presentation/screens/InferredPreferencesScreen';
+import { RecommendationsScreen } from '../presentation/screens/RecommendationsScreen';
 
 const api = recommendationsApi as unknown as Record<'foods' | 'feedback' | 'preferences' | 'setPreference' | 'reset', jest.Mock>;
 

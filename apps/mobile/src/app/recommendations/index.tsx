@@ -1,1 +1,1 @@
-export { RecommendationsScreen as default } from '@/features/recommendations/screens/RecommendationsScreen';
+export { RecommendationsScreen as default } from '@/features/recommendations/presentation/screens/RecommendationsScreen';

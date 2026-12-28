@@ -27,9 +27,9 @@ jest.mock('@/services/api/endpoints', () => ({
 import { foodsApi, profileApi } from '@/services/api/endpoints';
 import { writeJSON, StorageKeys } from '@/services/storage/async';
 import type { FoodCategory } from '@/types/api';
-import { FavouriteFoodsScreen } from '../screens/FavouriteFoodsScreen';
-import { FoodCategoryScreen } from '../screens/FoodCategoryScreen';
-import { FoodDiscoveryScreen } from '../screens/FoodDiscoveryScreen';
+import { FavouriteFoodsScreen } from '../presentation/screens/FavouriteFoodsScreen';
+import { FoodCategoryScreen } from '../presentation/screens/FoodCategoryScreen';
+import { FoodDiscoveryScreen } from '../presentation/screens/FoodDiscoveryScreen';
 import { makeFood } from '../test-fixtures';
 
 const api = foodsApi as unknown as Record<'list' | 'search' | 'categories' | 'category' | 'popular' | 'favourites', jest.Mock>;

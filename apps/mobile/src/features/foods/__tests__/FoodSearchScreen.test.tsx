@@ -23,7 +23,7 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { foodsApi, profileApi } from '@/services/api/endpoints';
-import { FoodSearchScreen } from '../screens/FoodSearchScreen';
+import { FoodSearchScreen } from '../presentation/screens/FoodSearchScreen';
 import { makeFood } from '../test-fixtures';
 
 const api = foodsApi as unknown as { list: jest.Mock; search: jest.Mock; recentSearches: jest.Mock; clearRecentSearches: jest.Mock };

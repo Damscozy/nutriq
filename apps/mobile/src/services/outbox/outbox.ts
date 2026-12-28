@@ -8,7 +8,7 @@ import * as Crypto from 'expo-crypto';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { ApiError } from '@/services/api/errors';
+import { ApiError } from '@/core/domain/errors';
 import { hydrationApi, mealsApi, progressApi } from '@/services/api/endpoints';
 import { StorageKeys, zustandStorage } from '@/services/storage/async';
 import { onSignOut } from '@/stores/session-store';

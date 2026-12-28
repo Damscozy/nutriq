@@ -1,1 +1,1 @@
-export { WelcomeScreen as default } from '@/features/auth/screens/WelcomeScreen';
+export { WelcomeScreen as default } from '@/features/auth/presentation/screens/WelcomeScreen';

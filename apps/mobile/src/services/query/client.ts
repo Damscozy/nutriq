@@ -3,7 +3,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 
-import { ApiError } from '@/services/api/errors';
+import { ApiError } from '@/core/domain/errors';
 import { AsyncStorage, StorageKeys } from '@/services/storage/async';
 import { useNetworkStore } from '@/stores/network-store';
 import { onSignOut } from '@/stores/session-store';

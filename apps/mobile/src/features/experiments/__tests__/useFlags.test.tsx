@@ -9,7 +9,7 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { experimentsApi } from '@/services/api/endpoints';
-import { resetExposuresForTest, useExperiment, useExperimentConversion, useFeatureFlag } from '../hooks/useFlags';
+import { resetExposuresForTest, useExperiment, useExperimentConversion, useFeatureFlag } from '../presentation/useFlags';
 
 const api = experimentsApi as unknown as { evaluate: jest.Mock; exposure: jest.Mock; conversion: jest.Mock };
 

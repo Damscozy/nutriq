@@ -1,5 +1,5 @@
 import { createApiClient, buildUrl } from '../client';
-import { ApiError } from '../errors';
+import { ApiError } from '@/core/domain/errors';
 import type { AuthTokens } from '@/types/api';
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}) {

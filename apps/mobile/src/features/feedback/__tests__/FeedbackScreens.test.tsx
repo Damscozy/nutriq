@@ -12,8 +12,8 @@ jest.mock('expo-constants', () => ({ expoConfig: { version: '1.2.3' } }));
 jest.mock('@/services/api/endpoints', () => ({ feedbackApi: { submit: jest.fn(), list: jest.fn() } }));
 
 import { feedbackApi } from '@/services/api/endpoints';
-import { FeedbackScreen } from '../screens/FeedbackScreen';
-import { FoodCorrectionScreen } from '../screens/FoodCorrectionScreen';
+import { FeedbackScreen } from '../presentation/screens/FeedbackScreen';
+import { FoodCorrectionScreen } from '../presentation/screens/FoodCorrectionScreen';
 
 const api = feedbackApi as unknown as { submit: jest.Mock; list: jest.Mock };
 

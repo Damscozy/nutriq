@@ -4,8 +4,8 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { subscriptionApi } from '@/services/api/endpoints';
-import { ApiError } from '@/services/api/errors';
-import { purchaseAndVerify, restoreAndVerify } from '../services/purchaseService';
+import { ApiError } from '@/core/domain/errors';
+import { purchaseAndVerify, restoreAndVerify } from '../domain/usecases/purchaseService';
 import { FakeBilling, iosPackages, premiumStatus, status } from '../test-fixtures';
 
 const api = subscriptionApi as unknown as Record<'status' | 'sync' | 'restore', jest.Mock>;

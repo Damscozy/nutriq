@@ -1,6 +1,6 @@
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 
-import { ApiError } from '@/services/api/errors';
+import { ApiError } from '@/core/domain/errors';
 import { hydrationApi, mealsApi, progressApi } from '@/services/api/endpoints';
 import type { Meal } from '@/types/api';
 

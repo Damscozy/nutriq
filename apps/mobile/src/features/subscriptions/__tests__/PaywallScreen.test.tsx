@@ -27,11 +27,11 @@ import { router } from 'expo-router';
 
 import { subscriptionApi } from '@/services/api/endpoints';
 import { useSessionStore } from '@/stores/session-store';
-import { PaywallScreen } from '../screens/PaywallScreen';
-import { SubscriptionManagementScreen } from '../screens/SubscriptionManagementScreen';
-import { SubscriptionSuccessScreen } from '../screens/SubscriptionSuccessScreen';
-import { setBillingProvider } from '../services/revenueCatService';
-import { useSubscriptionStore } from '../store/subscriptionStore';
+import { PaywallScreen } from '../presentation/screens/PaywallScreen';
+import { SubscriptionManagementScreen } from '../presentation/screens/SubscriptionManagementScreen';
+import { SubscriptionSuccessScreen } from '../presentation/screens/SubscriptionSuccessScreen';
+import { setBillingProvider } from '../data/datasources/revenueCatService';
+import { useSubscriptionStore } from '../presentation/state/subscriptionStore';
 import { FakeBilling, offerings, premiumStatus, status } from '../test-fixtures';
 
 const mockRouter = router as unknown as Record<'push' | 'replace' | 'back' | 'canGoBack', jest.Mock>;

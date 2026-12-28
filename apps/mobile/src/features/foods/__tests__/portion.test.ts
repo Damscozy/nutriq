@@ -1,5 +1,5 @@
 import type { FoodServing, NutrientValue, UnitConversion } from '@/types/api';
-import { defaultSelection, gramsFor, macroSplit, roundNutrient, scaleNutrients } from '../services/portion';
+import { defaultSelection, gramsFor, macroSplit, roundNutrient, scaleNutrients } from '../domain/usecases/portion';
 
 const serving = (over: Partial<FoodServing>): FoodServing => ({
   id: 's1',

@@ -1,6 +1,6 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-import seasons from './src/features/seasons/seasons.json';
+import seasons from './src/features/seasons/domain/seasons.json';
 
 // Google sign-in's native config plugin needs the reversed iOS client ID. It is only added when configured, so builds
 // without Google credentials still work (the button then explains that Google sign-in is not set up).

@@ -1,6 +1,6 @@
 import type { Meal, ReminderSettings } from '@/types/api';
 
-import { buildReminderSchedule, DEFAULT_REMINDER_SETTINGS, inQuietHours, MAX_SCHEDULED, snoozeUntil } from '../schedule';
+import { buildReminderSchedule, DEFAULT_REMINDER_SETTINGS, inQuietHours, MAX_SCHEDULED, snoozeUntil } from '../domain/usecases/schedule';
 
 function meal(over: Partial<Meal> = {}): Meal {
   return {

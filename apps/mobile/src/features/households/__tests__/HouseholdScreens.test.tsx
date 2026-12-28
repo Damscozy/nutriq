@@ -30,10 +30,10 @@ jest.mock('@/services/api/endpoints', () => ({
 }));
 
 import { householdApi } from '@/services/api/endpoints';
-import { ApiError } from '@/services/api/errors';
+import { ApiError } from '@/core/domain/errors';
 
-import { HouseholdFoodCheckScreen } from '../screens/HouseholdFoodCheckScreen';
-import { HouseholdScreen } from '../screens/HouseholdScreen';
+import { HouseholdFoodCheckScreen } from '../presentation/screens/HouseholdFoodCheckScreen';
+import { HouseholdScreen } from '../presentation/screens/HouseholdScreen';
 
 const api = householdApi as unknown as Record<keyof typeof householdApi, jest.Mock>;
 

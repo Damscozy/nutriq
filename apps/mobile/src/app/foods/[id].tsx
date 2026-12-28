@@ -1,1 +1,1 @@
-export { FoodDetailScreen as default } from '@/features/foods/screens/FoodDetailScreen';
+export { FoodDetailScreen as default } from '@/features/foods/presentation/screens/FoodDetailScreen';

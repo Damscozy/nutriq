@@ -3,7 +3,7 @@ import { AppState, Platform } from 'react-native';
 import { existsSync } from 'fs';
 import { join } from 'path';
 
-import { currentSeason, SEASONS } from '../seasons';
+import { currentSeason, SEASONS } from '../domain/seasons';
 
 const mockSet = jest.fn(async (icon: string | null) => icon);
 let mockFlags: Record<string, boolean> | undefined;
@@ -27,8 +27,8 @@ describe('seasons', () => {
 
   it('changes the icon only on a tap, and puts the everyday one back when the season ends', async () => {
     const { render } = jest.requireActual<typeof import('@testing-library/react-native')>('@testing-library/react-native');
-    const { SeasonCard } = jest.requireActual<typeof import('../SeasonCard')>('../SeasonCard');
-    const { useSeasonEnd } = jest.requireActual<typeof import('../hooks')>('../hooks');
+    const { SeasonCard } = jest.requireActual<typeof import('../presentation/components/SeasonCard')>('../presentation/components/SeasonCard');
+    const { useSeasonEnd } = jest.requireActual<typeof import('../presentation/useSeason')>('../presentation/useSeason');
     const App = () => {
       useSeasonEnd();
       return <SeasonCard />;
@@ -52,7 +52,7 @@ describe('seasons', () => {
 
   it('waits on Android until the person leaves the app, because changing the icon closes it', async () => {
     const { renderHook } = jest.requireActual<typeof import('@testing-library/react-native')>('@testing-library/react-native');
-    const { useAppIcon, useSeasonEnd } = jest.requireActual<typeof import('../hooks')>('../hooks');
+    const { useAppIcon, useSeasonEnd } = jest.requireActual<typeof import('../presentation/useSeason')>('../presentation/useSeason');
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     const listen = jest.spyOn(AppState, 'addEventListener');
     mockFlags = {};

@@ -1,1 +1,1 @@
-export { useExperiment, useExperimentConversion, useFeatureFlag, useFlags } from './hooks/useFlags';
+export { useExperiment, useExperimentConversion, useFeatureFlag, useFlags } from './presentation/useFlags';

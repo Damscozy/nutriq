@@ -1,1 +1,1 @@
-export { OnboardingScreen as default } from '@/features/onboarding/screens/OnboardingScreen';
+export { OnboardingScreen as default } from '@/features/onboarding/presentation/screens/OnboardingScreen';

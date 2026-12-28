@@ -4,10 +4,10 @@ import { useState } from 'react';
 
 import { TabIcon, type TabIconName } from '@/components/navigation/TabIcon';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useReminderSync } from '@/features/reminders/hooks';
-import { useSeasonEnd } from '@/features/seasons/hooks';
-import { useAutoPaywall } from '@/features/subscriptions/hooks/useAutoPaywall';
-import { useWidgetSync } from '@/features/widget/useWidgetSync';
+import { useReminderSync } from '@/features/reminders/presentation/queries';
+import { useSeasonEnd } from '@/features/seasons/presentation/useSeason';
+import { useAutoPaywall } from '@/features/subscriptions/presentation/hooks/useAutoPaywall';
+import { useWidgetSync } from '@/features/widget/presentation/useWidgetSync';
 import { fontFamilies, useTheme, type FieldName } from '@/theme';
 
 const TABS: { name: string; title: string; icon: TabIconName; field: FieldName }[] = [

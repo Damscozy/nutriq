@@ -1,1 +1,1 @@
-export { EditSectionScreen as default } from '@/features/profile/screens/EditSectionScreen';
+export { EditSectionScreen as default } from '@/features/profile/presentation/screens/EditSectionScreen';

@@ -1,1 +1,1 @@
-export { InferredPreferencesScreen as default } from '@/features/recommendations/screens/InferredPreferencesScreen';
+export { InferredPreferencesScreen as default } from '@/features/recommendations/presentation/screens/InferredPreferencesScreen';
