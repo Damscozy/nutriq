@@ -2749,7 +2749,7 @@ components:
         status: { type: string, enum: [active, trialing, cancelled, grace_period, billing_issue, expired, revoked] }
         has_premium_access: { type: boolean }
         plan_code: { type: [string, "null"] }
-        billing_interval: { type: [string, "null"], enum: [none, month, year, null] }
+        billing_interval: { type: [string, "null"], enum: [none, week, month, quarter, year, null] }
         product_id: { type: [string, "null"] }
         store: { type: [string, "null"], enum: [app_store, play_store, stripe, promotional, other, null] }
         period_type: { type: [string, "null"] }
@@ -2787,7 +2787,7 @@ components:
               tier_name: { type: string }
               tier_rank: { type: integer }
               name: { type: string }
-              billing_interval: { type: string, enum: [none, month, year] }
+              billing_interval: { type: string, enum: [none, week, month, quarter, year] }
               ios_product_id: { type: [string, "null"] }
               android_product_id: { type: [string, "null"], description: "subscription_id:base_plan_id" }
               package_id: { type: [string, "null"] }

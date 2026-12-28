@@ -18,13 +18,22 @@ a user can access; the app only displays it.
 
 | NutriQ plan | Tier | iOS product id | Google Play product (subscription:base plan) | RevenueCat entitlement | RevenueCat package |
 |---|---|---|---|---|---|
+| `plus_weekly` | plus | `nutriq_plus_weekly` | `nutriq_plus:weekly` | `plus` | `plus_weekly` |
 | `plus_monthly` | plus | `nutriq_plus_monthly` | `nutriq_plus:monthly` | `plus` | `plus_monthly` |
-| `plus_yearly` | plus | `nutriq_plus_yearly` | `nutriq_plus:yearly` | `plus` | `plus_yearly` |
+| `plus_quarterly` | plus | `nutriq_plus_quarterly` | `nutriq_plus:quarterly` | `plus` | `plus_quarterly` |
 | `premium_monthly` | premium | `nutriq_premium_monthly` | `nutriq_premium:monthly` | `premium` | `premium_monthly` |
-| `premium_yearly` (recommended) | premium | `nutriq_premium_yearly` | `nutriq_premium:yearly` | `premium` | `premium_yearly` |
+| `premium_quarterly` (recommended) | premium | `nutriq_premium_quarterly` | `nutriq_premium:quarterly` | `premium` | `premium_quarterly` |
 
-These ids are seeded by migration `00005_subscriptions.sql`. To use different ids, update `subscription_plans`
-rather than the code. Prices are never stored: set them in App Store Connect and Play Console.
+These ids are seeded by migrations `00005_subscriptions.sql` and `00013_short_plans.sql`, which also stopped selling the
+yearly plans. To use different ids, update `subscription_plans` rather than the code.
+
+Prices are never stored in NutriQ: set them in App Store Connect and Play Console. Every plan starts with a **3-day free
+trial**, once per customer.
+
+| Price in Nigeria | 7 days | 1 month | 3 months |
+|---|---|---|---|
+| Plus | ₦1,000 | ₦2,000 | ₦5,000 |
+| Premium | – | ₦3,000 | ₦7,500 |
 
 | Feature (entitlement code) | Free | Plus | Premium | Enforced at |
 |---|---|---|---|---|
@@ -50,7 +59,7 @@ API (`services/api/.env`, server only):
 
 | Variable | Purpose |
 |---|---|
-| `REVENUECAT_SECRET_API_KEY` | RevenueCat secret API key (v1). Enables sync/restore and webhook reconciliation. Never put it in the app. |
+| `REVENUECAT_SECRET_API_KEY` | RevenueCat secret API key. Pick API version **V1** when you create it. Enables sync/restore and webhook reconciliation. Never put it in the app. |
 | `REVENUECAT_API_URL` | Defaults to `https://api.revenuecat.com/v1`. |
 | `REVENUECAT_WEBHOOK_AUTH` | The Authorization header value configured on the RevenueCat webhook (16+ random characters). |
 | `REVENUECAT_WEBHOOK_SIGNING_SECRET` | Optional HMAC signing secret (`X-RevenueCat-Webhook-Signature`). |
@@ -58,7 +67,8 @@ API (`services/api/.env`, server only):
 | `REVENUECAT_WEBHOOK_MAX_SKEW` | Accepted signature age, default `5m`. |
 
 Mobile (`apps/mobile/.env.local` or EAS environment variables): `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and
-`EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (public app-specific SDK keys, safe to ship), `EXPO_PUBLIC_PAYWALL_AFTER_DAYS`, plus `EXPO_PUBLIC_TERMS_URL`,
+`EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (public app-specific SDK keys, safe to ship), `EXPO_PUBLIC_REVENUECAT_TEST_KEY` (development builds only, see
+[Test Store](#practice-purchases-with-the-test-store)), `EXPO_PUBLIC_PAYWALL_AFTER_DAYS`, plus `EXPO_PUBLIC_TERMS_URL`,
 `EXPO_PUBLIC_PRIVACY_URL` and `EXPO_PUBLIC_SUBSCRIPTION_TERMS_URL` for the paywall's legal links (required by both stores).
 
 With no webhook secret and no secret key, the API refuses webhooks (503), reports `purchases_enabled: false`, and the
@@ -68,10 +78,10 @@ app shows "Purchases unavailable" instead of selling.
 
 ### App Store Connect
 1. Agreements, Tax and Banking: accept the Paid Apps agreement.
-2. App → Subscriptions → create one subscription group "NutriQ" containing all four products (so upgrades and
+2. App → Subscriptions → create one subscription group "NutriQ" containing all five products (so upgrades and
    downgrades replace each other). Rank Premium above Plus.
-3. Create the four auto-renewable products with the ids above, prices, localisations and a review screenshot.
-4. Optional: add an introductory offer (free trial) to any product. The app shows it only to eligible users.
+3. Create the five auto-renewable products with the ids and prices above, localisations and a review screenshot.
+4. Add a 3-day free trial (introductory offer) to each product. The app shows it only to eligible users.
 5. Users and Access → Integrations → In-App Purchase: create an In-App Purchase key and upload it to RevenueCat.
    Also add the App Store Connect API key and App-Specific Shared Secret in RevenueCat if prompted.
 6. App Store Server Notifications: set the URL RevenueCat gives you (Production and Sandbox).
@@ -79,19 +89,24 @@ app shows "Purchases unavailable" instead of selling.
 
 ### Google Play Console
 1. Upload a build with the RevenueCat SDK to an internal testing track (Billing products need an uploaded app).
-2. Monetise → Products → Subscriptions: create `nutriq_plus` and `nutriq_premium`, each with base plans `monthly` and
-   `yearly` (auto-renewing), prices and optional free-trial offers.
+2. Monetise → Products → Subscriptions: create `nutriq_plus` (base plans `weekly`, `monthly`, `quarterly`) and
+   `nutriq_premium` (`monthly`, `quarterly`), all auto-renewing, with the prices above and a 3-day free-trial offer each.
 3. Create a Google Cloud service account with the Play Developer API, grant it financial access in Play Console, and
    upload its JSON key to RevenueCat.
 4. Set up Real-time developer notifications (Pub/Sub topic) as RevenueCat's Google Play guide describes.
 5. Add license testers (Setup → License testing).
 
 ### RevenueCat
-1. Create a project with an iOS app (bundle id `com.nutriq.app`) and an Android app (package `com.nutriq.app`).
-2. Products: import the four iOS products and the four Play base plans.
-3. Entitlements: `plus` (attach both Plus products) and `premium` (attach both Premium products).
-4. Offerings: a `default` offering with packages `plus_monthly`, `plus_yearly`, `premium_monthly`, `premium_yearly`.
-5. API keys: copy the iOS and Android public keys into the app env; create a **secret** v1 key for the API.
+Steps 1 to 4 and the webhook URL are done in the NutriQ project (`projb8f28213`). The ids above exist there for iOS,
+Android and the Test Store. The `nutriq_pro` entitlement and the weekly, monthly and yearly packages came with the project,
+and NutriQ does not use them.
+
+1. An iOS app (bundle id `com.nutriq.app`) and an Android app (package `com.nutriq.app`).
+2. Products: the five iOS products and the five Play base plans.
+3. Entitlements: `plus` (attach the Plus products) and `premium` (attach the Premium products).
+4. Offerings: a `default` offering with one package per plan, named as in the table above.
+5. API keys: copy the iOS and Android public keys into the app env **once the store products exist**; create a **secret**
+   V1 key for the API.
 6. Integrations → Webhooks: URL `https://<api-host>/api/v1/webhooks/revenuecat`, Authorization header value =
    `REVENUECAT_WEBHOOK_AUTH`, environment "Both". Use "Send test event": the API stores TEST events and answers
    `{"status":"ignored"}`.
@@ -102,6 +117,19 @@ Generate the native projects (`npx expo prebuild`, run once after adding the dep
 natively: Xcode / `xcodebuild` plus `xcrun simctl` for iOS, Gradle (`./gradlew installDebug`) for Android. EAS builds
 (`eas build --profile development`) also work. StoreKit purchases on the iOS simulator need a StoreKit configuration
 file or a sandbox account; Play Billing needs a real device or an emulator with Google Play signed in to a license tester.
+
+## Practice purchases with the Test Store
+RevenueCat's Test Store sells practice subscriptions without money, App Store Connect or Play Console. Put its public key
+(`test_…`, RevenueCat → API keys) in `apps/mobile/.env.local` as `EXPO_PUBLIC_REVENUECAT_TEST_KEY`, then run a debug build
+or `make apk-dev`. The server needs its secret key and webhook value first.
+
+- Only development builds use the key (`__DEV__`, or `EXPO_PUBLIC_APP_ENV=development` from `make apk-dev`). There it
+  replaces the store keys. RevenueCat's SDK crashes release builds that use a Test Store key, so `make apk-dev` turns that
+  check off; `make apk` and store builds never use the key.
+- The Test Store only has US dollars, so its prices are stand-ins: $1 means ₦1,000.
+- Weekly and monthly test plans renew every 5 minutes, 3-month plans every 15, up to 5 times, and then expire.
+- Test purchases count as sandbox. A live server with `REVENUECAT_ACCEPT_SANDBOX=true` gives them real access, so share
+  development builds only with testers.
 
 ## Webhooks
 - `POST /api/v1/webhooks/revenuecat` is public but authenticated (Authorization value and/or HMAC). Missing or wrong

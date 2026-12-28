@@ -4,6 +4,7 @@ import { Chip } from '@/components/ui/Chip';
 import type { SubscriptionTier } from '@/types/api';
 import { useTheme } from '@/theme';
 import type { PaywallPlan } from '../../domain/models/subscription';
+import { byLongest } from '../../domain/usecases/priceFormatter';
 import { SubscriptionPlanCard } from './SubscriptionPlanCard';
 
 export function SubscriptionPlanSelector({
@@ -21,7 +22,7 @@ export function SubscriptionPlanSelector({
 }) {
   const { spacing } = useTheme();
   const tiers = [...new Map(plans.map((p) => [p.tier, p.plan.tier_name])).entries()];
-  const shown = plans.filter((p) => p.tier === tier).sort((a, b) => (a.interval === 'year' ? -1 : 1) - (b.interval === 'year' ? -1 : 1));
+  const shown = plans.filter((p) => p.tier === tier).sort(byLongest);
   return (
     <View style={{ gap: spacing.md }}>
       {tiers.length > 1 ? (

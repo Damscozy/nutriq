@@ -1,7 +1,7 @@
 import type { SubscriptionPlan, SubscriptionStatus, SubscriptionTier } from '@/types/api';
 
 import type { PaywallPlan, PaywallTrigger, PurchaseFailure, PurchasePhase, StorePackage, StoreUnavailableReason } from '../models/subscription';
-import { pricePerInterval, yearlySavingsPercent } from './priceFormatter';
+import { byLongest, intervalLabel, pricePerInterval, savingsPercent } from './priceFormatter';
 import { storeName, TIER_RANK } from './subscriptionHelpers';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -52,14 +52,15 @@ export function defaultTier(offered: PaywallPlan[], trigger: PaywallTrigger): Su
   return (offered.find((p) => p.plan.recommended) ?? offered[0])?.tier ?? 'plus';
 }
 
-/** The chosen plan, or the best one the store can sell: recommended, then yearly, then any. */
+/** The chosen plan, or the best one the store can sell: recommended, then the longest. */
 export function choosePlan(inTier: PaywallPlan[], code: string | null): PaywallPlan | null {
-  const sold = inTier.filter((p) => p.pkg);
-  return sold.find((p) => p.plan.code === code) ?? sold.find((p) => p.plan.recommended) ?? sold.find((p) => p.interval === 'year') ?? sold[0] ?? null;
+  const sold = inTier.filter((p) => p.pkg).sort(byLongest);
+  return sold.find((p) => p.plan.code === code) ?? sold.find((p) => p.plan.recommended) ?? sold[0] ?? null;
 }
 
-const productIdFor = (plan: SubscriptionPlan, os: string): string | null =>
-  os === 'android' ? plan.android_product_id : os === 'ios' ? plan.ios_product_id : null;
+/** Store ids for a plan, best first. The RevenueCat Test Store uses the iOS ids on Android too; Google Play never has them. */
+const productIdsFor = (plan: SubscriptionPlan, os: string): (string | null)[] =>
+  os === 'android' ? [plan.android_product_id, plan.ios_product_id] : os === 'ios' ? [plan.ios_product_id] : [];
 
 /** Joins backend plans with store packages by product id and works out comparable savings. */
 export function buildPaywallPlans(plans: SubscriptionPlan[], packages: StorePackage[], eligibility: Record<string, boolean>, os: string): PaywallPlan[] {
@@ -67,14 +68,13 @@ export function buildPaywallPlans(plans: SubscriptionPlan[], packages: StorePack
   const out: PaywallPlan[] = plans
     .filter((p) => p.tier !== 'free')
     .map((plan) => {
-      const id = productIdFor(plan, os);
-      const pkg = id ? (byProduct.get(id) ?? null) : null;
+      const id = productIdsFor(plan, os).find((i) => i && byProduct.has(i));
+      const pkg = id ? byProduct.get(id)! : null;
       return { plan, tier: plan.tier, interval: plan.billing_interval, pkg, trialEligible: !!(pkg && eligibility[pkg.product.productId]), savingsPercent: null };
     });
   for (const p of out) {
-    if (p.interval !== 'year') continue;
     const monthly = out.find((m) => m.tier === p.tier && m.interval === 'month');
-    p.savingsPercent = yearlySavingsPercent(monthly?.pkg?.product, p.pkg?.product);
+    p.savingsPercent = savingsPercent(monthly?.pkg?.product, p.pkg?.product, p.interval);
   }
   return out;
 }
@@ -82,7 +82,7 @@ export function buildPaywallPlans(plans: SubscriptionPlan[], packages: StorePack
 /** What the person agrees to pay, in full, before the store opens. */
 export function disclosureText(p: PaywallPlan, platform: string): string {
   const product = p.pkg!.product;
-  const per = p.interval === 'year' ? 'year' : 'month';
+  const per = intervalLabel(p.interval);
   const account = platform === 'android' ? 'Google Play account' : 'Apple Account';
   let trial = '';
   if (p.trialEligible && product.introOffer) {

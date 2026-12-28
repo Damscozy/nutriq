@@ -56,29 +56,29 @@ describe('PaywallScreen', () => {
   it('shows backend plans with store prices, context, benefits and the billing disclosure', async () => {
     await renderWithProviders(<PaywallScreen />);
     expect(await screen.findByText('You’ve used today’s AI messages')).toBeTruthy();
-    // The recommended Premium yearly plan is preselected; prices come from the store.
-    expect(screen.getByText('£79.99/year')).toBeTruthy();
-    expect(screen.getByText('Save 33%')).toBeTruthy();
+    // The recommended Premium 3-month plan is preselected; prices come from the store.
+    expect(screen.getByText('£24.99/3 months')).toBeTruthy();
+    expect(screen.getByText('Save 16%')).toBeTruthy();
     expect(screen.getByText('Monthly progress reports')).toBeTruthy();
-    expect(screen.getByText(/renews automatically every year/)).toBeTruthy();
+    expect(screen.getByText(/renews automatically every 3 months/)).toBeTruthy();
     expect(screen.getByText(/Deleting the app does not cancel your subscription/)).toBeTruthy();
     // Not eligible for the trial: no trial wording anywhere.
     expect(screen.queryByText(/free trial/i)).toBeNull();
-    expect(screen.getByText('Subscribe for £79.99/year')).toBeTruthy();
+    expect(screen.getByText('Subscribe for £24.99/3 months')).toBeTruthy();
     expect(mockTrack).toHaveBeenCalledWith('paywall_viewed', expect.objectContaining({ trigger: 'ai_limit' }));
   });
 
   it('offers the trial only when the store confirms eligibility', async () => {
-    billing.eligible = { nutriq_premium_yearly: true };
+    billing.eligible = { nutriq_premium_quarterly: true };
     await renderWithProviders(<PaywallScreen />);
     expect(await screen.findByText('Start free trial')).toBeTruthy();
-    expect(screen.getByText(/1 week free trial starts today/)).toBeTruthy();
+    expect(screen.getByText(/3 days free trial starts today/)).toBeTruthy();
   });
 
   it('switches tiers and plans', async () => {
     await renderWithProviders(<PaywallScreen />);
     await fireEvent.press(await screen.findByText('Plus'));
-    expect(screen.getByText('£39.99/year')).toBeTruthy();
+    expect(screen.getByText('£9.99/3 months')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(/^Plus Monthly/));
     expect(screen.getByText('Subscribe for £4.99/month')).toBeTruthy();
     expect(mockTrack).toHaveBeenCalledWith('subscription_plan_selected', expect.objectContaining({ plan_code: 'plus_monthly' }));
@@ -88,7 +88,7 @@ describe('PaywallScreen', () => {
     billing.deferPurchase = true;
     api.sync.mockResolvedValue({ status: premiumStatus(), changed: true, restored: false });
     await renderWithProviders(<PaywallScreen />);
-    const buy = await screen.findByText('Subscribe for £79.99/year');
+    const buy = await screen.findByText('Subscribe for £24.99/3 months');
     await fireEvent.press(buy);
     await fireEvent.press(buy); // a second tap while the store sheet is open
     expect(billing.purchases).toHaveLength(1);
@@ -96,14 +96,14 @@ describe('PaywallScreen', () => {
     await act(async () => billing.resolvePurchase!({ status: 'completed' }));
     expect(api.sync).toHaveBeenCalled();
     expect(mockRouter.replace).toHaveBeenCalledWith('/subscriptions/success');
-    expect(mockTrack).toHaveBeenCalledWith('purchase_completed', expect.objectContaining({ plan_code: 'premium_yearly' }));
+    expect(mockTrack).toHaveBeenCalledWith('purchase_completed', expect.objectContaining({ plan_code: 'premium_quarterly' }));
   });
 
   it('keeps waiting (and blocks a second purchase) when the server has not confirmed', async () => {
     api.sync.mockResolvedValue({ status: status(), changed: false, restored: false });
     jest.useFakeTimers();
     await renderWithProviders(<PaywallScreen />);
-    await fireEvent.press(await screen.findByText('Subscribe for £79.99/year'));
+    await fireEvent.press(await screen.findByText('Subscribe for £24.99/3 months'));
     for (let i = 0; i < 6; i++) await act(async () => jest.advanceTimersByTime(2600));
     jest.useRealTimers();
     expect(await screen.findByText('Confirming your purchase')).toBeTruthy();
@@ -116,10 +116,10 @@ describe('PaywallScreen', () => {
   it('explains cancellations and failures without charging claims', async () => {
     billing.outcome = { status: 'cancelled' };
     await renderWithProviders(<PaywallScreen />);
-    await fireEvent.press(await screen.findByText('Subscribe for £79.99/year'));
+    await fireEvent.press(await screen.findByText('Subscribe for £24.99/3 months'));
     expect(await screen.findByText('Purchase cancelled. You haven’t been charged.')).toBeTruthy();
     billing.outcome = { status: 'failed', reason: 'network' };
-    await fireEvent.press(screen.getByText('Subscribe for £79.99/year'));
+    await fireEvent.press(screen.getByText('Subscribe for £24.99/3 months'));
     expect(await screen.findByText(/couldn’t reach the store/)).toBeTruthy();
     expect(api.sync).not.toHaveBeenCalled();
   });
@@ -148,8 +148,8 @@ describe('PaywallScreen', () => {
     api.sync.mockResolvedValue({ status: premiumStatus(), changed: true, restored: false });
     await renderWithProviders(<PaywallScreen />);
     expect(await screen.findByText('Upgrade to Premium')).toBeTruthy();
-    expect(screen.queryByText('£39.99/year')).toBeNull();
-    await fireEvent.press(screen.getByText('Subscribe for £79.99/year'));
+    expect(screen.queryByText('£9.99/3 months')).toBeNull();
+    await fireEvent.press(screen.getByText('Subscribe for £24.99/3 months'));
     await act(async () => undefined);
     expect(billing.purchases[0]!.replace).toBe('nutriq_plus_monthly');
   });

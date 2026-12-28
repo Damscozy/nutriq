@@ -13,7 +13,15 @@ import type { PurchaseFailure, PurchaseOutcome, StorePackage, StoreProduct, Stor
 import type { BillingProvider } from '../../domain/repositories/BillingProvider';
 import { isoPeriodLabel } from '../../domain/usecases/priceFormatter';
 
+/** The RevenueCat Test Store key, in development builds only. A store build must never be able to buy for free. */
+export function testStoreKey(): string | null {
+  const internal = __DEV__ || process.env.EXPO_PUBLIC_APP_ENV === 'development';
+  return (internal && process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY?.trim()) || null;
+}
+
 export function publicSdkKey(os: string = Platform.OS): string | null {
+  const test = testStoreKey();
+  if (test) return test;
   const key = os === 'ios' ? process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY : os === 'android' ? process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY : undefined;
   return key && key.trim() ? key.trim() : null;
 }
@@ -99,7 +107,12 @@ class RevenueCatProvider implements BillingProvider {
     if (!this.configured) {
       if (__DEV__) await Purchases.setLogLevel(LOG_LEVEL.WARN);
       // The NutriQ user id is the App User ID, so webhooks and the REST API resolve to this account.
-      Purchases.configure({ apiKey: publicSdkKey()!, appUserID: userId });
+      Purchases.configure({
+        apiKey: publicSdkKey()!,
+        appUserID: userId,
+        // `make apk-dev` is compiled in release mode, where the SDK otherwise crashes on purpose with a Test Store key.
+        ...(testStoreKey() ? { dangerousSettings: { forceAllowTestStoreInReleaseBuilds: true } } : null),
+      });
       this.configured = true;
       this.currentUser = userId;
       return;
@@ -145,8 +158,8 @@ class RevenueCatProvider implements BillingProvider {
   async trialEligibility(productIds: string[]): Promise<Record<string, boolean>> {
     this.ensure();
     if (productIds.length === 0) return {};
-    if (Platform.OS === 'android') {
-      // Google Play only returns offers the user is eligible for, so an offer on the default option is eligible.
+    if (Platform.OS === 'android' || testStoreKey()) {
+      // The Test Store has no eligibility check, so its trials always show. Google Play only returns offers the user is eligible for, so an offer on the default option is eligible.
       const pkgs = await this.getPackages();
       return Object.fromEntries(pkgs.filter((p) => productIds.includes(p.product.productId)).map((p) => [p.product.productId, !!p.product.introOffer]));
     }
@@ -159,7 +172,8 @@ class RevenueCatProvider implements BillingProvider {
     try {
       const old = opts?.replaceProductId?.split(':')[0];
       // On iOS, plans in one subscription group replace each other automatically.
-      const change = Platform.OS === 'android' && old ? { oldProductIdentifier: old } : null;
+      // The Test Store has no Google Play purchase to replace.
+      const change = Platform.OS === 'android' && old && !testStoreKey() ? { oldProductIdentifier: old } : null;
       await Purchases.purchasePackage(pkg.native as PurchasesPackage, null, change);
       return { status: 'completed' };
     } catch (e) {

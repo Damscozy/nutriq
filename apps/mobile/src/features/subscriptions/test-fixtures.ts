@@ -6,9 +6,9 @@ const feature = (code: string, name: string, daily_limit: number | null = null) 
 
 export function plan(over: Partial<SubscriptionPlan> & Pick<SubscriptionPlan, 'code' | 'tier' | 'billing_interval'>): SubscriptionPlan {
   const tierName = over.tier === 'premium' ? 'Premium' : over.tier === 'plus' ? 'Plus' : 'Free';
-  const base = over.code.replace('_monthly', '').replace('_yearly', '');
+  const base = over.code.split('_')[0];
   const ios = over.tier === 'free' ? null : `nutriq_${over.code}`;
-  const android = over.tier === 'free' ? null : `nutriq_${base}:${over.billing_interval === 'year' ? 'yearly' : 'monthly'}`;
+  const android = over.tier === 'free' ? null : `nutriq_${base}:${over.code.split('_')[1]}`;
   return {
     tier_name: tierName,
     tier_rank: over.tier === 'premium' ? 2 : over.tier === 'plus' ? 1 : 0,
@@ -32,10 +32,11 @@ export function offerings(over: Partial<SubscriptionOfferings> = {}): Subscripti
   return {
     plans: [
       plan({ code: 'free', tier: 'free', billing_interval: 'none', is_current: true }),
+      plan({ code: 'plus_weekly', tier: 'plus', billing_interval: 'week' }),
       plan({ code: 'plus_monthly', tier: 'plus', billing_interval: 'month' }),
-      plan({ code: 'plus_yearly', tier: 'plus', billing_interval: 'year' }),
+      plan({ code: 'plus_quarterly', tier: 'plus', billing_interval: 'quarter' }),
       plan({ code: 'premium_monthly', tier: 'premium', billing_interval: 'month' }),
-      plan({ code: 'premium_yearly', tier: 'premium', billing_interval: 'year', recommended: true }),
+      plan({ code: 'premium_quarterly', tier: 'premium', billing_interval: 'quarter', recommended: true }),
     ],
     current_plan_code: 'free',
     current_tier: 'free',
@@ -78,9 +79,9 @@ export function premiumStatus(over: Partial<SubscriptionStatus> = {}): Subscript
     tier: 'premium',
     tier_name: 'Premium',
     has_premium_access: true,
-    plan_code: 'premium_yearly',
-    billing_interval: 'year',
-    product_id: 'nutriq_premium_yearly',
+    plan_code: 'premium_quarterly',
+    billing_interval: 'quarter',
+    product_id: 'nutriq_premium_quarterly',
     store: 'app_store',
     will_renew: true,
     expires_at: '2027-12-11T00:00:00Z',
@@ -90,15 +91,15 @@ export function premiumStatus(over: Partial<SubscriptionStatus> = {}): Subscript
 }
 
 export function product(productId: string, price: number, over: Partial<StoreProduct> = {}): StoreProduct {
-  const yearly = productId.includes('yearly');
+  const quarterly = productId.includes('quarterly');
   return {
     productId,
     price,
     priceString: `£${price.toFixed(2)}`,
     currencyCode: 'GBP',
-    pricePerMonth: yearly ? Math.round((price / 12) * 100) / 100 : null,
-    pricePerMonthString: yearly ? `£${(price / 12).toFixed(2)}` : null,
-    period: yearly ? 'P1Y' : 'P1M',
+    pricePerMonth: quarterly ? Math.round((price / 3) * 100) / 100 : null,
+    pricePerMonthString: quarterly ? `£${(price / 3).toFixed(2)}` : null,
+    period: quarterly ? 'P3M' : productId.includes('weekly') ? 'P1W' : 'P1M',
     introOffer: null,
     ...over,
   };
@@ -109,10 +110,11 @@ export function pkg(p: StoreProduct): StorePackage {
 }
 
 export const iosPackages = (): StorePackage[] => [
+  pkg(product('nutriq_plus_weekly', 1.99)),
   pkg(product('nutriq_plus_monthly', 4.99)),
-  pkg(product('nutriq_plus_yearly', 39.99)),
+  pkg(product('nutriq_plus_quarterly', 9.99)),
   pkg(product('nutriq_premium_monthly', 9.99)),
-  pkg(product('nutriq_premium_yearly', 79.99, { introOffer: { kind: 'free_trial', priceString: '£0.00', periodLabel: '1 week' } })),
+  pkg(product('nutriq_premium_quarterly', 24.99, { introOffer: { kind: 'free_trial', priceString: '£0.00', periodLabel: '3 days' } })),
 ];
 
 export class FakeBilling implements BillingProvider {

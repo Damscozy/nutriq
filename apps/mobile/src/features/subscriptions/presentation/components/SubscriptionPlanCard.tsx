@@ -5,17 +5,17 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 import type { PaywallPlan } from '../../domain/models/subscription';
-import { effectiveMonthly, pricePerInterval, trialLabel } from '../../domain/usecases/priceFormatter';
+import { effectiveMonthly, intervalLabel, intervalName, pricePerInterval, trialLabel } from '../../domain/usecases/priceFormatter';
 
 export function SubscriptionPlanCard({ item, selected, onPress }: { item: PaywallPlan; selected: boolean; onPress: () => void }) {
   const { colors, spacing, radii, elevation } = useTheme();
   const product = item.pkg?.product ?? null;
-  const intervalName = item.interval === 'year' ? 'Yearly' : 'Monthly';
+  const name = intervalName(item.interval);
   const price = product ? pricePerInterval(product, item.interval) : null;
   const monthly = product ? effectiveMonthly(product, item.interval) : null;
   const trial = product ? trialLabel(product, item.trialEligible) : null;
   const label = [
-    `${item.plan.tier_name} ${intervalName}`,
+    `${item.plan.tier_name} ${name}`,
     price ?? 'Not available in your store right now',
     monthly ? `That's ${monthly}` : null,
     item.savingsPercent ? `Save ${item.savingsPercent}%` : null,
@@ -43,7 +43,7 @@ export function SubscriptionPlanCard({ item, selected, onPress }: { item: Paywal
         },
       ]}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-        <Text variant="bodyStrong">{intervalName}</Text>
+        <Text variant="bodyStrong">{name}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {item.plan.recommended ? <Pill label="Best value" tone="success" /> : null}
           {item.savingsPercent ? <Pill label={`Save ${item.savingsPercent}%`} tone="info" /> : null}
@@ -52,7 +52,7 @@ export function SubscriptionPlanCard({ item, selected, onPress }: { item: Paywal
       {price ? <Text variant="h1">{price}</Text> : <Text tone="secondary">Not available in your store right now</Text>}
       {monthly ? (
         <Text variant="caption" tone="secondary">
-          {monthly}, billed yearly
+          {monthly}, billed every {intervalLabel(item.interval)}
         </Text>
       ) : null}
       {trial ? (
