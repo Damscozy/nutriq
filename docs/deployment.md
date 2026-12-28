@@ -14,6 +14,7 @@ curl https://nutriq-api.oainbloom27.workers.dev/ready
 ```
 
 - **Migrations** run when the new container starts. Food catalogue changes don't: run `DATABASE_URL=… go run ./cmd/seed` from `services/api`. It is safe to repeat and takes about 10 minutes from Nigeria.
+- **Deploys:** merging a pull request into `main` deploys. If no run started, or after a direct push, use GitHub > Actions > NutriQ CI > Run workflow on `main`.
 - **Sleep:** the API stops after 10 quiet minutes, so Neon can sleep too. The next request takes about 5 seconds. Neon's free plan allows 100 compute hours a month, about 400 hours awake at 0.25 CU; when they run out the database stops until the next month.
 - **Capacity:** measured on a local copy with 20,000 users and 1.2 million meals, with the API and Postgres each held to a quarter of a CPU as in this setup: 9 app opens a second (about 110 requests) with 95% answered within 0.9 s. Ten people signing in at the same moment still wait up to 13 s, because each password check is deliberately heavy; other requests stay fast meanwhile. For more, raise `instance_type` in `wrangler.jsonc` first, then Neon's compute.
 - **Settings** are in `wrangler.jsonc`. Secrets are set from `services/api/cloudflare` with `npx wrangler secret put NAME`; the running API restarts with the new value on the next request.
