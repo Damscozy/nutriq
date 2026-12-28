@@ -105,12 +105,24 @@ export class ApiContainer extends DurableObject<Env> {
 	}
 }
 
+const MAX_BODY_BYTES = 10 * 1024 * 1024;
+
 export default {
 	async fetch(request, env) {
+		const contentLength = Number(request.headers.get('Content-Length') ?? '0');
+		if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+			return Response.json(
+				{ error: { code: 'VALIDATION_FAILED', message: 'Request body is too large.' } },
+				{ status: 413, headers: { 'Cache-Control': 'no-store' } },
+			);
+		}
 		// Overwrites whatever the caller sent: the API's rate limits trust this header (TRUST_PROXY_HEADERS).
 		const headers = new Headers(request.headers);
 		const ip = request.headers.get('CF-Connecting-IP') ?? '';
 		headers.set('X-Forwarded-For', ip);
+		if (request.url.startsWith('https://')) {
+			headers.set('X-Forwarded-Proto', 'https');
+		}
 		// RevenueCat sends every customer's purchases from a few addresses, and the API limits and checks them itself.
 		if (!new URL(request.url).pathname.startsWith('/api/v1/webhooks/') && (await flooding(env, ip))) {
 			return Response.json(
