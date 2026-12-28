@@ -1,5 +1,6 @@
 import { router, type Href } from 'expo-router';
 
+import { useAppFeature } from '@/features/experiments/presentation/queries';
 import { answersFromProfile } from '@/features/onboarding/domain/usecases/steps';
 import { summarise, type SummaryRow } from '@/features/onboarding/domain/usecases/summary';
 import type { Profile, ProfileSection } from '@/types/api';
@@ -12,6 +13,8 @@ const count = (n = 0) => (n === 1 ? '1 food' : `${n} foods`);
 /** One line about each part of the profile. */
 export function useProfileSectionsViewModel(p: Profile) {
   const prefs = usePreferencesQuery().data;
+  const showSuggestions = useAppFeature('recommendations');
+  const showHousehold = useAppFeature('households');
   const s = summarise(answersFromProfile(p, p.timezone));
   const [restrictions, allergies] = s.restrictions;
   const allergiesMissing = p.allergy_status === 'unknown';
@@ -30,6 +33,8 @@ export function useProfileSectionsViewModel(p: Profile) {
       foods: `${count(prefs?.favourite_food_ids.length)} liked · ${count(prefs?.disliked_food_ids.length)} disliked${avoiding}`,
       routine: s.routine[0]!.value,
       budget: values(s.budget),
+      showSuggestions,
+      showHousehold,
     },
     actions: {
       edit: (section: ProfileSection | 'foods') => () => router.push(`/profile/${section}` as Href),

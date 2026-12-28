@@ -33,4 +33,17 @@ flag, and raising the percentage only ever adds users. Country and tier come fro
 update writes `flag_audit_log` with before/after. **Rollback** = `PATCH { "enabled": false }`, effective on the next
 `GET /flags` (the app caches for 5 minutes).
 
-There is no admin web dashboard yet (roadmap Phase 9); these endpoints are what it will call.
+The admin dashboard's App features page does all of this ([admin-dashboard.md](admin-dashboard.md)).
+
+## Switches for released features (migration 00014)
+These four are on for everyone by default. The app reads them with `useAppFeature`, which stays **on** when the answer is
+unknown (offline, or an older server), unlike `useFeatureFlag`.
+
+| Key | Off means | Server |
+|---|---|---|
+| `feature.assistant` | The Assistant tab and its shortcuts leave the app | `403 FEATURE_DISABLED` |
+| `feature.recommendations` | Food suggestions leave Home and Profile | `403 FEATURE_DISABLED` |
+| `feature.households` | Household leaves Profile and food pages | `403 FEATURE_DISABLED` (`DELETE` still works, so people can leave) |
+| `feature.auto_paywall` | The paywall no longer opens by itself | app only |
+
+App versions from before these switches still show the entry points, but the server refuses the requests.

@@ -7,6 +7,12 @@ const CONTROL: ExperimentAssignment = { variant: 'control', enrolled: false, sta
 /** Until the server answers every flag is off, so a slow network never exposes an unreleased feature. */
 export const flagOn = (e: FlagEvaluation | undefined, key: string): boolean => e?.flags[key] ?? false;
 
+/** App features the admin dashboard can switch off (flags named `feature.*`). */
+export type AppFeature = 'assistant' | 'recommendations' | 'households' | 'auto_paywall';
+
+/** The opposite default from flagOn: these are released, so they stay on unless the server says they are off. */
+export const featureOn = (e: FlagEvaluation | undefined, feature: AppFeature): boolean => e?.flags[`feature.${feature}`] ?? true;
+
 /** Until the server answers every experiment shows control. */
 export const assignmentFor = (e: FlagEvaluation | undefined, key: string): ExperimentAssignment => e?.experiments[key] ?? CONTROL;
 

@@ -3,6 +3,7 @@ SHELL := /bin/bash
 
 API := services/api
 MOBILE := apps/mobile
+ADMIN := apps/admin
 APK_DIR := $(MOBILE)/android/app/build/outputs/apk
 APK := $(APK_DIR)/prod/release/app-prod-release.apk
 DEV_APK := $(APK_DIR)/dev/release/app-dev-release.apk
@@ -11,7 +12,7 @@ API_URL ?= $(PROD_API_URL)
 ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
-	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke email-samples \
+	run api api-stop test-user worker backend-test test-api test-integration fmt contracts smoke email-samples admin admin-build test-admin \
 	mobile ios android web deploy prebuild pods apk apk-dev apk-install apk-dev-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
@@ -107,7 +108,21 @@ email-samples: ## Send every email template to one address through Ensend (TO=yo
 		export MAIL_FROM="$$(sed -nE 's/.*"MAIL_FROM": *"([^"]+)".*/\1/p' $(API)/cloudflare/wrangler.jsonc)"; \
 		cd $(API) && EMAIL_SAMPLES_TO="$(TO)" go test -count=1 -v -run TestSendSamples ./internal/notifications/email
 
-deploy: ## Deploy the API to Cloudflare (docs/deployment.md)
+##@ Admin dashboard (docs/admin-dashboard.md)
+
+$(ADMIN)/node_modules: $(ADMIN)/package-lock.json
+	@cd $(ADMIN) && npm ci && touch node_modules
+
+admin: $(ADMIN)/node_modules ## Start the admin dashboard on http://localhost:5174/admin/ (needs the API: make run)
+	@cd $(ADMIN) && npm run dev
+
+admin-build: $(ADMIN)/node_modules ## Build the admin dashboard into the files the Worker serves
+	@cd $(ADMIN) && npm run build
+
+test-admin: $(ADMIN)/node_modules ## Typecheck and test the admin dashboard
+	@cd $(ADMIN) && npm run typecheck && npm test
+
+deploy: admin-build ## Deploy the API and the admin dashboard to Cloudflare (docs/deployment.md)
 	@cd $(API)/cloudflare && npm ci --silent && npm run deploy
 
 ##@ Mobile (Expo / iOS / Android / Web)
@@ -183,7 +198,7 @@ mobile-verify: ## Run mobile typecheck, lint, and Jest tests
 
 ##@ All
 
-test: test-api test-mobile ## Run unit tests for API and mobile
+test: test-api test-mobile test-admin ## Run unit tests for API, mobile and the admin dashboard
 
 lint: ## Run go vet, gofmt check, TypeScript typecheck, and ESLint
 	@cd $(API) && go vet ./...

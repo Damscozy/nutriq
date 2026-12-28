@@ -11,6 +11,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	apidocs "github.com/nutriq/backend/docs/api"
+	"github.com/nutriq/backend/internal/adminpanel"
 	"github.com/nutriq/backend/internal/assistant"
 	"github.com/nutriq/backend/internal/auth"
 	"github.com/nutriq/backend/internal/config"
@@ -34,6 +35,7 @@ import (
 	"github.com/nutriq/backend/internal/profiles"
 	"github.com/nutriq/backend/internal/recommendations"
 	"github.com/nutriq/backend/internal/regions"
+	"github.com/nutriq/backend/internal/revenuecat"
 	"github.com/nutriq/backend/internal/subscriptions"
 	"github.com/nutriq/backend/internal/tracking"
 	"github.com/nutriq/backend/internal/users"
@@ -53,6 +55,9 @@ type Deps struct {
 	// RevenueCat overrides the RevenueCat REST client (tests use a fake). When nil, a real client is created only
 	// if REVENUECAT_SECRET_API_KEY is configured.
 	RevenueCat subscriptions.CustomerInfoSource
+	// Prices overrides the RevenueCat v2 client behind the admin dashboard's prices (tests use a fake). When nil, a real
+	// client is created only if REVENUECAT_V2_API_KEY and REVENUECAT_PROJECT_ID are configured.
+	Prices adminpanel.Pricer
 }
 
 type App struct {
@@ -100,6 +105,14 @@ func New(d Deps) *App {
 		aiDeps.Plans = planSvc
 		chat.Orchestrator = assistant.NewOrchestrator(llm, aiDeps)
 	}
+
+	prices := d.Prices
+	if prices == nil && cfg.RevenueCat.PricingConfigured() {
+		prices = revenuecat.New(cfg.RevenueCat.V2APIURL, cfg.RevenueCat.V2APIKey, cfg.RevenueCat.ProjectID)
+	}
+	adminH := adminpanel.Handler{S: &adminpanel.Service{Q: q, Tx: tx, Subs: subSvc, Store: prices, Setup: adminpanel.Setup{
+		Environment: cfg.Env, AI: llm != nil, PurchaseSync: subSvc.Customers != nil, PurchaseWebhook: subSvc.WebhookConfigured,
+		Pricing: prices != nil, AcceptsSandbox: cfg.RevenueCat.AcceptSandbox, RevenueCatProject: cfg.RevenueCat.ProjectID}}}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.Recoverer, middleware.SecurityHeaders, middleware.CORS(cfg.CORSAllowedOrigins), middleware.AccessLog)
@@ -177,11 +190,23 @@ func New(d Deps) *App {
 					r.Use(foods.RequireRole(q, "admin"))
 					regions.Handler{S: regionSvc}.AdminRoutes(r)
 					experiments.Handler{S: expSvc}.AdminRoutes(r)
+					adminH.AdminRoutes(r)
+				})
+				r.Group(func(r chi.Router) {
+					r.Use(foods.RequireRole(q, adminpanel.StaffRoles...))
+					adminH.StaffRoutes(r)
 				})
 				experiments.Handler{S: expSvc}.Routes(r)
-				recommendations.Handler{S: recommendations.Service{Q: q, Tx: tx}}.Routes(r)
-				householdH.Routes(r)
 				r.Group(func(r chi.Router) {
+					r.Use(expSvc.RequireFeature("feature.recommendations"))
+					recommendations.Handler{S: recommendations.Service{Q: q, Tx: tx}}.Routes(r)
+				})
+				r.Group(func(r chi.Router) {
+					r.Use(expSvc.RequireFeature("feature.households"))
+					householdH.Routes(r)
+				})
+				r.Group(func(r chi.Router) {
+					r.Use(expSvc.RequireFeature("feature.households"))
 					// Invite codes must not be guessable by brute force.
 					r.Use(middleware.RateLimitByUser(d.Limiter, "household_join", 10, time.Hour))
 					householdH.JoinRoutes(r)
@@ -209,6 +234,7 @@ func New(d Deps) *App {
 				r.Group(func(r chi.Router) {
 					// AI calls are costly: a tighter per-user budget on top of the default limit.
 					r.Use(middleware.RateLimitByUser(d.Limiter, "assistant", 20, time.Minute))
+					r.Use(expSvc.RequireFeature("feature.assistant"))
 					assistant.Handler{Chat: chat, Q: q, Quota: gate}.Routes(r)
 				})
 			})

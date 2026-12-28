@@ -2411,6 +2411,250 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/HouseholdFoodCheck" }
         "404": { $ref: "#/components/responses/Error" }
+  /admin/me:
+    get:
+      summary: Who is signed in, for any staff role
+      tags: [admin]
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/overview:
+    get:
+      summary: Counts and things that need attention
+      tags: [admin]
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/audit:
+    get:
+      summary: Every admin change, newest first
+      tags: [admin]
+      parameters:
+        - { name: area, in: query, schema: { type: string } }
+        - { name: key, in: query, schema: { type: string } }
+        - { name: before, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/users:
+    get:
+      summary: Find people
+      tags: [admin]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: role, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: paid, in: query, schema: { type: boolean } }
+        - { name: before, in: query, schema: { type: string, format: date-time } }
+        - { name: before_id, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/users/{id}:
+    get:
+      summary: One person, with subscription and recent changes
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change a role or suspend an account (audited, never your own)
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { role: { type: string, enum: [user, admin, nutrition_data_manager, analyst] }, status: { type: string, enum: [active, suspended] }, reason: { type: string } } }
+      responses:
+        "204": { description: No content }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/users/{id}/sign-out:
+    post:
+      summary: End all of a person's sessions (audited)
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: No content }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /admin/users/{id}/sync-purchases:
+    post:
+      summary: Read a person's purchases from RevenueCat again (audited)
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/plans:
+    get:
+      summary: Plans and plan features, active or not
+      tags: [admin]
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+  /admin/plans/{code}:
+    patch:
+      summary: Change how a plan is offered in the app (audited). Never changes the store price.
+      tags: [admin]
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { name: { type: string }, is_active: { type: boolean }, recommended: { type: boolean }, sort_order: { type: integer } } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/plan-features/{code}:
+    patch:
+      summary: Change a plan feature's text or availability (audited)
+      tags: [admin]
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { name: { type: string }, description: { type: string }, available: { type: boolean } } }
+      responses:
+        "204": { description: No content }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/plan-features/{code}/tiers/{tier}:
+    put:
+      summary: Give a plan feature to a tier, with an optional daily limit (audited)
+      tags: [admin]
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+        - { name: tier, in: path, required: true, schema: { type: string, enum: [free, plus, premium] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [granted], properties: { granted: { type: boolean }, daily_limit: { type: [integer, "null"] } } }
+      responses:
+        "204": { description: No content }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/revenue:
+    get:
+      summary: Subscribers and purchases between two dates, at most 366 days apart
+      tags: [admin]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/purchase-events/{id}/retry:
+    post:
+      summary: Process a failed RevenueCat event again (audited)
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /admin/prices:
+    get:
+      summary: Store prices read live from RevenueCat, and any open change
+      tags: [admin]
+      parameters:
+        - { name: store, in: query, schema: { type: string, enum: [app_store, play_store, test_store] } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/price-changes:
+    get:
+      summary: Recent price changes
+      tags: [admin]
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Prepare a price change for review (audited). Nothing changes in the store yet.
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [store, reason, items], properties: { store: { type: string, enum: [app_store, play_store, test_store] }, reason: { type: string }, items: { type: array, items: { type: object, required: [product_id, currency, amount], properties: { product_id: { type: string }, region: { type: string, description: Two-letter country code. Empty in the Test Store. }, currency: { type: string }, amount: { type: string, description: Decimal text such as 2500.50 } } } }, start_date: { type: string, format: date, description: Needed for App Store subscriptions that Apple has approved. }, keep_existing_price: { type: boolean }, match_other_countries: { type: boolean } } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/price-changes/{id}:
+    get:
+      summary: One price change with its reviewed differences
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/price-changes/{id}/apply:
+    post:
+      summary: Send a reviewed price change to the store (audited). It cannot be recalled.
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [review_hash], properties: { review_hash: { type: string }, confirm_large: { type: boolean } } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/price-changes/{id}/discard:
+    post:
+      summary: Drop a price change that has not been applied (audited)
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }

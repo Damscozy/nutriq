@@ -32,6 +32,26 @@ func (h Handler) AdminRoutes(r chi.Router) {
 	r.Get("/admin/experiments/{key}/audit", h.audit("experiment"))
 }
 
+// RequireFeature refuses a request while the app feature behind it is switched off for the caller, so older app versions
+// that still show it are covered too. Deleting stays possible: people can always remove their data or leave.
+func (s Service) RequireFeature(key string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodDelete {
+				on, err := s.IsEnabled(r.Context(), middleware.MustUserID(r.Context()), key)
+				if err == nil && !on {
+					err = httpx.NewError(http.StatusForbidden, httpx.CodeFeatureDisabled, "This feature is not available right now.")
+				}
+				if err != nil {
+					httpx.Fail(w, r, err)
+					return
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 func respond[T any](w http.ResponseWriter, r *http.Request, status int, v T, err error) {
 	if err != nil {
 		httpx.Fail(w, r, err)

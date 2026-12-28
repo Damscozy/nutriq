@@ -40,6 +40,8 @@ export default function TabsLayout() {
           listeners={{ tabPress: () => actions.tapped(t.name) }}
           options={{
             title: t.title,
+            // null takes the tab off the bar.
+            ...(state.hidden(t.name) ? { href: null } : {}),
             tabBarAccessibilityLabel: t.title,
             // The active tab wears its screen's colour.
             tabBarIcon: ({ focused }) => (

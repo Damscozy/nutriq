@@ -66,6 +66,9 @@ type Config struct {
 type RevenueCatConfig struct {
 	SecretAPIKey         string // REST API v1 secret key, used to read the authoritative customer state
 	APIURL               string
+	V2APIKey             string // REST API v2 secret key, used by the admin dashboard to read and change store prices
+	V2APIURL             string
+	ProjectID            string // RevenueCat project the v2 key belongs to; not secret
 	WebhookAuth          string // value RevenueCat sends in the Authorization header
 	WebhookSigningSecret string // optional HMAC-SHA256 signing secret (X-RevenueCat-Webhook-Signature)
 	AcceptSandbox        bool   // apply SANDBOX events (needed for TestFlight and App Review)
@@ -79,6 +82,9 @@ func (r RevenueCatConfig) WebhookConfigured() bool {
 
 // APIConfigured reports whether the backend can read customer state from RevenueCat.
 func (r RevenueCatConfig) APIConfigured() bool { return r.SecretAPIKey != "" }
+
+// PricingConfigured reports whether the admin dashboard can read and change store prices.
+func (r RevenueCatConfig) PricingConfigured() bool { return r.V2APIKey != "" && r.ProjectID != "" }
 
 // PasswordPolicy is configurable via PASSWORD_* variables. Passwords are capped at 72 bytes (bcrypt limit).
 type PasswordPolicy struct {
@@ -143,6 +149,9 @@ func Load() (Config, error) {
 		RevenueCat: RevenueCatConfig{
 			SecretAPIKey:         os.Getenv("REVENUECAT_SECRET_API_KEY"),
 			APIURL:               strings.TrimRight(get("REVENUECAT_API_URL", "https://api.revenuecat.com/v1"), "/"),
+			V2APIKey:             os.Getenv("REVENUECAT_V2_API_KEY"),
+			V2APIURL:             strings.TrimRight(get("REVENUECAT_V2_API_URL", "https://api.revenuecat.com/v2"), "/"),
+			ProjectID:            os.Getenv("REVENUECAT_PROJECT_ID"),
 			WebhookAuth:          os.Getenv("REVENUECAT_WEBHOOK_AUTH"),
 			WebhookSigningSecret: os.Getenv("REVENUECAT_WEBHOOK_SIGNING_SECRET"),
 			AcceptSandbox:        getBool("REVENUECAT_ACCEPT_SANDBOX", true),
@@ -193,6 +202,9 @@ func (c Config) Validate() error {
 	if k := c.RevenueCat.SecretAPIKey; strings.HasPrefix(k, "appl_") || strings.HasPrefix(k, "goog_") {
 		errs = append(errs, "REVENUECAT_SECRET_API_KEY must be a secret key, not a public app key")
 	}
+	if c.RevenueCat.V2APIKey != "" && c.RevenueCat.ProjectID == "" {
+		errs = append(errs, "REVENUECAT_PROJECT_ID is required with REVENUECAT_V2_API_KEY")
+	}
 	if c.RevenueCat.WebhookAuth != "" && len(c.RevenueCat.WebhookAuth) < 16 {
 		errs = append(errs, "REVENUECAT_WEBHOOK_AUTH must be at least 16 characters")
 	}
@@ -241,7 +253,7 @@ func getDuration(k string, def time.Duration) time.Duration {
 
 // String renders the config with secrets redacted, for startup logs.
 func (c Config) String() string {
-	return fmt.Sprintf("env=%s addr=%s mail=%s ai_configured=%t model=%s google_signin=%t revenuecat_api=%t revenuecat_webhook=%t", c.Env, c.HTTPAddr, c.MailDriver, c.AIConfigured(), c.OpenAIModel, len(c.GoogleClientIDs) > 0, c.RevenueCat.APIConfigured(), c.RevenueCat.WebhookConfigured())
+	return fmt.Sprintf("env=%s addr=%s mail=%s ai_configured=%t model=%s google_signin=%t revenuecat_api=%t revenuecat_webhook=%t revenuecat_pricing=%t", c.Env, c.HTTPAddr, c.MailDriver, c.AIConfigured(), c.OpenAIModel, len(c.GoogleClientIDs) > 0, c.RevenueCat.APIConfigured(), c.RevenueCat.WebhookConfigured(), c.RevenueCat.PricingConfigured())
 }
 
 // getList reads a comma-separated list, trimming spaces and trailing slashes and dropping empty entries.

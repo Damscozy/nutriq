@@ -63,9 +63,30 @@ jobs:
       - name: Run Jest tests
         run: npm run test:ci
 
+  admin:
+    name: Admin Dashboard (build & test)
+    if: github.event_name != 'pull_request' || github.event.action != 'closed' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck and build
+        run: npm run build
+      - name: Test
+        run: npm test
+
   deploy-backend:
     name: Deploy Backend (Cloudflare)
-    needs: [backend, contracts]
+    needs: [backend, contracts, admin]
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.merged == true &&
@@ -81,7 +102,12 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: services/api/cloudflare/package-lock.json
+          cache-dependency-path: |
+            services/api/cloudflare/package-lock.json
+            apps/admin/package-lock.json
+      - name: Build the admin dashboard into the Worker's files
+        working-directory: apps/admin
+        run: npm ci && npm run build
       - name: Install Wrangler
         working-directory: services/api/cloudflare
         run: npm ci

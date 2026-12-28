@@ -36,8 +36,12 @@ export function ProfileSections({ profile: p }: { profile: Profile }) {
         />
         <ListRow icon="calendar" field="yolk" title="Meal routine" subtitle={state.routine} full onPress={edit('meal-routine')} />
         <ListRow icon="wallet" field="leaf" title="Budget" subtitle={state.budget} onPress={edit('budget')} />
-        <ListRow icon="star" field="lilac" title="Food suggestions" subtitle="Foods picked for you" onPress={actions.openRecommendations} />
-        <ListRow icon="pot" field="peach" title="Household" subtitle="Foods for everyone you cook for" onPress={actions.openHousehold} />
+        {state.showSuggestions ? (
+          <ListRow icon="star" field="lilac" title="Food suggestions" subtitle="Foods picked for you" onPress={actions.openRecommendations} />
+        ) : null}
+        {state.showHousehold ? (
+          <ListRow icon="pot" field="peach" title="Household" subtitle="Foods for everyone you cook for" onPress={actions.openHousehold} />
+        ) : null}
       </ListSection>
     </>
   );

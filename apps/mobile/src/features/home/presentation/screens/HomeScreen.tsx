@@ -168,7 +168,9 @@ export function HomeScreen() {
               tiles={[
                 { icon: 'search', label: 'Foods', color: fields.leaf, onPress: actions.openFoods, hint: 'Search the food catalogue and check nutrition' },
                 { icon: 'water', label: 'Water', color: fields.sky, onPress: actions.openWater, hint: 'Log water and see today’s total' },
-                { icon: 'heart', label: 'For you', color: fields.peach, onPress: actions.openRecommendations, hint: 'Food suggestions that fit your profile' },
+                ...(state.showSuggestions
+                  ? [{ icon: 'heart' as const, label: 'For you', color: fields.peach, onPress: actions.openRecommendations, hint: 'Food suggestions that fit your profile' }]
+                  : []),
               ]}
             />
 
@@ -190,17 +192,19 @@ export function HomeScreen() {
           </>
         ) : null}
 
-        <Card onPress={actions.openAssistant} accessibilityLabel="Ask your nutrition assistant" style={{ backgroundColor: fields.lilac }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <Text variant="h2">
-                Need help deciding what to eat?
-              </Text>
-              <Text>Ask your nutrition assistant →</Text>
+        {state.showAssistant ? (
+          <Card onPress={actions.openAssistant} accessibilityLabel="Ask your nutrition assistant" style={{ backgroundColor: fields.lilac }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <View style={{ flex: 1, gap: spacing.xs }}>
+                <Text variant="h2">
+                  Need help deciding what to eat?
+                </Text>
+                <Text>Ask your nutrition assistant →</Text>
+              </View>
+              <Sticker name="chat" size={68} tilt={6} />
             </View>
-            <Sticker name="chat" size={68} tilt={6} />
-          </View>
-        </Card>
+          </Card>
+        ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
