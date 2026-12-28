@@ -25,6 +25,52 @@ for (const rodo of all('.rodo')) {
   setTimeout(blink, 1500 + Math.random() * 3000);
 }
 
+// The demo plays while it is on screen, unless the person paused it or prefers less motion.
+const video = document.querySelector('video')!;
+const play = document.querySelector<HTMLButtonElement>('.play')!;
+const parts = all<HTMLButtonElement>('[data-at]');
+let wanted = !still.matches;
+video.controls = false;
+video.muted = true; // browsers only start silent videos by themselves
+play.hidden = false;
+
+// A browser may refuse to start it, for example in low power mode. The button then still says "Play".
+const start = () => video.play()?.catch(() => {});
+const label = () => (play.textContent = video.paused ? 'Play the demo' : 'Pause the demo');
+video.addEventListener('play', label);
+video.addEventListener('pause', label);
+
+function progress() {
+  const now = video.currentTime;
+  parts.forEach((b, i) => {
+    const from = Number(b.dataset.at);
+    const to = Number(parts[i + 1]?.dataset.at ?? (video.duration || Infinity));
+    const on = now >= from && now < to;
+    b.toggleAttribute('aria-current', on);
+    b.style.setProperty('--done', String(on ? (now - from) / (to - from) : 0));
+  });
+  if (!video.paused) requestAnimationFrame(progress);
+}
+video.addEventListener('play', progress);
+video.addEventListener('seeked', progress);
+progress();
+
+play.addEventListener('click', () => {
+  wanted = video.paused;
+  if (wanted) void start();
+  else video.pause();
+});
+for (const b of parts)
+  b.addEventListener('click', () => {
+    video.currentTime = Number(b.dataset.at);
+    wanted = true;
+    void start();
+  });
+new IntersectionObserver(([seen]) => {
+  if (!seen!.isIntersecting) video.pause();
+  else if (wanted) void start();
+}, { threshold: 0.35 }).observe(video);
+
 // Build a plate.
 const plate = new Set(START);
 const peanut = document.querySelector<HTMLInputElement>('#peanut')!;

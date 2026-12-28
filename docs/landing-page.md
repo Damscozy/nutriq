@@ -21,6 +21,8 @@ and is not a link. Paste the address and deploy, and it becomes a link in both p
 - **Prices and plan limits** are typed into `src/Page.tsx` from [subscriptions.md](subscriptions.md). Changing a price in the
   admin dashboard does not change this page.
 - **Screens** in `src/img` are real app screens at 390 x 844, taken from the web build with a sample account.
+- **Demo:** `src/img/demo.mp4` is a 15-second recording of the same web build. If you replace it, update the start times in
+  `DEMO` in `src/Page.tsx`, and `demo.webp`, its first frame.
 - **Link preview:** `public/landing/share.png`, 1200 x 630.
 
 The look follows [design-style.md](design-style.md). Like the app's first-run pages, it is always light.
