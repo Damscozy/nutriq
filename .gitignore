@@ -3,7 +3,7 @@ node_modules/
 .env.local
 *.log
 .DS_Store
-services/api/bin/
+backend/bin/
 apps/mobile/.expo/
 apps/mobile/dist/
 apps/mobile/ios/

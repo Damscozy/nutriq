@@ -8,7 +8,7 @@ import { DeleteAccount, Legal } from './src/Legal';
 import { Page } from './src/Page';
 import { site } from './src/site';
 
-const outDir = '../../services/api/cloudflare/public';
+const outDir = '../../backend/cloudflare/public';
 
 const pages: Record<string, ReactElement> = {
   '/privacy.html': createElement(Legal, { doc: 'privacy' }),

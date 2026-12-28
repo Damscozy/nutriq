@@ -27,8 +27,8 @@ services:
       retries: 10
 
   api:
-    build: ./services/api
-    env_file: services/api/.env
+    build: ./backend
+    env_file: backend/.env
     environment:
       DATABASE_URL: ${COMPOSE_DATABASE_URL:?set COMPOSE_DATABASE_URL in .env}
       REDIS_URL: redis://redis:6379/0
@@ -46,9 +46,9 @@ services:
     restart: unless-stopped
 
   worker:
-    build: ./services/api
+    build: ./backend
     entrypoint: ["/usr/local/bin/worker"]
-    env_file: services/api/.env
+    env_file: backend/.env
     environment:
       DATABASE_URL: ${COMPOSE_DATABASE_URL:?set COMPOSE_DATABASE_URL in .env}
       REDIS_URL: redis://redis:6379/0

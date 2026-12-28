@@ -1,6 +1,6 @@
 # Regional configuration
 
-Admin-managed configuration for countries and currencies (Phase 11). Code: `services/api/internal/regions`.
+Admin-managed configuration for countries and currencies (Phase 11). Code: `backend/internal/regions`.
 
 ## Tables (migration 00006)
 - `currencies(code, name, symbol, minor_unit, enabled)`.

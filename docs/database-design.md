@@ -4,11 +4,11 @@ PostgreSQL 16, reached through **pgx v5** (connection pool) and **sqlc** (type-s
 
 ## Where things live
 
-| Path (under `services/api/`) | Purpose |
+| Path (under `backend/`) | Purpose |
 |---|---|
 | `migrations/NNNNN_name.sql` | Schema migrations (`-- +goose Up` / `-- +goose Down`), embedded via `migrations/embed.go` |
 | `internal/database/queries/*.sql` | Every SQL statement the app runs, one file per area, annotated for sqlc |
-| `internal/database/db/` | sqlc-generated Go (never edit by hand; `make -C services/api sqlc`) |
+| `internal/database/db/` | sqlc-generated Go (never edit by hand; `make -C backend sqlc`) |
 | `internal/database/database.go` | Pool setup, migration runner (up, down, version), transaction helper |
 | `sqlc.yaml` | Generator config: pgx/v5, `uuid.UUID`, pointer types for NULLs, empty slices |
 
@@ -87,6 +87,6 @@ Rules:
    - Add a nullable column (or one with a default), deploy, backfill, then add constraints.
    - Drop a column only after no deployed code reads it.
 4. Create large indexes with `CREATE INDEX CONCURRENTLY` in their own migration, marked `-- +goose NO TRANSACTION`.
-5. After a schema change, update `queries/*.sql`, run `make -C services/api sqlc`, and commit the generated code.
+5. After a schema change, update `queries/*.sql`, run `make -C backend sqlc`, and commit the generated code.
 
 The schema is still a single `00001_init.sql` because nothing has shipped to production. From the first production release on, every change is a new migration.

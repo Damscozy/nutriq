@@ -13,7 +13,7 @@ provider should be swappable.
   reaches it only through a `BillingProvider` interface (`features/subscriptions/domain/repositories/BillingProvider.ts`).
 - The RevenueCat **App User ID is the NutriQ user id** (`Purchases.configure({ appUserID })` / `logIn` after sign-in,
   `logOut` on sign-out). The backend never accepts a user id or entitlement from the client.
-- **The backend is the only authority** (`services/api/internal/subscriptions`). State changes only from:
+- **The backend is the only authority** (`backend/internal/subscriptions`). State changes only from:
   1. `POST /api/v1/webhooks/revenuecat`, authenticated by a shared Authorization value (constant-time compare)
      and/or an HMAC signature, stored once per event id (idempotent), then processed; and
   2. the RevenueCat REST API (`GET /v1/subscribers/{id}`, secret key, server-side only), used by

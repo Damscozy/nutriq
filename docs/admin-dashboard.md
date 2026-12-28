@@ -1,7 +1,7 @@
 # Admin dashboard
 
 A website for running NutriQ: feature switches, store prices, plans, people, foods, feedback and numbers. Code:
-`apps/admin` (React, Vite), `services/api/internal/adminpanel`, `services/api/internal/revenuecat`, migrations 00014 and 00015.
+`apps/admin` (React, Vite), `backend/internal/adminpanel`, `backend/internal/revenuecat`, migrations 00014 and 00015.
 
 Live address: <https://nutriq-api.oainbloom27.workers.dev/admin/>. The Worker serves it from the same address as the API.
 
@@ -25,7 +25,7 @@ The V1 key used for purchases can't change prices, so this is a second key.
 
 1. RevenueCat → your project → API keys → new secret key, **API version V2**.
 2. Permissions: read access to apps, and read and write access to products. Leave the rest off.
-3. From `services/api/cloudflare`, run `npx wrangler secret put REVENUECAT_V2_API_KEY` and paste the key there.
+3. From `backend/cloudflare`, run `npx wrangler secret put REVENUECAT_V2_API_KEY` and paste the key there.
 
 The key stays on the server. The dashboard never receives it. `REVENUECAT_PROJECT_ID` is already in `wrangler.jsonc`.
 
@@ -113,7 +113,7 @@ make test-admin   # typecheck and tests
 ```
 
 `make super-admin EMAIL=...` gives a local admin (press Enter at the database question). Set `API_PROXY` to use another API. `make deploy` and the deploy
-job in CI build the dashboard into `services/api/cloudflare/public/admin`, which is not committed.
+job in CI build the dashboard into `backend/cloudflare/public/admin`, which is not committed.
 
 What isn't tested: price changes have only run against a stand-in for RevenueCat, never the real API.
 

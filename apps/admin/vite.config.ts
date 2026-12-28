@@ -6,7 +6,7 @@ export default defineConfig({
   base: '/admin/',
   plugins: [react()],
   build: {
-    outDir: '../../services/api/cloudflare/public/admin',
+    outDir: '../../backend/cloudflare/public/admin',
     emptyOutDir: true,
     // The page's Content-Security-Policy allows files from this address only, so nothing may be inlined.
     assetsInlineLimit: 0,

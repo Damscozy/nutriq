@@ -1,6 +1,6 @@
 # Feature flags
 
-Phase 11. Code: `services/api/internal/experiments` (flags and experiments share one package), mobile
+Phase 11. Code: `backend/internal/experiments` (flags and experiments share one package), mobile
 `apps/mobile/src/features/experiments`.
 
 ## Model (`feature_flags`, migration 00007)

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 
-API := services/api
+API := backend
 MOBILE := apps/mobile
 ADMIN := apps/admin
 LANDING := apps/landing

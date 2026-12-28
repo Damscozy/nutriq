@@ -2,8 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import config from '../../../services/api/internal/config/config.go?raw';
-import catalogue from '../../../services/api/internal/foods/seeddata/foods.json';
+import config from '../../../backend/internal/config/config.go?raw';
+import catalogue from '../../../backend/internal/foods/seeddata/foods.json';
 import { FOODS, total } from './foods';
 import { DeleteAccount, Legal, LEGAL_VERSION } from './Legal';
 import { Page } from './Page';

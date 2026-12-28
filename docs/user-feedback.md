@@ -1,6 +1,6 @@
 # User feedback
 
-Phase 11, slice 4. Backend `services/api/internal/feedback` (migration 00009); app `apps/mobile/src/features/feedback`.
+Phase 11, slice 4. Backend `backend/internal/feedback` (migration 00009); app `apps/mobile/src/features/feedback`.
 
 ## What users can send
 | Kind | Needs | Where in the app |

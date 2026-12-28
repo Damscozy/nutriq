@@ -25,7 +25,7 @@ reviewers and formal report files. The mobile app was not part of it.
 - The API docs page is not served in production, because it runs a script from another site.
 - Neon's Data API stays off: the tables have no row-level security.
 
-`services/api/internal/app/security_test.go` tests the sessions, limits, invites, names and docs page.
+`backend/internal/app/security_test.go` tests the sessions, limits, invites, names and docs page.
 
 ## Still open
 

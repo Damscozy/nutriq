@@ -8,7 +8,7 @@ Admins write notifications and newsletters on the **Messages** page of the [dash
 | Goes to | Phones where notifications are allowed | Verified email addresses |
 | Text | Title up to 50 characters, text up to 178 | Subject, headline, introduction and up to 8 stories |
 
-Code: `services/api/internal/messages` (what to send and to whom), `internal/notifications/push` (Expo),
+Code: `backend/internal/messages` (what to send and to whom), `internal/notifications/push` (Expo),
 `internal/notifications/mailer` (Ensend), migration 00018, `apps/admin/src/pages/Messages.tsx`,
 `apps/mobile/src/features/messages` (what a person agrees to).
 

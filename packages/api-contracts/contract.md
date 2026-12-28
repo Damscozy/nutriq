@@ -1,6 +1,6 @@
 # NutriQ REST API Contract — v1 (source of truth)
 
-This document is the binding contract between the Go API (`services/api/`) and the Expo app (`apps/mobile/`).
+This document is the binding contract between the Go API (`backend/`) and the Expo app (`apps/mobile/`).
 `packages/api-contracts/openapi.yaml` must match it exactly. Any change here must be
 reflected in both codebases.
 

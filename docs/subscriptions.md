@@ -55,7 +55,7 @@ Sign out and in again to see it a second time inside the 3 day gap.
 
 ## Environment variables
 
-API (`services/api/.env`, server only):
+API (`backend/.env`, server only):
 
 | Variable | Purpose |
 |---|---|

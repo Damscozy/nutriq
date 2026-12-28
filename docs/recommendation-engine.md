@@ -1,6 +1,6 @@
 # Recommendation engine
 
-Phase 11, slice 5. Code: `services/api/internal/recommendations` (pure ranking in `engine.go`, data loading in
+Phase 11, slice 5. Code: `backend/internal/recommendations` (pure ranking in `engine.go`, data loading in
 `service.go`), migration `00010_recommendations.sql`, mobile `src/features/recommendations`.
 
 The engine suggests catalogue foods for a meal and says why. It is deterministic and rule based: no model, no

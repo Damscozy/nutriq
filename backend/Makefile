@@ -1,7 +1,7 @@
 # Point TEST_DATABASE_URL at a disposable database, e.g. export it in your shell.
 
 .PHONY: run worker seed test test-integration sqlc lint build
-run:            ## run the API with services/api/.env (or ./.env)
+run:            ## run the API with backend/.env (or ./.env)
 	set -a; . ./.env; set +a; go run ./cmd/api
 worker:
 	set -a; . ./.env; set +a; go run ./cmd/worker

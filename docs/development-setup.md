@@ -16,7 +16,7 @@
 make setup
 ```
 
-This creates the three git-ignored env files from their templates, with a random local database password (the same one in the root `.env` and in `DATABASE_URL` in `services/api/.env`) and a random `JWT_SECRET`, and installs Go modules and npm packages. Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` for your simulator, emulator or device.
+This creates the three git-ignored env files from their templates, with a random local database password (the same one in the root `.env` and in `DATABASE_URL` in `backend/.env`) and a random `JWT_SECRET`, and installs Go modules and npm packages. Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` for your simulator, emulator or device.
 
 Everything else has a working development default. Never put real credentials in the `*.example` files.
 
@@ -74,7 +74,7 @@ The web build (`npx expo start --web`) works for most screens and is what the sc
 Google sign-in uses `@react-native-google-signin/google-signin`, which needs a development or store build (not Expo Go, not web). Without the settings below the app shows the Google button disabled with an explanation, and `POST /auth/google` answers `503 NOT_CONFIGURED`.
 
 1. In Google Cloud Console, create OAuth clients: a **Web application** client (its ID is the token audience), an **iOS** client and an **Android** client (package `com.nutriq.app` plus your signing certificate's SHA-1).
-2. Backend `services/api/.env`: `GOOGLE_CLIENT_IDS=<web client id>` (comma-separate several, e.g. the iOS client ID too).
+2. Backend `backend/.env`: `GOOGLE_CLIENT_IDS=<web client id>` (comma-separate several, e.g. the iOS client ID too).
 3. App `apps/mobile/.env.local`: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web client id>`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<ios client id>` and `GOOGLE_IOS_URL_SCHEME=<reversed ios client id>`, then rebuild the development build.
 
 The app only forwards Google's ID token. The backend verifies its signature against Google's published keys, the issuer, the audience and the expiry before it trusts the email, and links a Google account to an existing email account only when Google says that email is verified.
@@ -101,13 +101,13 @@ API_URL=http://localhost:8080/api/v1 API_LOG=/tmp/api.log make smoke
 
 | Task | Command |
 |---|---|
-| New migration | add `services/api/migrations/0000N_name.sql` with Up and Down, then `make migrate` |
+| New migration | add `backend/migrations/0000N_name.sql` with Up and Down, then `make migrate` |
 | Roll back the last migration | `make migrate-down` |
-| Change SQL queries | edit `services/api/internal/database/queries/*.sql`, then `make -C services/api sqlc` |
+| Change SQL queries | edit `backend/internal/database/queries/*.sql`, then `make -C backend sqlc` |
 | Change the API contract | edit `packages/api-contracts/*`, then `make contracts` (see [api-conventions.md](api-conventions.md)) |
 | Reset local data | `docker compose down -v` (**deletes the local database volume**) |
-| Grant catalogue admin rights | `cd services/api && go run ./cmd/admin grant-role -email you@example.com -role nutrition_data_manager` (or `admin`, `user`) |
-| Refresh USDA nutrient values | download the [FDC SR Legacy JSON](https://fdc.nal.usda.gov/download-datasets) (CC0), then `cd services/api && go run ./cmd/fdc-extract -in FoodData_Central_sr_legacy_food_json_2018-04.json` (rewrites `internal/foods/seeddata/fdc_sr_legacy.json` for the NDB numbers the seed uses) and `go run ./cmd/seed` |
+| Grant catalogue admin rights | `cd backend && go run ./cmd/admin grant-role -email you@example.com -role nutrition_data_manager` (or `admin`, `user`) |
+| Refresh USDA nutrient values | download the [FDC SR Legacy JSON](https://fdc.nal.usda.gov/download-datasets) (CC0), then `cd backend && go run ./cmd/fdc-extract -in FoodData_Central_sr_legacy_food_json_2018-04.json` (rewrites `internal/foods/seeddata/fdc_sr_legacy.json` for the NDB numbers the seed uses) and `go run ./cmd/seed` |
 | Every command | `make help` |
 
 ## Environment variables
@@ -117,6 +117,6 @@ Backend variables and their production values are listed in [deployment.md](depl
 ## Troubleshooting
 
 - **`make up` fails pulling images:** Docker Hub must be reachable for `golang`, `postgres` and `redis`.
-- **`make api` says `JWT_SECRET must be at least 32 bytes`:** set it in `services/api/.env`.
+- **`make api` says `JWT_SECRET must be at least 32 bytes`:** set it in `backend/.env`.
 - **App can't reach the API on a phone:** use your computer's LAN IP in `EXPO_PUBLIC_API_URL`, not `localhost`.
 - **Expo web gets CORS errors:** add the dev server origin (default `http://localhost:8081`) to `CORS_ALLOWED_ORIGINS`.

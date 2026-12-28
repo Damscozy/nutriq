@@ -1,6 +1,6 @@
 # Product analytics
 
-Phase 11, slice 3. Backend: `services/api/internal/productanalytics` (migration 00008). App:
+Phase 11, slice 3. Backend: `backend/internal/productanalytics` (migration 00008). App:
 `apps/mobile/src/services/analytics`.
 
 ## Principles

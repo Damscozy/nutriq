@@ -11,6 +11,6 @@ The single source of truth for the NutriQ REST API (v1).
 ## Changing the contract
 
 1. Edit `contract.md`, then `openapi.yaml` and `src/index.ts` to match.
-2. Run `make contracts` from the repository root to copy the spec into `services/api/docs/api/`.
+2. Run `make contracts` from the repository root to copy the spec into `backend/docs/api/`.
    A Go test fails if the copy drifts.
 3. Update the Go handlers/DTOs and the mobile endpoint functions in the same pull request.

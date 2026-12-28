@@ -17,7 +17,7 @@ API on PostgreSQL and Redis.
 | [packages/api-contracts](packages/api-contracts/) | The API contract, OpenAPI spec and shared TypeScript types |
 
 ```
-apps/mobile/            Expo app          services/api/        Go API, worker, migrations
+apps/mobile/            Expo app          backend/        Go API, worker, migrations
 apps/admin/             Admin dashboard   apps/landing/        Landing page
 packages/api-contracts/ API contract      infrastructure/      scripts (smoke test)
 ```

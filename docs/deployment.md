@@ -4,7 +4,7 @@ This guide covers a production deployment of the Go API and worker, and release 
 
 ## Cloudflare and Neon (current setup)
 
-The API runs as one Cloudflare Container behind a Worker (`services/api/cloudflare`), with Postgres on Neon (project `nutriq`, Frankfurt). `REDIS_URL=none` means no Redis: the single API process keeps rate limits in memory and also runs the worker's jobs. Never run a second instance in this mode.
+The API runs as one Cloudflare Container behind a Worker (`backend/cloudflare`), with Postgres on Neon (project `nutriq`, Frankfurt). `REDIS_URL=none` means no Redis: the single API process keeps rate limits in memory and also runs the worker's jobs. Never run a second instance in this mode.
 
 Deploy from `main` with Docker running, signed in with `npx wrangler login`:
 
@@ -13,11 +13,11 @@ make deploy
 curl https://nutriq-api.oainbloom27.workers.dev/ready
 ```
 
-- **Migrations** run when the new container starts. Food catalogue changes don't: run `DATABASE_URL=… go run ./cmd/seed` from `services/api`. It is safe to repeat and takes about 10 minutes from Nigeria.
+- **Migrations** run when the new container starts. Food catalogue changes don't: run `DATABASE_URL=… go run ./cmd/seed` from `backend`. It is safe to repeat and takes about 10 minutes from Nigeria.
 - **Deploys:** merging a pull request into `main` deploys. If no run started, or after a direct push, use GitHub > Actions > NutriQ CI > Run workflow on `main`.
 - **Sleep:** the API stops after 10 quiet minutes, so Neon can sleep too. The next request takes about 5 seconds. Neon's free plan allows 100 compute hours a month, about 400 hours awake at 0.25 CU; when they run out the database stops until the next month.
 - **Capacity:** measured on a local copy with 20,000 users and 1.2 million meals, with the API and Postgres each held to a quarter of a CPU as in this setup: 9 app opens a second (about 110 requests) with 95% answered within 0.9 s. Ten people signing in at the same moment still wait up to 13 s, because each password check is deliberately heavy; other requests stay fast meanwhile. For more, raise `instance_type` in `wrangler.jsonc` first, then Neon's compute.
-- **Settings** are in `wrangler.jsonc`. Secrets are set from `services/api/cloudflare` with `npx wrangler secret put NAME`; the running API restarts with the new value on the next request.
+- **Settings** are in `wrangler.jsonc`. Secrets are set from `backend/cloudflare` with `npx wrangler secret put NAME`; the running API restarts with the new value on the next request.
 - **Landing page:** the same two build `apps/landing` into `cloudflare/public`, so it is served at `/`. Store links: [landing-page.md](landing-page.md).
 - **Admin dashboard:** `make deploy` and the deploy job in CI build it into `cloudflare/public/admin`, so it is served at `/admin/`. Setup: [admin-dashboard.md](admin-dashboard.md).
 - **Email** goes through Ensend (`MAIL_DRIVER=ensend`). Set the key with `npx wrangler secret put ENSEND_API_KEY`: use a **live** secret from Ensend under Project > Credentials, because sandbox secrets don't deliver. `MAIL_FROM` must be one of the project's identities in Ensend.
@@ -30,7 +30,7 @@ The rest of this guide covers any other host.
 
 | Component | Runs as | Notes |
 |---|---|---|
-| API | `services/api/Dockerfile` image, entrypoint `/usr/local/bin/api` | Stateless. Run 2+ replicas behind a TLS-terminating load balancer. |
+| API | `backend/Dockerfile` image, entrypoint `/usr/local/bin/api` | Stateless. Run 2+ replicas behind a TLS-terminating load balancer. |
 | Worker | Same image, entrypoint `/usr/local/bin/worker` | Run **one** replica. It does periodic cleanup (expired refresh tokens and codes). |
 | Seeder | Same image, `/usr/local/bin/seed` | Run once per environment to load the food catalogue. |
 | Migrator | Same image, `/usr/local/bin/migrate up\|down\|version` | Optional release step when `AUTO_MIGRATE=false`; `down` rolls back one migration. |
@@ -43,7 +43,7 @@ OpenAI is called **only** from the API. Neither the app nor its build ever sees 
 ## 1. Build the image
 
 ```bash
-docker build -t registry.example.com/nutriq-api:$(git rev-parse --short HEAD) services/api
+docker build -t registry.example.com/nutriq-api:$(git rev-parse --short HEAD) backend
 docker push registry.example.com/nutriq-api:$(git rev-parse --short HEAD)
 ```
 

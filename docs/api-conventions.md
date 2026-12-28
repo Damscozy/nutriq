@@ -58,7 +58,7 @@ The binding, route-by-route contract is [`packages/api-contracts/contract.md`](.
 ## Adding an endpoint
 
 1. Describe it in `contract.md`, then `openapi.yaml` and `src/index.ts` in `packages/api-contracts`.
-2. Add SQL to `services/api/internal/database/queries/*.sql` and run `make -C services/api sqlc`.
+2. Add SQL to `backend/internal/database/queries/*.sql` and run `make -C backend sqlc`.
 3. Implement the service method and handler in its module, register the route in the module's `Routes`, and write an integration test in `internal/app`.
 4. Add the endpoint function to `apps/mobile/src/services/api/endpoints.ts`, then to the feature's repository
    and use cases, and add a query in its `presentation/queries.ts`.

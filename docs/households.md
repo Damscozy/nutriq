@@ -1,6 +1,6 @@
 # Households
 
-Phase 11, slice 6. Code: `services/api/internal/households`, migration `00011_households.sql`, mobile
+Phase 11, slice 6. Code: `backend/internal/households`, migration `00011_households.sql`, mobile
 `src/features/households` (`/household`, `/household/food/[id]`).
 
 A household links separate NutriQ accounts, for example a family that cooks together. It does not merge them.

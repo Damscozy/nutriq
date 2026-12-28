@@ -40,7 +40,7 @@ flowchart LR
 │   ├── src/theme/            Design tokens + ThemeProvider (light/dark)
 │   ├── src/hooks/, utils/    Cross-feature hooks and pure helpers
 │   └── src/types/api.ts      Re-exports @nutriq/api-contracts
-├── services/api/             Go module (modular monolith)
+├── backend/             Go module (modular monolith)
 │   ├── cmd/{api,worker,migrate,seed}
 │   ├── internal/<module>/    Domain modules (see below)
 │   ├── internal/database/    pgx pool, goose migrations runner, sqlc queries + generated code
