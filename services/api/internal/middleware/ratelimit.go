@@ -3,6 +3,7 @@ package middleware
 import (
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/nutriq/backend/internal/httpx"
@@ -15,8 +16,8 @@ var errRateLimited = httpx.NewError(http.StatusTooManyRequests, httpx.CodeRateLi
 func RateLimitByIP(l ratelimit.Limiter, name string, limit int, window time.Duration, trustProxy bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			key := name + ":ip:" + ClientIP(r, trustProxy)
-			if !allow(w, r, l, key, limit, window) {
+			key := name + ":ip:" + IPKey(r, trustProxy)
+			if !Allow(w, r, l, key, limit, window) {
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -29,7 +30,7 @@ func RateLimitByUser(l ratelimit.Limiter, name string, limit int, window time.Du
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			key := name + ":user:" + MustUserID(r.Context()).String()
-			if !allow(w, r, l, key, limit, window) {
+			if !Allow(w, r, l, key, limit, window) {
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -37,7 +38,20 @@ func RateLimitByUser(l ratelimit.Limiter, name string, limit int, window time.Du
 	}
 }
 
-func allow(w http.ResponseWriter, r *http.Request, l ratelimit.Limiter, key string, limit int, window time.Duration) bool {
+// IPKey is the caller's address as a rate limit counts it. One IPv6 customer owns at least a /64, so the whole /64 is
+// one caller.
+func IPKey(r *http.Request, trustProxy bool) string {
+	ip := ClientIP(r, trustProxy)
+	a, err := netip.ParseAddr(ip)
+	if err != nil || a.Unmap().Is4() {
+		return ip
+	}
+	p, _ := a.WithZone("").Prefix(64)
+	return p.String()
+}
+
+// Allow counts one request against key. When the limit is used up it answers 429 and returns false.
+func Allow(w http.ResponseWriter, r *http.Request, l ratelimit.Limiter, key string, limit int, window time.Duration) bool {
 	ok, reset, err := l.Allow(r.Context(), key, limit, window)
 	if err != nil {
 		// Fail open: an unavailable Redis must not take the API down. Logged for alerting.

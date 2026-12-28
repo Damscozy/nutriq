@@ -304,6 +304,9 @@ func TestAdminRolesPeopleAndPlans(t *testing.T) {
 		t.Fatalf("detail: %v", d)
 	}
 
+	// The suspension ended the old session for good, so they sign in again.
+	u = sessionOf(t, h.login("ada_1@example.com", "password1"))
+
 	// Plans: hiding the recommended plan removes the highlight, and only one plan is highlighted at a time.
 	codes := func() (out []string) {
 		for _, p := range list(h.do("GET", "/api/v1/subscriptions/offerings", u.access, nil).data()["plans"]) {

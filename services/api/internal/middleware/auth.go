@@ -12,8 +12,9 @@ import (
 
 // Principal is the authenticated caller, derived only from a verified access token.
 type Principal struct {
-	UserID    uuid.UUID
-	SessionID uuid.UUID
+	UserID        uuid.UUID
+	SessionID     uuid.UUID
+	EmailVerified bool // set by RequireSession
 }
 
 type principalKey struct{}
@@ -58,25 +59,37 @@ func Authenticate(v TokenVerifier) func(http.Handler) http.Handler {
 	}
 }
 
-// VerificationChecker reports whether a user has verified their email.
-type VerificationChecker interface {
-	IsEmailVerified(ctx context.Context, userID uuid.UUID) (bool, error)
+// SessionChecker reports whether the session an access token was issued for is still open.
+type SessionChecker interface {
+	// CheckSession fails when the session has ended or the account is not active, and otherwise reports whether the
+	// user has verified their email.
+	CheckSession(ctx context.Context, userID, sessionID uuid.UUID) (emailVerified bool, err error)
 }
 
-// RequireVerified blocks unverified users with 403 EMAIL_NOT_VERIFIED.
-func RequireVerified(c VerificationChecker) func(http.Handler) http.Handler {
+// RequireSession rejects an access token whose session has ended, so signing out, a password change or a suspension
+// takes effect on the next request rather than when the token expires. Must run after Authenticate.
+func RequireSession(c SessionChecker) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ok, err := c.IsEmailVerified(r.Context(), MustUserID(r.Context()))
+			p, _ := PrincipalFrom(r.Context())
+			verified, err := c.CheckSession(r.Context(), p.UserID, p.SessionID)
 			if err != nil {
 				httpx.Fail(w, r, err)
 				return
 			}
-			if !ok {
-				httpx.Fail(w, r, httpx.NewError(http.StatusForbidden, httpx.CodeEmailNotVerified, "Please verify your email address to continue."))
-				return
-			}
-			next.ServeHTTP(w, r)
+			p.EmailVerified = verified
+			next.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), p)))
 		})
 	}
+}
+
+// RequireVerified blocks unverified users with 403 EMAIL_NOT_VERIFIED. Must run after RequireSession.
+func RequireVerified(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if p, _ := PrincipalFrom(r.Context()); !p.EmailVerified {
+			httpx.Fail(w, r, httpx.NewError(http.StatusForbidden, httpx.CodeEmailNotVerified, "Please verify your email address to continue."))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

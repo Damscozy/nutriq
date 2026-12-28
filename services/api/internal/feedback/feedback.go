@@ -240,6 +240,8 @@ type AttachmentInput struct {
 	DataBase64  string `json:"data_base64"`
 }
 
+var decoding = make(chan struct{}, 1)
+
 // Attach adds a screenshot to the user's own feedback. The image is decoded and re-encoded, which drops any
 // metadata (EXIF location, device details) and rejects anything that is not really a PNG or JPEG.
 func (s Service) Attach(ctx context.Context, uid, id uuid.UUID, in AttachmentInput) (Attachment, error) {
@@ -264,6 +266,13 @@ func (s Service) Attach(ctx context.Context, uid, id uuid.UUID, in AttachmentInp
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
 	if err != nil || (format != "png" && format != "jpeg") || cfg.Width*cfg.Height > maxPixels {
 		return Attachment{}, httpx.Validation(map[string]string{"data_base64": "must be a PNG or JPEG screenshot up to 4096x4096"})
+	}
+	// A 3 MB file can unpack to over 100 MB of pixels, so only one is unpacked at a time.
+	select {
+	case decoding <- struct{}{}:
+		defer func() { <-decoding }()
+	case <-ctx.Done():
+		return Attachment{}, ctx.Err()
 	}
 	img, _, err := image.Decode(bytes.NewReader(raw))
 	if err != nil {

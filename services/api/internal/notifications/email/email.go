@@ -6,6 +6,7 @@ import (
 	"bytes"
 	_ "embed"
 	"html/template"
+	"regexp"
 	"strings"
 	"time"
 
@@ -113,6 +114,18 @@ func (e Email) text() string {
 
 // inApp is a link that opens a screen of the app, for example inApp("plan/generate").
 func inApp(path string) template.URL { return template.URL(openURL + path) }
+
+// linkLike matches what a mail app would turn into a link, such as "example.com" or "https://x".
+var linkLike = regexp.MustCompile(`[/:@\\]|\.\pL{2,}`)
+
+// greet is a person's name as an email uses it. Anyone can sign up with any address and any name, so a name that reads
+// as a link is left out: it would put a stranger's link in an email from NutriQ.
+func greet(name string) string {
+	if linkLike.MatchString(name) {
+		return "there"
+	}
+	return name
+}
 
 func date(t *time.Time) string {
 	if t == nil {

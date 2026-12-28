@@ -410,6 +410,21 @@ func (q *Queries) RevokeHouseholdInvite(ctx context.Context, arg RevokeHousehold
 	return result.RowsAffected(), nil
 }
 
+const revokeHouseholdInvitesBy = `-- name: RevokeHouseholdInvitesBy :exec
+UPDATE household_invites SET revoked_at = now()
+WHERE household_id = $1 AND created_by = $2 AND accepted_at IS NULL AND revoked_at IS NULL
+`
+
+type RevokeHouseholdInvitesByParams struct {
+	HouseholdID uuid.UUID
+	CreatedBy   *uuid.UUID
+}
+
+func (q *Queries) RevokeHouseholdInvitesBy(ctx context.Context, arg RevokeHouseholdInvitesByParams) error {
+	_, err := q.db.Exec(ctx, revokeHouseholdInvitesBy, arg.HouseholdID, arg.CreatedBy)
+	return err
+}
+
 const setMemberRole = `-- name: SetMemberRole :exec
 UPDATE household_members SET role = $3, updated_at = now() WHERE household_id = $1 AND user_id = $2
 `

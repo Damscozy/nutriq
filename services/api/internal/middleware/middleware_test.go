@@ -30,7 +30,7 @@ type stubChecker struct {
 	err      error
 }
 
-func (s stubChecker) IsEmailVerified(context.Context, uuid.UUID) (bool, error) {
+func (s stubChecker) CheckSession(context.Context, uuid.UUID, uuid.UUID) (bool, error) {
 	return s.verified, s.err
 }
 
@@ -65,7 +65,7 @@ func TestAuthenticateAndRequireVerified(t *testing.T) {
 	req = httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set("Authorization", "Bearer good")
 	Authenticate(stubVerifier{p: Principal{UserID: uid, SessionID: sid}})(
-		RequireVerified(stubChecker{verified: true})(okHandler),
+		RequireSession(stubChecker{verified: true})(RequireVerified(okHandler)),
 	).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("verified code = %d, want 200", rec.Code)
@@ -74,7 +74,7 @@ func TestAuthenticateAndRequireVerified(t *testing.T) {
 	// Unverified
 	rec = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodGet, "/", nil).WithContext(WithPrincipal(context.Background(), Principal{UserID: uid}))
-	RequireVerified(stubChecker{verified: false})(okHandler).ServeHTTP(rec, req)
+	RequireSession(stubChecker{verified: false})(RequireVerified(okHandler)).ServeHTTP(rec, req)
 	if rec.Code != http.StatusForbidden {
 		t.Errorf("unverified code = %d, want 403", rec.Code)
 	}
@@ -82,7 +82,7 @@ func TestAuthenticateAndRequireVerified(t *testing.T) {
 	// Checker error
 	rec = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodGet, "/", nil).WithContext(WithPrincipal(context.Background(), Principal{UserID: uid}))
-	RequireVerified(stubChecker{err: errors.New("db down")})(okHandler).ServeHTTP(rec, req)
+	RequireSession(stubChecker{err: errors.New("db down")})(RequireVerified(okHandler)).ServeHTTP(rec, req)
 	if rec.Code != http.StatusInternalServerError {
 		t.Errorf("checker err code = %d, want 500", rec.Code)
 	}

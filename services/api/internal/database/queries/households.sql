@@ -52,6 +52,10 @@ WHERE household_id = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expir
 UPDATE household_invites SET revoked_at = now()
 WHERE id = $1 AND household_id = $2 AND accepted_at IS NULL AND revoked_at IS NULL;
 
+-- name: RevokeHouseholdInvitesBy :exec
+UPDATE household_invites SET revoked_at = now()
+WHERE household_id = $1 AND created_by = $2 AND accepted_at IS NULL AND revoked_at IS NULL;
+
 -- name: GetInviteByHashForUpdate :one
 SELECT * FROM household_invites WHERE code_hash = $1 FOR UPDATE;
 

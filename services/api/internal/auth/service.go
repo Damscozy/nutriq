@@ -498,20 +498,20 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (User, error) {
 	return ToUser(u), nil
 }
 
-// IsEmailVerified implements middleware.VerificationChecker. Inactive accounts are rejected here too, so a
-// suspension takes effect on the next request rather than when the access token expires.
-func (s *Service) IsEmailVerified(ctx context.Context, userID uuid.UUID) (bool, error) {
-	u, err := s.Q.GetUserByID(ctx, userID)
-	if err != nil {
-		if database.IsNotFound(err) {
-			return false, httpx.ErrUnauthenticated
-		}
+// CheckSession implements middleware.SessionChecker.
+func (s *Service) CheckSession(ctx context.Context, userID, sessionID uuid.UUID) (bool, error) {
+	ses, err := s.Q.GetSession(ctx, db.GetSessionParams{ID: userID, FamilyID: sessionID})
+	switch {
+	case database.IsNotFound(err):
+		return false, httpx.ErrUnauthenticated
+	case err != nil:
 		return false, err
-	}
-	if u.Status != "active" {
+	case ses.Status != "active":
 		return false, errAccountDisabled
+	case !ses.Active:
+		return false, errRefreshInvalid
 	}
-	return u.EmailVerified, nil
+	return ses.EmailVerified, nil
 }
 
 func (s *Service) createCode(ctx context.Context, q *db.Queries, userID uuid.UUID, purpose string) (string, error) {

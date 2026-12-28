@@ -1,13 +1,11 @@
 import { defineConfig } from "@neon/config/v1";
 
 export default defineConfig({
-  // Declare your Neon services here
-  auth: true,
-  dataApi: true,
-  aiGateway: true,
-  functions: {
-    hello: { name: "Hello World", source: "./hello.ts" },
-  },
+  // NutriQ only uses the Postgres database, through its own API. Keep dataApi off: it would publish the tables over
+  // HTTP, and they have no row-level security because the API decides who sees what.
+  auth: false,
+  dataApi: false,
+  aiGateway: false,
   buckets: {
     // "private" is the default; use "public_read" for anonymous reads
     uploads: { access: "private" },

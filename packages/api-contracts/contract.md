@@ -30,6 +30,8 @@ Raw errors / stack traces are never returned. Every response carries header `X-R
 Access token: JWT HS256, 15 min, claims `sub` (user id), `sid` (session/family id), `exp`, `iat`, `typ:"access"`.
 Refresh token: opaque random 256-bit string, 30 days, stored hashed (SHA-256), **rotated on every refresh**;
 re-use of a rotated token revokes the whole family (session) → `401 UNAUTHENTICATED`.
+An access token works only while its session does: after a sign-out, a password change or reset, or a staff invite the
+next request gets `401 UNAUTHENTICATED`, and an account that is not active gets `403 ACCOUNT_DISABLED`.
 
 ### Idempotency / offline
 Mutations that can be queued offline accept `client_id` (UUID v4 generated on device). Re-sending the same
@@ -38,7 +40,10 @@ Mutations that can be queued offline accept `client_id` (UUID v4 generated on de
 
 ### Rate limits
 Redis-backed fixed window per IP + per user. Auth endpoints: 10/min/IP. Assistant messages and plan generation:
-20/hour/user. Default: 120/min/user. Exceeding → `429 RATE_LIMITED` with `Retry-After`.
+20/hour/user. Default: 120/min/user. An IPv6 /64 counts as one IP.
+Per account, whether or not it exists: sign-in 10 per 15 min from one IP and 50 per 15 min in total; reset
+emails 5/hour; sign-up 20/hour. Per user: `verify-email` 10 per 15 min, `resend-verification` 5/hour, and password checks
+(`change-password`, `DELETE /me`) 10 per 15 min. On Cloudflare, the Worker also stops about 1000/min/IP. Exceeding → `429 RATE_LIMITED` with `Retry-After`.
 
 ---
 
@@ -152,7 +157,7 @@ the AI provider is not configured or the user requests regeneration without AI).
 
 ### Health (public)
 - `GET /healthz` → `200 {"status":"ok"}`; `GET /readyz` → checks Postgres + Redis.
-- `GET /api/docs` → Swagger UI; `GET /api/docs/openapi.yaml`.
+- `GET /api/docs` → Swagger UI; `GET /api/docs/openapi.yaml`. Not served when `APP_ENV=production`.
 
 ### Auth
 | Method | Path | Body | Response |
@@ -174,7 +179,7 @@ the AI provider is not configured or the user requests regeneration without AI).
 Verification codes: 6 digits, 15 min expiry, max 5 attempts, stored hashed. Password reset: a 256-bit random
 token (stored as SHA-256) in a link `PASSWORD_RESET_URL?token=…` (default `nutriq://reset-password`), valid for
 `PASSWORD_RESET_TTL` (30 min), single use; a new request invalidates older links. Inactive accounts
-(`status` ≠ active) cannot sign in or refresh and get `403 ACCOUNT_DISABLED` on gated endpoints. Delivery is via the
+(`status` ≠ active) cannot sign in or refresh and get `403 ACCOUNT_DISABLED` on every endpoint. Delivery is via the
 `Mailer` interface: `smtp` implementation (prod) or `log` implementation (dev — prints the code to the server log,
 clearly labelled `DEV MAILER`). Selected by `MAIL_DRIVER`.
 
