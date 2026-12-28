@@ -11,11 +11,13 @@ const KEY = 'nutriq.auth.tokens';
  * localStorage or AsyncStorage.
  */
 let memory: string | null = null;
+/** iPhone: never copied to another phone through a backup. Android's Keystore keys never leave the phone anyway. */
+const THIS_PHONE = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const store =
   Platform.OS === 'web'
     ? {
         getItemAsync: async (_k: string) => memory,
-        setItemAsync: async (_k: string, v: string) => void (memory = v),
+        setItemAsync: async (_k: string, v: string, _o?: object) => void (memory = v),
         deleteItemAsync: async (_k: string) => void (memory = null),
       }
     : SecureStore;
@@ -33,7 +35,7 @@ export const tokenStorage = {
     }
   },
   async save(tokens: AuthTokens): Promise<void> {
-    await store.setItemAsync(KEY, JSON.stringify(tokens));
+    await store.setItemAsync(KEY, JSON.stringify(tokens), THIS_PHONE);
   },
   async clear(): Promise<void> {
     await store.deleteItemAsync(KEY);
@@ -60,6 +62,6 @@ export const savedLoginStorage = {
       return null;
     }
   },
-  save: (login: SavedLogin) => store.setItemAsync(SAVED_LOGIN_KEY, JSON.stringify(login)),
+  save: (login: SavedLogin) => store.setItemAsync(SAVED_LOGIN_KEY, JSON.stringify(login), THIS_PHONE),
   clear: () => store.deleteItemAsync(SAVED_LOGIN_KEY),
 };

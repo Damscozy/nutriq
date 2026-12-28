@@ -125,7 +125,7 @@ after a restart, which the person chooses on Home or in Profile.
 
 - An app receives an update only if both were made from the same native parts. New packages, plugins, app icons and
   permissions need a new APK or store release. `apps/mobile/fingerprint.config.js` decides this, so commit before you build.
-- `make apk` builds the `prod` flavor for the `production` channel: `apps/mobile/android/app/build/outputs/apk/prod/release/app-prod-release.apk`.
+- `make apk` needs the release key from `make android-key` ([mobile-security.md](mobile-security.md)). It builds the `prod` flavor for the `production` channel: `apps/mobile/android/app/build/outputs/apk/prod/release/app-prod-release.apk`.
 - `make apk-dev` builds the `dev` flavor for the `development` channel: `…/apk/dev/release/app-dev-release.apk`. It installs
   beside the real app as NutriQ (Dev). It uses the live server unless you pass `API_URL`. To try an update first, install it
   and run `make ota-dev`.

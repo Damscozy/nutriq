@@ -15,6 +15,12 @@ jest.mock('expo-local-authentication', () => ({
   supportedAuthenticationTypesAsync: jest.fn(async () => []),
   authenticateAsync: jest.fn(async () => ({ success: true })),
 }));
+jest.mock('expo-screen-capture', () => ({
+  preventScreenCaptureAsync: jest.fn(async () => undefined),
+  allowScreenCaptureAsync: jest.fn(async () => undefined),
+  enableAppSwitcherProtectionAsync: jest.fn(async () => undefined),
+  disableAppSwitcherProtectionAsync: jest.fn(async () => undefined),
+}));
 // Gestures are native code too.
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 require('react-native-gesture-handler/jestSetup');
@@ -55,7 +61,7 @@ jest.mock('react-native-purchases', () => ({
     addCustomerInfoUpdateListener: jest.fn(),
     removeCustomerInfoUpdateListener: jest.fn(() => true),
   },
-  LOG_LEVEL: { WARN: 'WARN' },
+  LOG_LEVEL: { WARN: 'WARN', ERROR: 'ERROR' },
   INTRO_ELIGIBILITY_STATUS: {
     INTRO_ELIGIBILITY_STATUS_UNKNOWN: 0,
     INTRO_ELIGIBILITY_STATUS_INELIGIBLE: 1,

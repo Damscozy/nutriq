@@ -105,7 +105,8 @@ class RevenueCatProvider implements BillingProvider {
   async identify(userId: string): Promise<void> {
     if (this.unavailableReason()) return;
     if (!this.configured) {
-      if (__DEV__) await Purchases.setLogLevel(LOG_LEVEL.WARN);
+      // By default the SDK writes the user's id and purchases to the phone's log.
+      await Purchases.setLogLevel(__DEV__ ? LOG_LEVEL.WARN : LOG_LEVEL.ERROR);
       // The NutriQ user id is the App User ID, so webhooks and the REST API resolve to this account.
       Purchases.configure({
         apiKey: publicSdkKey()!,

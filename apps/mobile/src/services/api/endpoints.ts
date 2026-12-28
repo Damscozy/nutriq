@@ -123,7 +123,7 @@ export const onboardingApi = {
   progress: <T = Record<string, unknown>>(current_step: number, data: T) =>
     api.put<OnboardingState<T>>('/onboarding/progress', { current_step, data }),
   saveStep: <N extends keyof OnboardingStepBodies>(step: N, body: OnboardingStepBodies[N]) =>
-    api.put<OnboardingState>(`/onboarding/step/${step}`, body),
+    api.put<OnboardingState>(`/onboarding/step/${encodeURIComponent(step)}`, body),
   complete: () => api.post<OnboardingCompleteResponse>('/onboarding/complete'),
 };
 
@@ -133,7 +133,7 @@ export const profileApi = {
   patch: (patch: ProfilePatch) => api.patch<ProfileUpdateResponse>('/profile', patch),
   /** Replaces one section; returns the whole profile (and flags plans when restrictions or allergies change). */
   updateSection: <S extends ProfileSection>(section: S, body: Partial<ProfileSectionBodies[S]>) =>
-    api.patch<ProfileUpdateResponse>(`/profile/${section}`, body),
+    api.patch<ProfileUpdateResponse>(`/profile/${encodeURIComponent(section)}`, body),
   getPreferences: (o?: Opts) => api.get<Preferences>('/preferences', o),
   putPreferences: (prefs: PreferencesInput) => api.put<PreferencesUpdateResponse>('/preferences', prefs),
   targets: (o?: Opts) => api.get<NutritionTargets>('/nutrition/targets', o),
@@ -173,17 +173,17 @@ export const foodsApi = {
 export const mealPlansApi = {
   list: (status?: PlanStatus, o?: Opts) => api.get<MealPlanSummary[]>('/meal-plans', { ...o, query: { status } }),
   active: (o?: Opts) => api.get<MealPlan>('/meal-plans/active', o),
-  get: (id: string, o?: Opts) => api.get<MealPlan>(`/meal-plans/${id}`, o),
+  get: (id: string, o?: Opts) => api.get<MealPlan>(`/meal-plans/${encodeURIComponent(id)}`, o),
   generate: (body: GeneratePlanRequest) =>
     api.post<MealPlan>('/meal-plans/generate', body, { timeoutMs: API_LONG_TIMEOUT_MS }),
   review: (planId: string, mealId: string, decision: 'accept' | 'reject') =>
-    api.post<Meal>(`/meal-plans/${planId}/meals/${mealId}/review`, { decision }),
+    api.post<Meal>(`/meal-plans/${encodeURIComponent(planId)}/meals/${encodeURIComponent(mealId)}/review`, { decision }),
   replaceMeal: (planId: string, mealId: string, body: { reason?: string; use_ai?: boolean }) =>
-    api.post<Meal>(`/meal-plans/${planId}/meals/${mealId}/replace`, body, { timeoutMs: API_LONG_TIMEOUT_MS }),
-  validate: (planId: string) => api.post<PlanValidation>(`/meal-plans/${planId}/validate`),
-  activate: (planId: string) => api.post<MealPlan>(`/meal-plans/${planId}/activate`),
-  revalidate: (planId: string) => api.post<MealPlan>(`/meal-plans/${planId}/revalidate`),
-  remove: (planId: string) => api.delete<void>(`/meal-plans/${planId}`),
+    api.post<Meal>(`/meal-plans/${encodeURIComponent(planId)}/meals/${encodeURIComponent(mealId)}/replace`, body, { timeoutMs: API_LONG_TIMEOUT_MS }),
+  validate: (planId: string) => api.post<PlanValidation>(`/meal-plans/${encodeURIComponent(planId)}/validate`),
+  activate: (planId: string) => api.post<MealPlan>(`/meal-plans/${encodeURIComponent(planId)}/activate`),
+  revalidate: (planId: string) => api.post<MealPlan>(`/meal-plans/${encodeURIComponent(planId)}/revalidate`),
+  remove: (planId: string) => api.delete<void>(`/meal-plans/${encodeURIComponent(planId)}`),
 };
 
 export interface MealActionBody {
@@ -193,15 +193,15 @@ export interface MealActionBody {
 
 export const mealsApi = {
   range: (from: string, to: string, o?: Opts) => api.get<Meal[]>('/meals', { ...o, query: { from, to } }),
-  get: (id: string, o?: Opts) => api.get<Meal>(`/meals/${id}`, o),
-  patch: (id: string, body: { scheduled_time?: string; is_favourite?: boolean }) => api.patch<Meal>(`/meals/${id}`, body),
-  complete: (id: string, body: MealActionBody) => api.post<Meal>(`/meals/${id}/complete`, body),
-  skip: (id: string, body: MealActionBody) => api.post<Meal>(`/meals/${id}/skip`, body),
-  reset: (id: string, body: MealActionBody) => api.post<Meal>(`/meals/${id}/reset`, body),
+  get: (id: string, o?: Opts) => api.get<Meal>(`/meals/${encodeURIComponent(id)}`, o),
+  patch: (id: string, body: { scheduled_time?: string; is_favourite?: boolean }) => api.patch<Meal>(`/meals/${encodeURIComponent(id)}`, body),
+  complete: (id: string, body: MealActionBody) => api.post<Meal>(`/meals/${encodeURIComponent(id)}/complete`, body),
+  skip: (id: string, body: MealActionBody) => api.post<Meal>(`/meals/${encodeURIComponent(id)}/skip`, body),
+  reset: (id: string, body: MealActionBody) => api.post<Meal>(`/meals/${encodeURIComponent(id)}/reset`, body),
   substitutes: (id: string, itemId: string, limit = 8, o?: Opts) =>
-    api.get<Substitute[]>(`/meals/${id}/items/${itemId}/substitutes`, { ...o, query: { limit } }),
+    api.get<Substitute[]>(`/meals/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/substitutes`, { ...o, query: { limit } }),
   substitute: (id: string, itemId: string, food_id: string) =>
-    api.post<Meal>(`/meals/${id}/items/${itemId}/substitute`, { food_id }),
+    api.post<Meal>(`/meals/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/substitute`, { food_id }),
   favourites: (o?: Opts) => api.get<Meal[]>('/meals/favourites', o),
 };
 
@@ -222,7 +222,7 @@ export const hydrationApi = {
   day: (date: string, o?: Opts) => api.get<HydrationDay>('/hydration/day', { ...o, query: { date } }),
   addEntry: (body: { client_id: string; amount_ml: number; logged_at: string }) =>
     api.post<HydrationEntry>('/hydration/entries', body),
-  deleteEntry: (id: string) => api.delete<void>(`/hydration/entries/${id}`),
+  deleteEntry: (id: string) => api.delete<void>(`/hydration/entries/${encodeURIComponent(id)}`),
   history: (from: string, to: string, o?: Opts) =>
     api.get<HydrationHistoryPoint[]>('/hydration/history', { ...o, query: { from, to } }),
   recommendation: (o?: Opts) => api.get<HydrationRecommendation>('/hydration/recommendation', o),
@@ -234,7 +234,7 @@ export const progressApi = {
     api.post<WeightEntry>('/progress/weights', body),
   weights: (from: string, to: string, o?: Opts) =>
     api.get<WeightEntry[]>('/progress/weights', { ...o, query: { from, to } }),
-  deleteWeight: (id: string) => api.delete<void>(`/progress/weights/${id}`),
+  deleteWeight: (id: string) => api.delete<void>(`/progress/weights/${encodeURIComponent(id)}`),
   summary: (period: 'week' | 'month', end: string, o?: Opts) =>
     api.get<ProgressSummary>('/progress/summary', { ...o, query: { period, end } }),
   insights: (period: 'week' | 'month') =>
@@ -250,14 +250,14 @@ export const assistantApi = {
   suggestions: (o?: Opts) => api.get<string[]>('/assistant/suggestions', o),
   conversations: (o?: Opts) => api.get<Conversation[]>('/assistant/conversations', o),
   createConversation: (title?: string) => api.post<Conversation>('/assistant/conversations', title ? { title } : {}),
-  deleteConversation: (id: string) => api.delete<void>(`/assistant/conversations/${id}`),
+  deleteConversation: (id: string) => api.delete<void>(`/assistant/conversations/${encodeURIComponent(id)}`),
   /** Non-streaming send; also the fallback when streaming is unavailable (same client_id = idempotent). */
   send: (id: string, body: { client_id: string; content: string }) =>
-    api.post<{ user_message: ChatMessage; assistant_message: ChatMessage }>(`/assistant/conversations/${id}/messages`, body, {
+    api.post<{ user_message: ChatMessage; assistant_message: ChatMessage }>(`/assistant/conversations/${encodeURIComponent(id)}/messages`, body, {
       timeoutMs: API_LONG_TIMEOUT_MS,
     }),
   messages: (id: string, params: { before?: string; limit?: number } = {}, o?: Opts) =>
-    api.get<ChatMessage[]>(`/assistant/conversations/${id}/messages`, { ...o, query: { limit: 50, ...params } }),
+    api.get<ChatMessage[]>(`/assistant/conversations/${encodeURIComponent(id)}/messages`, { ...o, query: { limit: 50, ...params } }),
 };
 
 export const subscriptionApi = {
@@ -316,8 +316,8 @@ export const householdApi = {
   remove: () => api.delete<void>('/households/me'),
   invites: (o?: Opts) => api.get<{ items: HouseholdInvite[] }>('/households/me/invites', o),
   invite: (role: 'adult' | 'member') => api.post<HouseholdInvite>('/households/me/invites', { role }, { retries: 0 }),
-  revokeInvite: (id: string) => api.delete<void>(`/households/me/invites/${id}`),
-  setRole: (userId: string, role: HouseholdRole) => api.patch<Household>(`/households/me/members/${userId}`, { role }),
-  removeMember: (userId: string) => api.delete<void>(`/households/me/members/${userId}`),
-  checkFood: (foodId: string, o?: Opts) => api.get<HouseholdFoodCheck>(`/households/me/foods/${foodId}/check`, o),
+  revokeInvite: (id: string) => api.delete<void>(`/households/me/invites/${encodeURIComponent(id)}`),
+  setRole: (userId: string, role: HouseholdRole) => api.patch<Household>(`/households/me/members/${encodeURIComponent(userId)}`, { role }),
+  removeMember: (userId: string) => api.delete<void>(`/households/me/members/${encodeURIComponent(userId)}`),
+  checkFood: (foodId: string, o?: Opts) => api.get<HouseholdFoodCheck>(`/households/me/foods/${encodeURIComponent(foodId)}/check`, o),
 };

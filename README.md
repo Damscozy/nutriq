@@ -8,6 +8,7 @@ API on PostgreSQL and Redis.
 | [docs/development-setup.md](docs/development-setup.md) | Running everything locally |
 | [docs/architecture.md](docs/architecture.md) | Repository layout, mobile and backend architecture, [ADRs](docs/adr/) |
 | [docs/api-conventions.md](docs/api-conventions.md) | Versioning, envelopes, errors, pagination, validation |
+| [docs/mobile-security.md](docs/mobile-security.md) | What protects the app, the Android release key, crash reports |
 | [docs/database-design.md](docs/database-design.md) | Conventions, schema, connection pool, migrations |
 | [docs/deployment.md](docs/deployment.md) | Production deployment and security checklist |
 | [docs/admin-dashboard.md](docs/admin-dashboard.md) | The admin dashboard: opening it, roles, prices, feature switches |

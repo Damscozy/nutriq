@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 
 import { usePreferencesStore } from '@/stores/preferences-store';
 
-import { biometrics } from '../../di';
+import { biometrics, screenPrivacy } from '../../di';
 import { useSessionStore } from '../state/session-store';
 
 /** Locked when the app opens, and when it comes back after `lockAfterSeconds`, until the owner unlocks it. */
@@ -23,6 +23,13 @@ export function useAppLockViewModel() {
       }
     });
     return () => sub.remove();
+  }, [on]);
+
+  // The recent apps list would otherwise show the last page to anyone, locked or not.
+  useEffect(() => {
+    if (!on) return;
+    void screenPrivacy.hide(true);
+    return () => void screenPrivacy.hide(false);
   }, [on]);
   return { state: { covered: on && locked }, actions: { unlock: useCallback(() => setLocked(false), []) } };
 }

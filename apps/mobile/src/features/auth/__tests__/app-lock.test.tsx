@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
+import * as ScreenCapture from 'expo-screen-capture';
 import { Text } from 'react-native';
 
 import { usePreferencesStore } from '@/stores/preferences-store';
@@ -31,6 +32,20 @@ it('stays locked after a failed check and opens after a good one', async () => {
 });
 
 it('does not lock an account that did not turn it on', async () => {
+  const protect = ScreenCapture.enableAppSwitcherProtectionAsync as jest.Mock;
+  protect.mockClear();
   await open('someone-else');
   expect(screen.queryByText('Unlock')).toBeNull();
+  expect(protect).not.toHaveBeenCalled();
+});
+
+it('hides the app in the recent apps list while the lock is on', async () => {
+  const protect = ScreenCapture.enableAppSwitcherProtectionAsync as jest.Mock;
+  const show = ScreenCapture.disableAppSwitcherProtectionAsync as jest.Mock;
+  protect.mockClear();
+  await open('u1');
+  expect(protect).toHaveBeenCalledTimes(1);
+  show.mockClear();
+  await act(() => usePreferencesStore.getState().setSecurity({ appLock: false }));
+  expect(show).toHaveBeenCalledTimes(1);
 });

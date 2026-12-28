@@ -14,7 +14,7 @@ ENV := set -a; [ -f $(API)/.env ] && . $(API)/.env; set +a;
 
 .PHONY: help setup infra-up infra-down up down logs migrate migrate-down migrate-version seed sqlc \
 	run api api-stop test-user super-admin worker backend-test test-api test-integration fmt contracts smoke email-samples admin admin-build test-admin landing landing-build test-landing \
-	mobile ios android web deploy prebuild pods apk apk-dev apk-install apk-dev-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
+	mobile ios android web deploy prebuild pods android-key apk apk-dev apk-install apk-dev-install ota ota-preview ota-dev eas-build-dev eas-build-preview eas-build-prod export-check test-mobile mobile-verify \
 	test lint check verify
 
 help: ## Show all available NutriQ commands
@@ -180,8 +180,16 @@ define build_apk
 	@cd $(MOBILE)/android && APP_FLAVOR=$(1) EXPO_PUBLIC_APP_ENV=$(3) EXPO_PUBLIC_API_URL="$(API_URL)" ./gradlew --no-daemon $(2)
 endef
 
+android-key: ## Create the private key that signs Android release builds (once; keep a backup)
+	@./infrastructure/scripts/android-key.sh
+
 apk: ## Build the prod release APK that uses the live server (defaults to PROD_API_URL; override with API_URL=https://...)
+	@key="$${NUTRIQ_ANDROID_KEY:-$$HOME/.nutriq/android-release.properties}"; [ -f "$$key" ] || \
+		{ echo "The release key is missing ($$key). Run 'make android-key' once, or copy it from your backup."; exit 1; }
 	$(call build_apk,prod,assembleProdRelease,production)
+	@cd $(MOBILE) && node scripts/check-release.js "$(CURDIR)/$(APK)"
+	@# Turns the hidden names in a crash report back into real ones, for this APK only. Never share it.
+	@gzip -c $(MOBILE)/android/app/build/outputs/mapping/prodRelease/mapping.txt > "$(dir $(APK))mapping.txt.gz"
 	@ls -lh "$(CURDIR)/$(APK)"
 
 apk-dev: ## Build the dev release APK: NutriQ (Dev), com.nutriq.app.dev, installs beside the real app
@@ -194,10 +202,19 @@ apk-install: ## Install the built prod APK on a connected Android device
 apk-dev-install: ## Install the built dev APK on a connected Android device
 	@adb install -r "$(DEV_APK)"
 
+# $(1) app environment. Builds the same update first and stops if it would give away a secret.
+define check_ota
+	@cd $(MOBILE) && rm -rf dist/check && APP_FLAVOR=prod EXPO_PUBLIC_APP_ENV=$(1) EXPO_PUBLIC_API_URL="$(API_URL)" \
+		npx expo export --platform android --platform ios --output-dir dist/check && node scripts/check-release.js dist/check; \
+		status=$$?; rm -rf dist/check; exit $$status
+endef
+
 ota: ## Publish production OTA update via EAS Update
+	$(call check_ota,production)
 	@cd $(MOBILE) && APP_FLAVOR=prod EXPO_PUBLIC_APP_ENV=production EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel production --environment production --message "Production OTA update" --non-interactive
 
 ota-preview: ## Publish preview OTA update via EAS Update
+	$(call check_ota,preview)
 	@cd $(MOBILE) && APP_FLAVOR=prod EXPO_PUBLIC_APP_ENV=preview EXPO_PUBLIC_API_URL="$(API_URL)" npx eas-cli update --channel preview --environment preview --message "Preview OTA update" --non-interactive
 
 ota-dev: ## Publish development OTA update via EAS Update
