@@ -51,11 +51,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     predictiveBackGestureEnabled: false,
     permissions: ['POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM'],
-    // The template asks for these and the app never uses them: drawing over other apps, and shared storage.
+    // The template and packages ask for these and the app never uses them: drawing over other apps, and shared storage.
     blockedPermissions: [
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
+      // expo-screen-capture asks for photos to notice screenshots, which NutriQ doesn't do.
+      'android.permission.READ_MEDIA_IMAGES',
     ],
     // Meals, weight and allergies are cached on the phone. Keep them out of cloud backups; the server has them anyway.
     allowBackup: false,
