@@ -15,6 +15,7 @@ import (
 	"github.com/nutriq/backend/internal/database/db"
 	"github.com/nutriq/backend/internal/foods"
 	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/integrations/delivery"
 	"github.com/nutriq/backend/internal/integrations/openai"
 	"github.com/nutriq/backend/internal/mealplans"
 	"github.com/nutriq/backend/internal/nutrition"
@@ -28,6 +29,7 @@ type Deps struct {
 	Profiles profiles.Service
 	Prefs    preferences.Service
 	Plans    mealplans.Service
+	Delivery *delivery.Client
 	// Gate checks subscription entitlements (subscriptions.Gate). Nil disables the checks (tests only).
 	Gate mealplans.EntitlementGate
 	Now  func() time.Time
@@ -236,6 +238,51 @@ func registry() map[string]Tool {
 					}
 				}
 				return map[string]any{"foods": out, "note": "Foods excluded by the user's restrictions are never returned."}, nil
+			},
+		},
+		{
+			Def: openai.ToolDef{Name: "search_delivery_listings", Description: "Fetch meal ordering listings and direct order links from Chowdeck, Glovo, and Heyfood for a suggested meal.",
+				Parameters: schema(`{"type":"object","required":["query"],"additionalProperties":false,"properties":{"query":{"type":"string","maxLength":80,"description":"meal or food name to search on Chowdeck, Glovo, and Heyfood"}}}`)},
+			Run: func(ctx context.Context, d Deps, st *turnState, raw json.RawMessage) (any, error) {
+				var a struct {
+					Query string `json:"query"`
+				}
+				if err := decodeArgs(raw, &a); err != nil {
+					return nil, err
+				}
+				q := strings.TrimSpace(a.Query)
+				if q == "" {
+					return nil, errTool{"query is required"}
+				}
+				currency := "NGN"
+				if p, err := d.Profiles.Get(ctx, st.userID); err == nil && p.Currency != "" {
+					currency = p.Currency
+				}
+				var excluded []string
+				if prefs, err := d.Prefs.Get(ctx, st.userID); err == nil {
+					for _, ex := range prefs.ExcludedIngredients {
+						if s := strings.ToLower(strings.TrimSpace(ex)); s != "" {
+							excluded = append(excluded, s)
+						}
+					}
+				}
+				client := d.Delivery
+				if client == nil {
+					client = delivery.New(delivery.Config{})
+				}
+				platforms := client.Search(ctx, q, currency)
+				for i := range platforms {
+					filtered := make([]delivery.Listing, 0, len(platforms[i].Items))
+					for _, it := range platforms[i].Items {
+						low := strings.ToLower(it.Name)
+						if slices.ContainsFunc(excluded, func(ex string) bool { return strings.Contains(low, ex) }) {
+							continue
+						}
+						filtered = append(filtered, it)
+					}
+					platforms[i].Items = filtered
+				}
+				return map[string]any{"query": q, "platforms": platforms}, nil
 			},
 		},
 		{

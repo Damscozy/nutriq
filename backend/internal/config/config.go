@@ -65,6 +65,19 @@ type Config struct {
 	// RevenueCat (in-app subscriptions). The secret key and webhook secrets are server-side only;
 	// the mobile app only ever gets the public SDK keys. Empty values disable the matching feature.
 	RevenueCat RevenueCatConfig
+	Delivery   DeliveryConfig
+}
+
+type DeliveryConfig struct {
+	ChowdeckBaseURL      string
+	ChowdeckAPIKey       string
+	ChowdeckMerchantRefs []string
+	GlovoBaseURL         string
+	GlovoAPIToken        string
+	GlovoChainID         string
+	GlovoVendorIDs       []string
+	HeyfoodBaseURL       string
+	HeyfoodAPIToken      string
 }
 
 type RevenueCatConfig struct {
@@ -163,6 +176,17 @@ func Load() (Config, error) {
 			WebhookSigningSecret: os.Getenv("REVENUECAT_WEBHOOK_SIGNING_SECRET"),
 			AcceptSandbox:        getBool("REVENUECAT_ACCEPT_SANDBOX", true),
 			WebhookMaxSkew:       getDuration("REVENUECAT_WEBHOOK_MAX_SKEW", 5*time.Minute),
+		},
+		Delivery: DeliveryConfig{
+			ChowdeckBaseURL:      get("CHOWDECK_API_URL", "https://api.chowdeck.com/merchant"),
+			ChowdeckAPIKey:       strings.TrimSpace(os.Getenv("CHOWDECK_API_KEY")),
+			ChowdeckMerchantRefs: getList("CHOWDECK_MERCHANT_REFS"),
+			GlovoBaseURL:         get("GLOVO_API_URL", "https://glovo.partner.deliveryhero.io/v2"),
+			GlovoAPIToken:        strings.TrimSpace(os.Getenv("GLOVO_API_TOKEN")),
+			GlovoChainID:         strings.TrimSpace(os.Getenv("GLOVO_CHAIN_ID")),
+			GlovoVendorIDs:       getList("GLOVO_VENDOR_IDS"),
+			HeyfoodBaseURL:       strings.TrimSpace(os.Getenv("HEYFOOD_API_URL")),
+			HeyfoodAPIToken:      strings.TrimSpace(os.Getenv("HEYFOOD_API_TOKEN")),
 		},
 	}
 	return c, c.Validate()

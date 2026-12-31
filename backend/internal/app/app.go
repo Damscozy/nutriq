@@ -24,6 +24,7 @@ import (
 	"github.com/nutriq/backend/internal/health"
 	"github.com/nutriq/backend/internal/households"
 	"github.com/nutriq/backend/internal/httpx"
+	"github.com/nutriq/backend/internal/integrations/delivery"
 	"github.com/nutriq/backend/internal/integrations/google"
 	"github.com/nutriq/backend/internal/integrations/openai"
 	"github.com/nutriq/backend/internal/mealplans"
@@ -114,7 +115,18 @@ func New(d Deps) *App {
 	planSvc := mealplans.Service{Q: q, Tx: tx}
 	chat := assistant.Chat{Q: q}
 	if llm != nil {
-		aiDeps := assistant.Deps{Q: q, Profiles: profileSvc, Prefs: prefSvc, Plans: planSvc, Gate: gate}
+		deliv := delivery.New(delivery.Config{
+			ChowdeckBaseURL:      cfg.Delivery.ChowdeckBaseURL,
+			ChowdeckAPIKey:       cfg.Delivery.ChowdeckAPIKey,
+			ChowdeckMerchantRefs: cfg.Delivery.ChowdeckMerchantRefs,
+			GlovoBaseURL:         cfg.Delivery.GlovoBaseURL,
+			GlovoAPIToken:        cfg.Delivery.GlovoAPIToken,
+			GlovoChainID:         cfg.Delivery.GlovoChainID,
+			GlovoVendorIDs:       cfg.Delivery.GlovoVendorIDs,
+			HeyfoodBaseURL:       cfg.Delivery.HeyfoodBaseURL,
+			HeyfoodAPIToken:      cfg.Delivery.HeyfoodAPIToken,
+		})
+		aiDeps := assistant.Deps{Q: q, Profiles: profileSvc, Prefs: prefSvc, Plans: planSvc, Delivery: deliv, Gate: gate}
 		planSvc.AI = &assistant.Planner{LLM: llm, Plans: planSvc, Deps: aiDeps}
 		aiDeps.Plans = planSvc
 		chat.Orchestrator = assistant.NewOrchestrator(llm, aiDeps)
