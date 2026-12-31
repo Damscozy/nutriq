@@ -1,10 +1,19 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import config from '../../../backend/internal/config/config.go?raw';
-import catalogue from '../../../backend/internal/foods/seeddata/foods.json';
 import { FOODS, total } from './foods';
+
+const config = readFileSync(resolve(__dirname, '../../../backend/internal/config/config.go'), 'utf8');
+const catalogue = JSON.parse(readFileSync(resolve(__dirname, '../../../backend/internal/foods/seeddata/foods.json'), 'utf8')) as Array<{
+  slug: string;
+  servings: Array<{ default?: boolean; grams: number }>;
+  price_ngn_per_100g?: number;
+  allergens: Array<{ allergen: string }>;
+  nutrition?: { estimate?: { energy_kcal?: number; protein?: number } };
+}>;
 import { DeleteAccount, Legal, LEGAL_VERSION } from './Legal';
 import { Page } from './Page';
 import { site } from './site';
@@ -92,9 +101,9 @@ describe('the page’s script', () => {
     render();
     window.matchMedia ??= () => ({ matches: true }) as MediaQueryList;
     globalThis.IntersectionObserver ??= class {
-      observe() {}
+      observe() { }
     } as unknown as typeof IntersectionObserver;
-    HTMLMediaElement.prototype.play = async () => {};
+    HTMLMediaElement.prototype.play = async () => { };
     globalThis.fetch = async () => new Response('clip');
     URL.createObjectURL = () => 'blob:clip';
     await import('./main');
